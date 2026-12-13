@@ -1,5 +1,6 @@
 from util import *
 from cobol_lexicon import *
+from cobol_source import LINE_NUMBER_MARKER
 
 def prep_source(r_lines: list, track_debug_lines = True):
     count = 0
@@ -46,7 +47,7 @@ def prep_source(r_lines: list, track_debug_lines = True):
                     l = l + t_line[1]
             if start_tracking_line_number:
                 if " PROCEDURE DIVISION" not in rl:
-                    l = l + "^^^" + str(count)
+                    l = l + LINE_NUMBER_MARKER + str(count)
                 else:
                     l = rl
             raw_lines.append(l)
@@ -54,22 +55,28 @@ def prep_source(r_lines: list, track_debug_lines = True):
     return raw_lines
 
 def prep_copybook(current_line: LexicalInfo, copybook: str, next_few_lines):
-    current_line.skip_the_next_lines = 0
+    """Read a copybook and apply COPY ... REPLACING. next_few_lines are the raw lines
+    after the COPY statement. Returns [copybook lines, copybook path, lines used],
+    where "lines used" is how many of next_few_lines belong to the COPY statement,
+    or None if the copybook was not found."""
     has_replacing_keyword = False
-    next_available_line = EMPTY_STRING
+    lines_used = 0
     if not copybook.endswith(PERIOD) and REPLACING_KEYWORD not in copybook:
-        not_end = True
-        count = 0
-        while not_end:
-            if REPLACING_KEYWORD in next_few_lines[count]:
+        # The COPY statement continues up to the line ending with a period; only a
+        # REPLACING within those lines belongs to it.
+        for next_line in next_few_lines:
+            text = next_line.split(LINE_NUMBER_MARKER)[0].rstrip()
+            if REPLACING_KEYWORD in text:
                 has_replacing_keyword = True
-                not_end = False
-            count = count + 1
-            if count >= len(next_few_lines):
-                not_end = False
+                break
+            if text.endswith(PERIOD):
+                break
     elif REPLACING_KEYWORD in copybook:
         has_replacing_keyword = True
 
+    # A COPY statement ending with a period is complete on this line: its REPLACING
+    # clause (if any) must not be continued from the following lines.
+    statement_complete = copybook.rstrip().endswith(PERIOD)
     copybook = copybook.replace(PERIOD, EMPTY_STRING)
     replace_info = [copybook, EMPTY_STRING, EMPTY_STRING, EMPTY_STRING]
     array_by = []
@@ -80,15 +87,15 @@ def prep_copybook(current_line: LexicalInfo, copybook: str, next_few_lines):
         temp = replace_info[0].replace(SPACE, EMPTY_STRING)
         if len(replace_info) == 1:
             replace_info.pop()
-        if len(replace_info) == 0 or replace_info[len(replace_info) - 1] != PERIOD:
+        if not statement_complete:
             c = 0
             for next_line in next_few_lines:
                 replace_info.append(next_line.replace(REPLACING_KEYWORD, EMPTY_STRING))
                 if next_line.rstrip().endswith("==" + PERIOD):
-                    next_available_line = next_few_lines[c + 1]
+                    lines_used = c + 1
                     break
                 elif next_line.rstrip().endswith(PERIOD) and BY_KEYWORD in next_line:
-                    next_available_line = next_few_lines[c + 1]
+                    lines_used = c + 1
                     break
                 c = c + 1
         if temp == copybook + REPLACING_KEYWORD:
@@ -207,4 +214,4 @@ def prep_copybook(current_line: LexicalInfo, copybook: str, next_few_lines):
     #delete_file("temp_cpybook.txt")
     copy_file("temp_cpybook.txt", copybook + "_copybook.txt")
 
-    return [result_lines, copybook, next_few_lines, 0, next_available_line]
+    return [result_lines, copybook, lines_used]

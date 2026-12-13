@@ -1,7 +1,12 @@
 from cobol_lexicon import *
 from util import *
-from cobol_verb_process import process_verb, check_valid_verb
+from cobol_verb_process import process_verb
 from cobol_util import prep_copybook
+from cobol_source import SourceLine, LineReader
+from cobol_statements import (
+    assemble_procedure_statement, continue_data_entry,
+    gather_select_tokens, gather_special_names_tokens,
+)
 from codegen import CodeWriter
 from translation_context import TranslationContext
 
@@ -54,18 +59,7 @@ def create_symbolic_variable(tokens, name: str, next_few_lines, current_section:
     count = 0
     skip = False
     skip2 = False
-    for nl in next_few_lines:
-        nlt = parse_line_tokens(nl, SPACE, EMPTY_STRING, True)
-        done_class_line = False
-        for nl_token in nlt:
-            if nl_token != PERIOD and nl_token not in [CLASS_KEYWORD, SYMBOLIC_KEYWORD]:
-                    tokens.append(nl_token)
-            else:
-                done_class_line = True
-                break
-
-        if done_class_line:
-            break
+    gather_special_names_tokens(tokens, next_few_lines)
     for token in tokens:
         if count == 0 or skip:
             count = count + 1
@@ -95,18 +89,7 @@ def create_symbolic_variable(tokens, name: str, next_few_lines, current_section:
         count = count + 1
 
 def create_class_variable(tokens, name: str, next_few_lines, current_section: str, writer: CodeWriter, context: TranslationContext):
-    done_class_line = False
-    for next_line in next_few_lines:
-        nl_tokens = parse_line_tokens(next_line, SPACE, EMPTY_STRING, True)
-        for nl_token in nl_tokens:
-            if nl_token != PERIOD and nl_token not in [CLASS_KEYWORD, SYMBOLIC_KEYWORD]:
-                tokens.append(nl_token)
-            else:
-                done_class_line = True
-                break
-
-        if done_class_line:
-            break
+    gather_special_names_tokens(tokens, next_few_lines)
 
     val = tokens[2].replace(SINGLE_QUOTE, EMPTY_STRING)
     writer.write(writer.indent(2) + "result = Add_Variable(" + SELF_REFERENCE + name + MEMORY + COMMA + SELF_REFERENCE + "_DataDivisionVars,'" + tokens[1] + "', " \
@@ -133,22 +116,7 @@ def create_class_variable(tokens, name: str, next_few_lines, current_section: st
     context.var_init_list.append([COBOL_VERB_MOVE, SINGLE_QUOTE + value + SINGLE_QUOTE, EMPTY_STRING, tokens[1]])
 
 def create_file_variable(tokens, name: str, next_few_lines, current_section: str, writer: CodeWriter):
-    done_file_line = False
-    if tokens[len(tokens) - 1] != PERIOD:
-        for next_line in next_few_lines:
-            nl_tokens = parse_line_tokens(next_line, SPACE, EMPTY_STRING, True)
-            if nl_tokens[len(nl_tokens) - 1].endswith(PERIOD) and nl_tokens[len(nl_tokens) - 1] != PERIOD:
-                nl_tokens[len(nl_tokens) - 1] = nl_tokens[len(nl_tokens) - 1][0:len(nl_tokens[len(nl_tokens) - 1]) - 1]
-                nl_tokens.append(PERIOD)
-            for nl_token in nl_tokens:
-                if nl_token != PERIOD:
-                    tokens.append(nl_token)
-                else:
-                    done_file_line = True
-                    break
-
-            if done_file_line:
-                break
+    gather_select_tokens(tokens, next_few_lines)
 
     count = 0
     assign = EMPTY_STRING
@@ -195,6 +163,9 @@ def create_file_variable(tokens, name: str, next_few_lines, current_section: str
     writer.write(writer.indent(2) + SELF_REFERENCE + "_FILE_CONTROLVars = result" + NEWLINE)
 
 def process_data_division_line(line: str, current_section: str, name: str, current_line: LexicalInfo, next_few_lines, context: TranslationContext, writer: CodeWriter):
+    """Translate one DATA DIVISION line. Returns [line, section, name, current_line, consumed],
+    where consumed is how many of next_few_lines belonged to this line's entry."""
+    consumed = 0
     if line in DATA_DIVISION_SECTIONS:
         current_section = line
         current_line.first_line_section = True
@@ -202,7 +173,6 @@ def process_data_division_line(line: str, current_section: str, name: str, curre
         context.data_division_var_stack = []
         context.data_division_level_stack = []
         context.data_division_cascade_stack = []
-        current_line.skip_the_next_lines = 0
         writer.write("# " + current_section + NEWLINE)
     else:
         tokens = parse_line_tokens(line, SPACE, EMPTY_STRING, True)
@@ -211,15 +181,15 @@ def process_data_division_line(line: str, current_section: str, name: str, curre
             if line.startswith(SD_KEYWORD):
                 context.data_division_file_record = context.data_division_file_record + SORT_IDENTIFIER
         elif line.startswith(COPYBOOK_KEYWORD):
-            insert_copybook(writer, line.replace(COPYBOOK_KEYWORD, EMPTY_STRING).strip(), current_line, name, current_section, next_few_lines, context)
+            consumed = insert_copybook(writer, line.replace(COPYBOOK_KEYWORD, EMPTY_STRING).strip(), current_line, name, current_section, next_few_lines, context)
         else:
             if line[0:2].isnumeric() == False:
-                return [line, current_section, name, current_line]
+                return [line, current_section, name, current_line, consumed]
 
             if '01  PARAMETERS.' in line:
                 x = 0
 
-            create_variable(line, current_line, name, current_section, next_few_lines, context.args, False, writer, context)
+            consumed = create_variable(line, current_line, name, current_section, next_few_lines, context.args, False, writer, context)
 
             if context.data_division_file_record != EMPTY_STRING and tokens[0].isnumeric():
                 fr = tokens[1]
@@ -229,57 +199,24 @@ def process_data_division_line(line: str, current_section: str, name: str, curre
                 writer.write(writer.indent(2) + "self._FILE_CONTROLVars = Set_File_Record(self._FILE_CONTROLVars, '" + context.data_division_file_record + "','" + fr + "')" + NEWLINE)
                 context.data_division_file_record = EMPTY_STRING
 
-    return [line, current_section, name, current_line]
+    return [line, current_section, name, current_line, consumed]
 
 def process_procedure_division_line(line: str, name: str, current_line: LexicalInfo, next_few_lines, context: TranslationContext, writer: CodeWriter):
-    temp_tokens = parse_line_tokens(line, SPACE, EMPTY_STRING, True)
-
-    skip = 0
+    """Translate the PROCEDURE DIVISION statement starting at `line`. next_few_lines are
+    the raw lines after it. Returns [consumed, level], where consumed is how many of
+    next_few_lines belonged to the statement."""
     level = current_line.level
+    statement = assemble_procedure_statement(line, next_few_lines, current_line)
 
-    if temp_tokens[0] == COBOL_VERB_SEARCH or temp_tokens[0] == COBOL_RETURN_KEYWORD:
-        current_line.end_of_search_criteria = True
-
-    if temp_tokens[len(temp_tokens) - 1] == PERIOD:
+    if statement.single_line:
         writer.write(writer.indent(level) + SELF_REFERENCE + "debug_line = '" + current_line.current_line_number + "'" + NEWLINE)
-        fix_parens(temp_tokens, temp_tokens[0], temp_tokens[len(temp_tokens) - 1])
-        level = process_verb(temp_tokens, name, True, level, context.args, current_line, next_few_lines, writer, context)
-    else:
-        compare_verb = temp_tokens[0]
-        for nl in next_few_lines:
-            nll = nl.split("^^^")
-            nllt = nll[0]
+        level = process_verb(statement.tokens, name, True, level, context.args, current_line, next_few_lines, writer, context)
+    elif statement.complete:
+        if statement.tokens[0] != COBOL_VERB_WHEN and current_line.is_evaluating == False:
+            writer.write(writer.indent(level) + SELF_REFERENCE + "debug_line = '" + current_line.current_line_number + "'" + NEWLINE)
+        level = process_verb(statement.tokens, name, True, level, context.args, current_line, next_few_lines, writer, context)
 
-            nlt = parse_line_tokens(nllt[6:], SPACE, EMPTY_STRING, True)
-            if len(nlt) == 0:
-                continue
-            if nlt[0] == COBOL_RETURN_KEYWORD:
-                current_line.end_of_search_criteria = True
-                compare_verb = COBOL_RETURN_KEYWORD
-
-            if (check_valid_verb(nlt[0], compare_verb, current_line.end_of_search_criteria) or nlt[len(nlt) - 1] == PERIOD or (compare_verb == COBOL_RETURN_KEYWORD and (nlt[0] == NOT_KEYWORD and (nlt[1] == END_KEYWORD or nlt[2] == END_KEYWORD)))):
-                if nlt[len(nlt) - 1] == PERIOD:
-                    for t in nlt:
-                        temp_tokens.append(t)
-                    if check_valid_verb(nlt[0], compare_verb, current_line.end_of_search_criteria) == False:
-                        skip = skip + 1
-
-                if temp_tokens[0] != COBOL_VERB_WHEN and current_line.is_evaluating == False:
-                    writer.write(writer.indent(level) + SELF_REFERENCE + "debug_line = '" + current_line.current_line_number + "'" + NEWLINE)
-                level = process_verb(temp_tokens, name, True, level, context.args, current_line, next_few_lines, writer, context)
-                break
-            else:
-                skip = skip + 1
-                for t in nlt:
-                    temp_tokens.append(t)
-                    fix_parens(temp_tokens, temp_tokens[0], temp_tokens[len(temp_tokens) - 1])
-            if nlt[0] == COBOL_VERB_WHEN:
-                current_line.end_of_search_criteria = False
-
-    return [skip, level]
-
-def fix_parens(temp_tokens, value: str, value2: str):
-    return
+    return [statement.consumed, level]
 
 def check_ignore_verbs(ignore_verbs, v: str):
     if len(ignore_verbs) == 0:
@@ -293,10 +230,10 @@ def create_variable(line: str, current_line: LexicalInfo, name: str, current_sec
 
     tokens = parse_line_tokens(line, SPACE, EMPTY_STRING, False)
     if len(tokens) == 0:
-        return
+        return 0
 
     if tokens[0].isnumeric() == False:
-        return
+        return 0
     
     # convert level 77 variables to level 01 variables
     # they are just level 01 variables with no children
@@ -316,48 +253,10 @@ def create_variable(line: str, current_line: LexicalInfo, name: str, current_sec
         cascade_data_type = COMP_5_KEYWORD
         hard_cascade_type = True
 
-    skip_lines_count = 0
-
-    if not line.endswith(PERIOD):
-        for nl in next_few_lines:
-            skip_lines_count = skip_lines_count + 1
-            if nl[7:].startswith(COBOL_COMMENT):
-                continue
-            nlt = parse_line_tokens(nl[7:].replace(NEWLINE, EMPTY_STRING), SPACE, EMPTY_STRING, True)
-            
-            if len(nlt) == 0:
-                continue
-
-            if nlt[len(nlt) - 1].endswith(PERIOD) and nlt[len(nlt) - 1] != PERIOD:
-                nlt[len(nlt) - 1] = nlt[len(nlt) - 1][0:len(nlt[len(nlt) - 1]) - 1]
-                nlt.append(PERIOD)
-
-            skip_next = False
-            count = 0
-            for t in nlt:
-                if skip_next:
-                    count = count + 1
-                    skip_next = False
-                    continue
-
-                if t.startswith(COBOL_CONTINUATION_CHAR):
-                    skip_next = True
-                    l = nlt[count + 1]
-                    if l.startswith(SINGLE_QUOTE):
-                        l = nlt[count + 1][1:]
-                    tokens[len(tokens) - 1] = tokens[len(tokens) - 1] + l
-                else:
-                    tokens.append(t)
-
-                count = count + 1
-
-            if PERIOD in nlt:
-                break
-
-    current_line.skip_the_next_lines = skip_lines_count
+    consumed = continue_data_entry(line, tokens, next_few_lines)
 
     if len(tokens) < 1:
-        return
+        return consumed
     if len(tokens) < 2:
         tokens.append(context.next_generated_name())
         if tokens[0] == "01":
@@ -641,7 +540,7 @@ def create_variable(line: str, current_line: LexicalInfo, name: str, current_sec
 
     current_line.cascade_data_type = cascade_data_type
 
-    return
+    return consumed
 
 def create_index_variables(vars, name: str, writer: CodeWriter):
     for var in vars:
@@ -713,9 +612,12 @@ def get_type_length(tokens, count: int):
     return [type_length[0], length, decimal_length, comp_indicator]
 
 def insert_copybook(writer: CodeWriter, copybook, current_line: LexicalInfo, name, current_section, next_few_lines, context: TranslationContext):
+    """Insert a copybook's data entries. next_few_lines are the raw lines after the
+    COPY statement. Returns how many of them the COPY statement used (a REPLACING
+    clause spread over several lines)."""
     result = prep_copybook(current_line, copybook, next_few_lines)
     if result is None:
-        return
+        return 0
 
     lines = result[0]
 
@@ -728,32 +630,11 @@ def insert_copybook(writer: CodeWriter, copybook, current_line: LexicalInfo, nam
     if len(lines) > 0:
         writer.write("# Inserted Copybook: " + copybook_name + NEWLINE)
 
-    total = len(lines)
-    skip_the_next_lines_count = 0
-    count = 0
-
-    for line in lines:
-        count = count + 1
-        next_few_lines_count = LINES_AHEAD
-        lines_left = total - count
-        if lines_left < 0:
-            while lines_left < 0:
-                lines_left = lines_left - 1
-            next_few_lines_count = lines_left
-        next_few_lines = lines[count:count+next_few_lines_count]
-        count2 = 0
-        for nfl in next_few_lines:
-            next_few_lines[count2] = "      " + next_few_lines[count2][6:]
-            count2 = count2 + 1
-        if skip_the_next_lines_count == current_line.skip_the_next_lines:
-            skip_the_next_lines_count = 0
-            current_line.skip_the_next_lines = 0
-        else:
-            skip_the_next_lines_count = skip_the_next_lines_count + 1
-            continue
-        create_variable(line, current_line, name, current_section, next_few_lines, context.args, is_eib, writer, context)
-    current_line.skip_the_next_lines = result[3]
-    current_line.next_available_line = result[4]
+    reader = LineReader([SourceLine(line) for line in lines])
+    while not reader.at_end():
+        line = reader.current().text
+        consumed = create_variable(line, current_line, name, current_section, reader.following_raw(), context.args, is_eib, writer, context)
+        reader.advance(1 + consumed)
     writer.write(NEWLINE)
     writer.write(NEWLINE)
 
@@ -762,4 +643,4 @@ def insert_copybook(writer: CodeWriter, copybook, current_line: LexicalInfo, nam
         writer.write(writer.indent(2) + "self.EIBList = result[0]\n")
         writer.write(writer.indent(2) + "self.EIBMemory = result[1]\n")
 
-    return
+    return result[2]

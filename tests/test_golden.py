@@ -5,6 +5,9 @@ These tests catch any change in behavior while the translator is being redesigne
 
 1. Translation snapshots: every examples/*.cbl is converted and the generated
    Python must match tests/golden/translate/<source-stem>.py.golden exactly.
+   Test-only fixtures (tests/fixtures/cobol/*.cbl, copybooks in
+   tests/fixtures/copybooks/) cover paths the examples don't, and must match
+   tests/golden/translate_fixtures/<source-stem>.py.golden.
 2. JCL translation snapshots: every examples/*.jcl is converted by Boa and the
    generated job must match tests/golden/translate_jcl/<source-stem>.py.golden.
 3. Run snapshots: every converted batch program is run on its own (no DDs set)
@@ -53,6 +56,8 @@ SRC_DIR = PROJECT_ROOT / "src"
 GOLDEN_DIR = Path(__file__).resolve().parent / "golden"
 TRANSLATE_GOLDEN_DIR = GOLDEN_DIR / "translate"
 TRANSLATE_JCL_GOLDEN_DIR = GOLDEN_DIR / "translate_jcl"
+TRANSLATE_FIXTURES_GOLDEN_DIR = GOLDEN_DIR / "translate_fixtures"
+FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 RUN_GOLDEN_DIR = GOLDEN_DIR / "run"
 JOB_GOLDEN_DIR = GOLDEN_DIR / "jobs"
 
@@ -211,6 +216,9 @@ class GoldenTestBase(unittest.TestCase):
         cls.workdir = Path(cls._tmp.name)
         for folder in ("examples", "copybooks", "dependencies", "DATA"):
             shutil.copytree(PROJECT_ROOT / folder, cls.workdir / folder)
+        shutil.copytree(FIXTURES_DIR / "cobol", cls.workdir / "fixtures")
+        for copybook in (FIXTURES_DIR / "copybooks").glob("*.CPY"):
+            shutil.copy(copybook, cls.workdir / "copybooks" / copybook.name)
         cls.seed_dir = cls.workdir / "_seed"
         _write_seed_module(cls.seed_dir)
         os.chdir(cls.workdir)
@@ -223,6 +231,10 @@ class GoldenTestBase(unittest.TestCase):
     @staticmethod
     def example_sources():
         return sorted(Path("examples").glob("*.cbl"))
+
+    @staticmethod
+    def fixture_sources():
+        return sorted(Path("fixtures").glob("*.cbl"))
 
     @staticmethod
     def jcl_sources():
@@ -246,18 +258,22 @@ class GoldenTestBase(unittest.TestCase):
 class TestTranslationSnapshots(GoldenTestBase):
     """The generated Python for every example matches its snapshot exactly."""
 
-    def test_translation_matches_snapshot(self):
-        sources = self.example_sources()
-        self.assertTrue(sources, "No examples found")
+    def _check_translations(self, sources, golden_dir: Path, out_name: str):
+        self.assertTrue(sources, "No sources found")
         for source in sources:
-            with self.subTest(example=source.name):
-                out_dir = self.workdir / "out" / source.stem
+            with self.subTest(source=source.as_posix()):
+                out_dir = self.workdir / out_name / source.stem
                 out_dir.mkdir(parents=True, exist_ok=True)
                 _convert_quietly(source.as_posix(), str(out_dir) + os.sep)
                 produced = [p for p in out_dir.glob("*.py") if p.name != "cobol_variable.py"]
                 self.assertEqual(1, len(produced), f"Expected one program from {source.name}, got {produced}")
-                _compare_or_update(self, TRANSLATE_GOLDEN_DIR / (source.stem + ".py.golden"),
-                                   produced[0].read_bytes())
+                _compare_or_update(self, golden_dir / (source.stem + ".py.golden"), produced[0].read_bytes())
+
+    def test_translation_matches_snapshot(self):
+        self._check_translations(self.example_sources(), TRANSLATE_GOLDEN_DIR, "out")
+
+    def test_fixture_translation_matches_snapshot(self):
+        self._check_translations(self.fixture_sources(), TRANSLATE_FIXTURES_GOLDEN_DIR, "out_fixtures")
 
     def test_jcl_translation_matches_snapshot(self):
         sources = self.jcl_sources()
@@ -276,6 +292,7 @@ class TestTranslationSnapshots(GoldenTestBase):
         """Every translation snapshot belongs to an example that still exists."""
         _check_no_stale(self, TRANSLATE_GOLDEN_DIR, ".py.golden", (s.stem for s in self.example_sources()))
         _check_no_stale(self, TRANSLATE_JCL_GOLDEN_DIR, ".py.golden", (s.stem for s in self.jcl_sources()))
+        _check_no_stale(self, TRANSLATE_FIXTURES_GOLDEN_DIR, ".py.golden", (s.stem for s in self.fixture_sources()))
 
 
 class TestRunSnapshots(GoldenTestBase):

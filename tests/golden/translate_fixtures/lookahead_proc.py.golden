@@ -1,0 +1,277 @@
+from SUBPGM import *
+from cobol_variable import *
+import importlib, inspect, os, sys
+# PROGRAM-ID: LKPROC
+class LKPROCClass:
+    def __init__(self):
+        self.is_batch = True
+        self.call_result = None
+        self.terminate = False
+        self.paragraph_list = []
+        self.last_fallthrough_paragraph = 0
+        self.debug_line = '0'
+        self.error_triggered = False
+        self.calling_module = None
+        self.LKPROCMemory = EMPTY_STRING
+        self.EIBMemory = EMPTY_STRING
+        self.SPECIALREGISTERSMemory = EMPTY_STRING
+        self.variables_list = []
+        self._INTERNALVars = []
+        self.variables_list.append(self._INTERNALVars)
+        self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'MODULE-NAME', 0, 'X', 'MODULE-NAME', '', 0, 0, '', '01')[0]
+        self._INTERNALVars[0].value = 'LKPROC'
+        self._INTERNALVars[0].address_module = AddressModule(self, 0)
+        self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'CALLING-MODULE-NAME', 0, 'X', 'CALLING-MODULE-NAME', '', 0, 0, '', '01')[0]
+        self._INTERNALVars = Add_Variable(self.SPECIALREGISTERSMemory, self._INTERNALVars, 'SORT-RETURN', 4, '9', 'SORT-RETURN', '', 0, 0, '', '01')[0]
+        self._INTERNALVars = Add_Variable(self.SPECIALREGISTERSMemory, self._INTERNALVars, 'RETURN-CODE', 4, '9', 'RETURN-CODE', '', 0, 0, '', '01')[0]
+        result = Allocate_Memory(self._INTERNALVars,self.SPECIALREGISTERSMemory)
+        self._INTERNALVars = result[0]
+        self.SPECIALREGISTERSMemory = result[1]
+        self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'SORT-RETURN', 0,'SORT-RETURN')[1]
+        self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 0,'RETURN-CODE')[1]
+        self.error_func = None
+        self.calling_module = None
+        self.job_name = EMPTY_STRING
+        self.job_step = EMPTY_STRING
+        self.dd_name_list = []
+        self._DataDivisionVars = []
+        self.variables_list.append(self._DataDivisionVars)
+        self.EIBList = []
+        self.variables_list.append(self.EIBList)
+        self._FILE_CONTROLVars = []
+        initialize()
+        self.initialize2()
+# DATA DIVISION
+# WORKING-STORAGE SECTION.
+        self._DataDivisionVars = Add_Variable(self.LKPROCMemory,self._DataDivisionVars,'WS-A', 4, '9','WS-A','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKPROCMemory,self._DataDivisionVars,'WS-B', 4, '9','WS-B','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKPROCMemory,self._DataDivisionVars,'WS-TEXT', 20, 'X','WS-TEXT','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKPROCMemory,self._DataDivisionVars,'WS-TABLE', 0, 'X','WS-TABLE','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKPROCMemory,self._DataDivisionVars,'WS-ENTRY', 0, 'X','WS-TABLE','',3,0,'','05','WS-IDX',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKPROCMemory,self._DataDivisionVars,'WS-KEY', 3, 'X','WS-ENTRY','',0,0,'','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKPROCMemory,self._DataDivisionVars,'WS-IDX', 10, '9','WS-IDX','',0,0,'','01')[0]
+        result = Allocate_Memory(self._DataDivisionVars,self.LKPROCMemory)
+        self._DataDivisionVars = result[0]
+        self.LKPROCMemory = result[1]
+        self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-A', 0,'WS-A')[1]
+        self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-B', 0,'WS-B')[1]
+        self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-TEXT', 'A-B-C','WS-TEXT')[1]
+# EIB Fields
+# Inserted Copybook: copybooks/EIB.CPY
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIB-FIELDS', 0, 'X','EIB-FIELDS','',0,0,'','01','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBAID', 1, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBCALEN', 4, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBDATE', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'IEBRCODE', 6, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTASKN', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTIME', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTRMID', 4, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTRNID', 4, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBRESP', 8, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBRESP2', 8, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+
+
+        result = Allocate_Memory(self.EIBList,self.EIBMemory)
+        self.EIBList = result[0]
+        self.EIBMemory = result[1]
+# PROCEDURE DIVISION
+    def main(self,caller,*therest):
+        try:
+            self.EIBMemory=Retrieve_EIB_Area(self._INTERNALVars[0].value)
+            self.calling_module = caller
+            self._INTERNALVars[1].value = '&&*'
+            self._INTERNALVars[1].address_module = AddressModule(caller, 0)
+            self.debug_line = '13'
+            self.default_fallthrough()
+            return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _MAIN_PARA(self, fallthru = False):
+        try:
+            self.debug_line = '14'
+            self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-A', 1,'WS-A')[1]
+            self.debug_line = '16'
+            self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-B', 2,'WS-B')[1]
+            self.debug_line = '17'
+            if Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A')  == 1  and Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B')  == 2 :
+                self.debug_line = '19'
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'BOTH','literal',True,False)
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,' SET','literal',True,False)
+                self.debug_line = '21'
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
+            else:
+                self.debug_line = '22'
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'NOT BOTH','literal',True,False)
+                self.debug_line = '23'
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
+            self.debug_line = '24'
+            self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-A',str(eval('Get_Variable_Value(self.LKPROCMemory,self.variables_list,"WS-A","WS-A")+Get_Variable_Value(self.LKPROCMemory,self.variables_list,"WS-B","WS-B")*2')),'WS-A')[1]
+            self.debug_line = '28'
+            self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-A', 1,'WS-A')[1]
+            while Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A') <= 3:
+                self.debug_line = '30'
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'WS-A','WS-A',False,False)
+                self.debug_line = '31'
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
+                self.LKPROCMemory = Update_Variable(self.LKPROCMemory,self.variables_list,'1','WS-A','WS-A')[1]
+            self.debug_line = '32'
+            if Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A') > 3 :
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'BIG','literal',True,False)
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
+            else:
+                self.debug_line = '36'
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'SMALL','literal',True,False)
+                self.debug_line = '37'
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
+            self.debug_line = '38'
+            self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-IDX', 1,'WS-IDX')[1]
+            self.debug_line = '39'
+            search_result = Search_Variable_Array(self.LKPROCMemory,self.variables_list,'WS-ENTRY',['WS-KEY(WS-IDX)'],['=='],['ABC'],0,self._ae1,self,[])
+            self.LKPROCMemory= search_result[1]
+            is_found = search_result[0]
+            if is_found == False:
+                x = 0
+                self._ae1()
+            else:
+                self.debug_line = '42'
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'FOUND','literal',True,False)
+                self.debug_line = '43'
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
+            self.debug_line = '44'
+            call_result = None
+            SUBPGM_obj = SUBPGMClass()
+            self.EIBMemory = Build_Comm_Area('SUBPGM',[Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A',True),Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B',True)],self.variables_list,self.EIBMemory,Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTERM','EIBTERM'),Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTRANS','EIBTRANS'))
+            sig_args = inspect.signature(SUBPGM_obj.main)
+            cargs = Translate_Arguments(str(sig_args),[Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A',True),Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B',True)])
+            if cargs != '':
+                call_result = SUBPGM_obj.main(self,Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A',True),Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B',True))
+            else:
+                call_result = SUBPGM_obj.main(self)
+            if self.terminate:
+                self.calling_module.terminate_on_callback()
+                return
+            self.LKPROCMemory = Retrieve_Comm_Area(self.LKPROCMemory,self.variables_list,['WS-A','WS-B'],'SUBPGM')
+            if call_result != None and str(sig_args) != '()':
+                for cr in call_result:
+                    x = 0
+                    result = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-B', cr ,'WS-B')
+                    self.LKPROCMemory = result[1]
+            self.debug_line = '46'
+            self._SECOND_PARA(False)
+            self.debug_line = '47'
+            #inform calling module that termination has happened
+            self.calling_module.terminate_on_callback()
+            if fallthru:
+                self.fallthrough('_MAIN_PARA')
+            else:
+                return []
+        except Exception as e:
+            self._error_handler(e)
+            self.debug_line = '48'
+            if fallthru:
+                self.fallthrough('_MAIN_PARA')
+            else:
+                return []
+    def _SECOND_PARA(self, fallthru = False):
+        try:
+            self.debug_line = '49'
+            Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'SECOND','literal',True,False)
+            Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,' PARA','literal',True,False)
+
+    def _ae1(self):
+        try:
+            Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'NOT FOUND','literal',True,False)
+            Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
+            return
+        except Exception as e:
+            self._error_handler()
+
+            if fallthru:
+                self.fallthrough('_SECOND_PARA')
+
+        except Exception as e:
+            self._error_handler(e)
+
+    def initialize2(self):
+        self.is_batch = True
+        self.paragraph_list.append('_MAIN_PARA')
+        self.paragraph_list.append('_SECOND_PARA')
+        return
+
+    def default_fallthrough(self):
+        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
+            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
+        return
+
+    def fallthrough(self, name):
+        if self.error_triggered:
+            return
+        count = 0
+        for pl in self.paragraph_list:
+            if pl == name and count + 1 < len(self.paragraph_list):
+                self.last_fallthrough_paragraph = count + 1
+                # jump to the next paragraph
+                exec('self.' + self.paragraph_list[count + 1] + '(True)')
+                break
+            count = count + 1
+        return
+
+    def retrieve_pointer(self, name):
+        return Get_Variable_Value(self.LKPROCMemory,self.variables_list,name, name)
+
+    def set_value(self, name, value):
+        self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,name, value, name)[1]
+        return
+
+    def get_value(self, name):
+        return Get_Variable_Value(self.LKPROCMemory, self.variables_list, name, name)
+
+    def print_out(self, val, end_l):
+        print(val, end=end_l)
+        return
+
+    def receive_control(self):
+        pass
+
+    def get_return_code(self):
+        return Get_Variable_Value(self.SPECIALREGISTERSMemory,self.variables_list,"RETURN-CODE", "RETURN-CODE")
+
+    def terminate_on_callback(self):
+        self.terminate = True
+        return
+
+    def get_dd_value(self, value: str):
+        result = 'UNKNOWN'
+        for dd in self.dd_name_list:
+            if len(dd) > 1:
+                if dd[0].strip() == value.strip():
+                    result = dd[1].strip()
+                    break
+        return result
+
+    def process_key(self, keycode: int):
+        return CheckAttentionKey(keycode)
+
+    def _error_handler(self, e):
+        self.error_triggered = True
+        if self.error_func != None:
+            self.error_func()
+        else:
+            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 12,'RETURN-CODE')[1]
+            print('')
+            print('error encountered:')
+            print(e)
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            fname = os.path.split(exc_tb.tb_frame.f_code.co_filename)[1]
+            print(exc_type, fname, exc_tb.tb_lineno)
+            print('COBOL Source File:      fixtures/lookahead_proc.cbl')
+            print('COBOL File Line Number: ' + self.debug_line)
+        return
+
+if __name__ == '__main__':
+    main_obj = LKPROCClass()
+    main_obj.main(main_obj)
+    Cleanup()
+

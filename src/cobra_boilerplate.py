@@ -59,13 +59,14 @@ def emit_class_header(writer, name: str) -> None:
     writer.write(writer.indent(2) + "self.initialize2()" + NEWLINE)
 
 
-def emit_procedure_division_preamble(context, division_name: str, line: str, next_few_lines) -> None:
+def emit_procedure_division_preamble(context, division_name: str, line: str) -> None:
     """Emit EIB copybook, def main(self, caller, ...), and USING arg handling."""
     writer = context.writer
     name = context.program_name
     current_line = context.lexical_info
     writer.write("# EIB Fields" + NEWLINE)
-    insert_copybook(writer, EIB_COPYBOOK, current_line, name, current_line.current_section, next_few_lines, context)
+    # The EIB copybook is not a COPY statement in the source: no source lines belong to it.
+    insert_copybook(writer, EIB_COPYBOOK, current_line, name, current_line.current_section, [], context)
     writer.write("# " + division_name + NEWLINE)
     writer.write(writer.indent(1) + "def main" + OPEN_PARENS + "self,caller")
     if USING_KEYWORD in line:
