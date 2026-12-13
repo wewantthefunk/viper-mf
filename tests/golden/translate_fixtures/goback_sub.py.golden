@@ -95,7 +95,7 @@ class LKGBSUBClass:
         try:
             self.debug_line = '12'
             self.debug_line = '13'
-            if Get_Variable_Value(self.LKGBSUBMemory,self.variables_list,'LK-N','LK-N')  == 9 :
+            if Get_Variable_Value(self.LKGBSUBMemory,self.variables_list,'LK-N','LK-N')  == 9:
                 self.debug_line = '14'
                 Display_Variable(self.calling_module, self.LKGBSUBMemory,self.variables_list,'LKGBSUB stopping the run','literal',True,False)
                 self.debug_line = '15'
@@ -103,7 +103,6 @@ class LKGBSUBClass:
                 #inform calling module that termination has happened
                 self.calling_module.terminate_on_callback()
                 raise StopRun([Get_Variable_Value(self.LKGBSUBMemory,self.variables_list,'LK-N','LK-N')], self.get_return_code())
-                self.debug_line = '16'
             self.debug_line = '17'
             self.LKGBSUBMemory = Update_Variable(self.LKGBSUBMemory,self.variables_list,'1', 'LK-N', 'LK-N','','')[1]
             self.debug_line = '18'

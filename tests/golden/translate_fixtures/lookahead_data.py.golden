@@ -56,7 +56,7 @@ class LKDATAClass:
 # this is where we will associate the record TEST-REC to the file TEST-FILE
         self._FILE_CONTROLVars = Set_File_Record(self._FILE_CONTROLVars, 'TEST-FILE','TEST-REC')
 # WORKING-STORAGE SECTION.
-        self._DataDivisionVars = Add_Variable(self.LKDATAMemory,self._DataDivisionVars,'WS-STATUS', 2, 'XX','WS-STATUS','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKDATAMemory,self._DataDivisionVars,'WS-STATUS', 2, 'X','WS-STATUS','',0,0,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.LKDATAMemory,self._DataDivisionVars,'WS-GROUP', 0, 'X','WS-GROUP','',0,0,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.LKDATAMemory,self._DataDivisionVars,'WS-SPLIT-PIC', 10, 'X','WS-GROUP','',0,0,'','05','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.LKDATAMemory,self._DataDivisionVars,'WS-SPLIT-VALUE', 30, 'X','WS-GROUP','',0,0,'','05','',False,'')[0]

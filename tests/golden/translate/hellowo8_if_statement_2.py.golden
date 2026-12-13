@@ -82,10 +82,9 @@ class HELLOWO8Class:
             self.debug_line = '17'
             self.HELLOWO8Memory = Set_Variable(self.HELLOWO8Memory,self.variables_list,'VALUE-ONE(TS-INDEX)', 'hi','VALUE-ONE(TS-INDEX)')[1]
             self.debug_line = '19'
-            if Get_Variable_Value(self.HELLOWO8Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)')  == 'hi' :
+            if Get_Variable_Value(self.HELLOWO8Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)')  == 'hi':
                 self.debug_line = '20'
                 Display_Variable(self.calling_module, self.HELLOWO8Memory,self.variables_list,'if condition successful','literal',True,False)
-                self.debug_line = '21'
                 Display_Variable(self.calling_module, self.HELLOWO8Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '24'
             #inform calling module that termination has happened

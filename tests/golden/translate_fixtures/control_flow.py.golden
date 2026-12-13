@@ -162,10 +162,9 @@ class LKFLOWClass:
         try:
             self.debug_line = '34'
             self.debug_line = '35'
-            if Get_Variable_Value(self.LKFLOWMemory,self.variables_list,'WS-N','WS-N')  > 0 :
+            if Get_Variable_Value(self.LKFLOWMemory,self.variables_list,'WS-N','WS-N')  > 0:
                 self.debug_line = '36'
                 return None
-                self.debug_line = '37'
             self.debug_line = '38'
             Display_Variable(self.calling_module, self.LKFLOWMemory,self.variables_list,'FAIL after EXIT PARAGRAPH','literal',True,False)
             Display_Variable(self.calling_module, self.LKFLOWMemory,self.variables_list,'','literal',True,True)

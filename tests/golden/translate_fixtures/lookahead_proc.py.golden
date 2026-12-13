@@ -94,16 +94,14 @@ class LKPROCClass:
             self.debug_line = '16'
             self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-B', 2,'WS-B')[1]
             self.debug_line = '17'
-            if Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A')  == 1  and Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B')  == 2 :
+            if Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A')  == 1  and Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B')  == 2:
                 self.debug_line = '19'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'BOTH','literal',True,False)
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,' SET','literal',True,False)
-                self.debug_line = '21'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
             else:
                 self.debug_line = '22'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'NOT BOTH','literal',True,False)
-                self.debug_line = '23'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '24'
             self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-A',str(eval('Get_Variable_Value(self.LKPROCMemory,self.variables_list,"WS-A","WS-A")+Get_Variable_Value(self.LKPROCMemory,self.variables_list,"WS-B","WS-B")*2')),'WS-A')[1]
@@ -116,13 +114,13 @@ class LKPROCClass:
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
                 self.LKPROCMemory = Update_Variable(self.LKPROCMemory,self.variables_list,'1','WS-A','WS-A')[1]
             self.debug_line = '32'
-            if Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A') > 3 :
+            if Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A')  > 3:
+                self.debug_line = '34'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'BIG','literal',True,False)
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
             else:
                 self.debug_line = '36'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'SMALL','literal',True,False)
-                self.debug_line = '37'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '38'
             self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-IDX', 1,'WS-IDX')[1]

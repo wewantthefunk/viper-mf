@@ -91,17 +91,15 @@ class HELLOW75Class:
             Display_Variable(self.calling_module, self.HELLOW75Memory,self.variables_list,'','literal',True,True)
             self.HELLOW75Memory = Open_File(self.HELLOW75Memory,self.variables_list, self._FILE_CONTROLVars, 'INPUTFILE','INPUT')
             self.debug_line = '44'
-            if Get_Variable_Value(self.HELLOW75Memory,self.variables_list,'FILE-STATUS','FILE-STATUS')  == '00' :
+            if Get_Variable_Value(self.HELLOW75Memory,self.variables_list,'FILE-STATUS','FILE-STATUS')  == '00':
                 self.debug_line = '45'
                 self.HELLOW75Memory = Set_Variable(self.HELLOW75Memory,self.variables_list,'NO-MORE-RECORDS', 'N','NO-MORE-RECORDS')[1]
                 self.debug_line = '46'
                 self._run_paragraphs('_0000_READ_FILE', '_0000_READ_FILE_EXIT')
-                self.debug_line = '47'
             else:
                 self.debug_line = '48'
                 Display_Variable(self.calling_module, self.HELLOW75Memory,self.variables_list,'error opening file - ','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW75Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
-                self.debug_line = '49'
                 Display_Variable(self.calling_module, self.HELLOW75Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '51'
             Close_File(self._FILE_CONTROLVars, 'INPUTFILE')

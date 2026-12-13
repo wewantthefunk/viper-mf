@@ -84,15 +84,13 @@ class HELLOW72Class:
             Display_Variable(self.calling_module, self.HELLOW72Memory,self.variables_list,'expected value: true','literal',True,False)
             self.debug_line = '21'
             Display_Variable(self.calling_module, self.HELLOW72Memory,self.variables_list,'','literal',True,True)
-            if Get_Variable_Value(self.HELLOW72Memory,self.variables_list,'TWO(1)','TWO(1)') :
+            if Get_Variable_Value(self.HELLOW72Memory,self.variables_list,'TWO(1)','TWO(1)'):
                 self.debug_line = '22'
                 Display_Variable(self.calling_module, self.HELLOW72Memory,self.variables_list,'actual value:   true','literal',True,False)
-                self.debug_line = '23'
                 Display_Variable(self.calling_module, self.HELLOW72Memory,self.variables_list,'','literal',True,True)
             else:
                 self.debug_line = '24'
                 Display_Variable(self.calling_module, self.HELLOW72Memory,self.variables_list,'actual value:   false','literal',True,False)
-                self.debug_line = '25'
                 Display_Variable(self.calling_module, self.HELLOW72Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '27'
             #inform calling module that termination has happened

@@ -130,9 +130,8 @@ class CICS05Class:
             if int(Get_Variable_Value(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE','W-RESPONSE-CODE'))  == 0:
                 self.debug_line = '34'
                 self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'FIRST-TIME', 'N','FIRST-TIME')[1]
-                self.debug_line = '35'
             self.debug_line = '37'
-            if Get_Variable_Value(self.CICS05Memory,self.variables_list,'FIRST-TIME','FIRST-TIME')  == 'Y' :
+            if Get_Variable_Value(self.CICS05Memory,self.variables_list,'FIRST-TIME','FIRST-TIME')  == 'Y':
                 self.debug_line = '38'
                 if self.calling_module != None:
                     result = self.calling_module.build_map(self,'RECVMAP','',False,False)
@@ -141,7 +140,6 @@ class CICS05Class:
                 r = self.calling_module.writeq('CICS05Q',Get_Variable_Value(self.CICS05Memory,self.variables_list,'TERM-ID','TERM-ID'))
                 self.debug_line = '46'
                 self._run_paragraphs('_RETURN_CONTROL', '_RETURN_CONTROL')
-                self.debug_line = '47'
             else:
                 self.debug_line = '48'
                 self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'FIRST-TIME', 'N','FIRST-TIME')[1]
@@ -159,7 +157,6 @@ class CICS05Class:
                     self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE', result ,'W-RESPONSE-CODE')[1]
                 self.debug_line = '60'
                 self._run_paragraphs('_RETURN_TO_CICS', '_RETURN_TO_CICS')
-                self.debug_line = '61'
         except Exception as e:
             self._error_handler(e)
             return

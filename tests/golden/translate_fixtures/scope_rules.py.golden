@@ -85,7 +85,7 @@ class LKSCOPEClass:
         try:
             self.debug_line = '13'
             self.debug_line = '14'
-            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 2 :
+            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 2:
                 self.debug_line = '15'
                 Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'FAIL period IF ran','literal',True,False)
                 Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
@@ -93,18 +93,16 @@ class LKSCOPEClass:
             Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'ok 1 after a period-ended IF','literal',True,False)
             self.debug_line = '17'
             Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
-            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 1 :
+            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 1:
                 self.debug_line = '18'
-                if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-B','WS-B')  == 1 :
+                if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-B','WS-B')  == 1:
                     self.debug_line = '19'
                     Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'FAIL inner IF ran','literal',True,False)
-                    self.debug_line = '20'
                     Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
                 else:
                     self.debug_line = '21'
                     Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'ok 2 inner ELSE','literal',True,False)
                     Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
-                self.debug_line = '22'
             else:
                 self.debug_line = '23'
                 Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'FAIL outer ELSE ran','literal',True,False)
@@ -113,30 +111,29 @@ class LKSCOPEClass:
             Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'ok 3 after nested IF','literal',True,False)
             self.debug_line = '25'
             Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
-            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 1 :
+            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 1:
                 self.debug_line = '25'
                 Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'ok 4 one-line IF','literal',True,False)
-                self.debug_line = '25'
                 Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '26'
-            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 2 :
+            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 2:
                 self.debug_line = '26'
                 Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'FAIL one-line IF ran','literal',True,False)
-                self.debug_line = '26'
                 Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
             else:
                 self.debug_line = '27'
                 Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'ok 5 one-line IF ELSE','literal',True,False)
                 Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '28'
-            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A') == 2 :
+            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 2:
+                self.debug_line = '30'
                 Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'FAIL WHEN ran','literal',True,False)
                 Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
-            elif Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-B','WS-B') == 2 :
-                if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 1 :
+            elif Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-B','WS-B')  == 2:
+                self.debug_line = '32'
+                if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 1:
                     self.debug_line = '33'
                     Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'ok 6 IF inside WHEN','literal',True,False)
-                    self.debug_line = '34'
                     Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
             else:
                 self.debug_line = '36'
@@ -150,17 +147,15 @@ class LKSCOPEClass:
                 self.debug_line = '39'
                 self.LKSCOPEMemory = Update_Variable(self.LKSCOPEMemory,self.variables_list,'1', 'WS-N', 'WS-N','','')[1]
                 self.debug_line = '40'
-                if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-N','WS-N')  == 2 :
+                if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-N','WS-N')  == 2:
                     self.debug_line = '41'
                     Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'ok 8 inline PERFORM pass 2','literal',True,False)
-                    self.debug_line = '42'
                     Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
                 self.debug_line = '43'
             self.debug_line = '44'
-            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 1  and Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-B','WS-B')  == 2 :
+            if Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-A','WS-A')  == 1  and Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-B','WS-B')  == 2:
                 self.debug_line = '46'
                 self.LKSCOPEMemory = Set_Variable(self.LKSCOPEMemory,self.variables_list,'WS-N', 7,'WS-N')[1]
-                self.debug_line = '48'
             self.debug_line = '49'
             Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'ok 9 WS-N is 7: ','literal',True,False)
             Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'WS-N','WS-N',False,False)

@@ -16,6 +16,10 @@ None. PERFORM A THRU B is _run_paragraphs('_A', '_B'). Statements before the
 first paragraph stay in _procedure_division, which then falls into the first
 paragraph.
 
+IF and EVALUATE are emitted here as if / elif / else (conditions are
+translated by the original IF code). A sentence containing NEXT SENTENCE is
+wrapped in try / except NextSentence.
+
 Other statements are, for now, handed to the original verb code (cobol_verb_process):
 the tree is walked and each statement is handed to process_verb as the token
 list the original line-by-line reader produced, block ends included. Where the
@@ -63,6 +67,12 @@ class Token:
 class Statement:
     """A statement the verb code translates as a whole (MOVE, DISPLAY, ...)."""
     tokens: List[Token]
+
+
+@dataclass
+class Sentence:
+    """A sentence (statements up to a period) that contains NEXT SENTENCE."""
+    statements: list
 
 
 @dataclass
@@ -198,7 +208,11 @@ class ProcedureParser:
             elif self.is_paragraph_header():
                 items.append(Paragraph([self.take(), self.take()]))
             else:
-                items.extend(self.statements(set()))
+                sentence = self.statements(set())
+                if contains_next_sentence(sentence):
+                    items.append(Sentence(sentence))
+                else:
+                    items.extend(sentence)
                 if not self.at_end() and self.peek() != PERIOD:
                     # a scope word with nothing open (END-IF without IF, ...):
                     # handed on as it is
@@ -349,6 +363,36 @@ class ProcedureParser:
             node.whens.append(when)
         node.end = self.end_of_scope(END_SEARCH)
         return node
+
+
+def is_next_sentence(node) -> bool:
+    return isinstance(node, Statement) and [t.text for t in node.tokens[:2]] == [NEXT_KEYWORD, SENTENCE_KEYWORD]
+
+
+def contains_next_sentence(nodes) -> bool:
+    for node in nodes:
+        if is_next_sentence(node):
+            return True
+        for children in child_blocks(node):
+            if contains_next_sentence(children):
+                return True
+    return False
+
+
+def child_blocks(node) -> list:
+    """The statement lists inside a node."""
+    if isinstance(node, IfStatement):
+        return [node.then, node.otherwise]
+    if isinstance(node, (EvaluateStatement, SearchStatement)):
+        blocks = [w.body for w in node.whens]
+        return blocks + [node.at_end] if isinstance(node, SearchStatement) else blocks
+    if isinstance(node, InlinePerform):
+        return [node.body]
+    if isinstance(node, AtEndStatement):
+        return [node.at_end, node.not_at_end]
+    if isinstance(node, Sentence):
+        return [node.statements]
+    return []
 
 
 def parse_procedure(tokens: List[Token]) -> list:
@@ -600,12 +644,114 @@ class BridgeEmitter:
         self.write_loop_end(until_after, inner)
         return level
 
+    # -- IF and EVALUATE
+    def block(self, nodes, level: int) -> None:
+        """The statements of an if/elif/else branch."""
+        if not nodes:
+            self.write(level, "pass")
+            return
+        self.emit_all(nodes, level)
+        self.flush_display(level)
+
+    def if_statement(self, node: IfStatement, level: int) -> int:
+        self.begin_statement(node.condition, level)
+        condition = [t for t in node.condition[1:] if t.text != "THEN"]
+        self.write(level, "if " + self.condition(condition) + ":")
+        self.block(node.then, level + 1)
+        if node.else_token is not None:
+            self.write(level, "else:")
+            self.block(node.otherwise, level + 1)
+        return level
+
+    @staticmethod
+    def split_also(tokens: List[Token]) -> List[List[Token]]:
+        parts = [[]]
+        for t in tokens:
+            if t.text == "ALSO":
+                parts.append([])
+            else:
+                parts[-1].append(t)
+        return parts
+
+    def when_object(self, subject: List[Token], obj: List[Token]) -> str:
+        """One WHEN object compared with its EVALUATE subject, as Python."""
+        words = [t.text for t in obj]
+        subject_words = [t.text for t in subject]
+        if words == ["ANY"]:
+            return "True"
+        if subject_words in (["TRUE"], ["FALSE"]):
+            # EVALUATE TRUE: each object is a condition
+            condition = self.condition(obj)
+            return condition if subject_words == ["TRUE"] else "not (" + condition + ")"
+        if words in (["TRUE"], ["FALSE"]):
+            # the subject is a condition: is it true (or false)?
+            condition = self.condition(subject)
+            return condition if words == ["TRUE"] else "not (" + condition + ")"
+        negate = bool(words) and words[0] == NOT_KEYWORD
+        if negate:
+            obj = obj[1:]
+            words = words[1:]
+        if THRU_KEYWORD in words or THROUGH_KEYWORD in words:
+            i = words.index(THRU_KEYWORD) if THRU_KEYWORD in words else words.index(THROUGH_KEYWORD)
+            low, high = obj[:i], obj[i + 1:]
+            condition = "(" + self.condition(subject + [Token(">=", "")] + low) + ") and (" + self.condition(subject + [Token("<=", "")] + high) + ")"
+        else:
+            condition = self.condition(subject + [Token("=", "")] + obj)
+        return "not (" + condition + ")" if negate else condition
+
+    def when_condition(self, subjects: List[List[Token]], when: WhenClause) -> str:
+        objects = self.split_also(when.tokens[1:])
+        parts = [self.when_object(subject, obj) for subject, obj in zip(subjects, objects)]
+        if len(parts) == 1:
+            return parts[0]
+        return " and ".join("(" + p + ")" for p in parts)
+
+    def evaluate_statement(self, node: EvaluateStatement, level: int) -> int:
+        """EVALUATE as if / elif / else. WHENs with no statements of their own
+        share the next WHEN's statements."""
+        self.begin_statement(node.head, level)
+        subjects = self.split_also(node.head[1:])
+        keyword = "if"
+        pending = []
+        for i, when in enumerate(node.whens):
+            if [t.text for t in when.tokens[1:]] == ["OTHER"]:
+                self.write(level, "else:" if keyword == "elif" else "if True:")
+                self.block(when.body, level + 1)
+                break
+            pending.append(self.when_condition(subjects, when))
+            if not when.body and i + 1 < len(node.whens):
+                continue
+            condition = pending[0] if len(pending) == 1 else " or ".join("(" + c + ")" for c in pending)
+            self.write(level, keyword + " " + condition + ":")
+            self.block(when.body, level + 1)
+            keyword = "elif"
+            pending = []
+        return level
+
+    def sentence(self, node: Sentence, level: int) -> int:
+        """A sentence with NEXT SENTENCE in it: NEXT SENTENCE continues after it."""
+        self.write(level, "try:")
+        self.block(node.statements, level + 1)
+        self.write(level, "except NextSentence:")
+        self.write(level + 1, "pass")
+        return level
+
     # -- statements
     def emit(self, node, level: int) -> int:
         if isinstance(node, Paragraph):
             return self.paragraph(node)
+        if isinstance(node, Sentence):
+            return self.sentence(node, level)
+        if isinstance(node, IfStatement):
+            return self.if_statement(node, level)
+        if isinstance(node, EvaluateStatement):
+            return self.evaluate_statement(node, level)
         if isinstance(node, Statement):
             first = node.tokens[0].text
+            if is_next_sentence(node):
+                self.begin_statement(node.tokens, level)
+                self.write(level, "raise NextSentence()")
+                return level
             if first == "GO":
                 return self.go_to(node, level)
             if first == "EXIT" and self.exit_statement(node, level):
@@ -615,19 +761,6 @@ class BridgeEmitter:
                 if result is not None:
                     return result
             return self.call(node.tokens, level)
-        if isinstance(node, IfStatement):
-            level = self.call(node.condition, level)
-            level = self.emit_all(node.then, level)
-            if node.else_token is not None:
-                level = self.call([node.else_token], level)
-                level = self.emit_all(node.otherwise, level)
-            return self.close(node.end, COBOL_VERB_IF_END, level)
-        if isinstance(node, EvaluateStatement):
-            level = self.call(node.head, level)
-            for when in node.whens:
-                level = self.call(when.tokens, level)
-                level = self.emit_all(when.body, level)
-            return self.close(node.end, COBOL_VERB_EVALUATE_END, level)
         if isinstance(node, InlinePerform):
             body = node.body
             head = node.head

@@ -85,15 +85,13 @@ class HELLOW98Class:
             Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'N3','N3',False,False)
             self.debug_line = '21'
             Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
-            if Get_Variable_Value(self.HELLOW98Memory,self.variables_list,'N3','N3')  < 0 :
+            if Get_Variable_Value(self.HELLOW98Memory,self.variables_list,'N3','N3')  < 0:
                 self.debug_line = '22'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'N3<0','literal',True,False)
-                self.debug_line = '23'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
             else:
                 self.debug_line = '24'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'N3>=0','literal',True,False)
-                self.debug_line = '25'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '27'
             self.HELLOW98Memory = Set_Variable(self.HELLOW98Memory,self.variables_list,'N3', -12,'N3')[1]
@@ -102,15 +100,13 @@ class HELLOW98Class:
             Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'N3','N3',False,False)
             self.debug_line = '30'
             Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
-            if Get_Variable_Value(self.HELLOW98Memory,self.variables_list,'N3','N3')  < 0 :
+            if Get_Variable_Value(self.HELLOW98Memory,self.variables_list,'N3','N3')  < 0:
                 self.debug_line = '31'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'N3<0','literal',True,False)
-                self.debug_line = '32'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
             else:
                 self.debug_line = '33'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'N3>=0','literal',True,False)
-                self.debug_line = '34'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '36'
             self.HELLOW98Memory = Set_Variable(self.HELLOW98Memory,self.variables_list,'SN3', -1,'SN3')[1]
@@ -119,15 +115,13 @@ class HELLOW98Class:
             Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'SN3','SN3',False,False)
             self.debug_line = '39'
             Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
-            if Get_Variable_Value(self.HELLOW98Memory,self.variables_list,'SN3','SN3')  < 0 :
+            if Get_Variable_Value(self.HELLOW98Memory,self.variables_list,'SN3','SN3')  < 0:
                 self.debug_line = '40'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'SN3<0','literal',True,False)
-                self.debug_line = '41'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
             else:
                 self.debug_line = '42'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'SN3>=0','literal',True,False)
-                self.debug_line = '43'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '45'
             self.HELLOW98Memory = Set_Variable(self.HELLOW98Memory,self.variables_list,'SN3', -1234,'SN3')[1]
@@ -136,15 +130,13 @@ class HELLOW98Class:
             Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'SN3','SN3',False,False)
             self.debug_line = '48'
             Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
-            if Get_Variable_Value(self.HELLOW98Memory,self.variables_list,'SN3','SN3')  < 0 :
+            if Get_Variable_Value(self.HELLOW98Memory,self.variables_list,'SN3','SN3')  < 0:
                 self.debug_line = '49'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'SN3<0','literal',True,False)
-                self.debug_line = '50'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
             else:
                 self.debug_line = '51'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'SN3>=0','literal',True,False)
-                self.debug_line = '52'
                 Display_Variable(self.calling_module, self.HELLOW98Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '54'
             #inform calling module that termination has happened

@@ -1,0 +1,7 @@
+ok 1 WS-N in 5 THRU 9
+ok 2 A or B
+ok 3 B ALSO ANY
+ok 4 level-88 name
+ok 5 WHEN OTHER
+ok 6 after NEXT SENTENCE
+[exit code 0]

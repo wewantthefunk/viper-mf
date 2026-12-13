@@ -1,3 +1,4 @@
+import re
 from cobol_lexicon import *
 from util import *
 from cobol_verb_process import process_verb
@@ -579,8 +580,28 @@ def get_data_info(tokens):
 
     return info
 
+_REPEATED_NUMERIC_PICTURE = re.compile(r"^(S?)(9+)(?:V(9+))?$")
+_REPEATED_TEXT_PICTURE = re.compile(r"^(X+|A+)$")
+
+
+def normalize_repeated_picture(picture: str):
+    """[type, length, decimals] for a picture written with repeated symbols
+    (99, S999V99, XXX), as for its parenthesized form (9(2), S9(3)V99, X(3));
+    None for any other picture."""
+    picture = picture.replace(PERIOD, EMPTY_STRING)
+    match = _REPEATED_NUMERIC_PICTURE.match(picture)
+    if match:
+        decimals = len(match.group(3) or EMPTY_STRING)
+        return [match.group(1) + "9", len(match.group(2)) + decimals, decimals]
+    match = _REPEATED_TEXT_PICTURE.match(picture)
+    if match:
+        return [picture[0], len(picture), 0]
+    return None
+
+
 def get_type_length(tokens, count: int):
     length = 1
+    repeated = normalize_repeated_picture(tokens[count + 1])
     type_length = tokens[count + 1].split(OPEN_PARENS)
     decimal_length = 0
     if len(type_length) > 1:
@@ -593,6 +614,8 @@ def get_type_length(tokens, count: int):
         length = int(final_length)
     else:
         length = len(type_length[0])
+    if repeated is not None:
+        type_length[0], length, decimal_length = repeated
 
     comp_indicator = EMPTY_STRING
 

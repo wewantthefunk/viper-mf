@@ -142,6 +142,10 @@ class StopRun(BaseException):
         self.result = result
         self.return_code = return_code
 
+class NextSentence(BaseException):
+    """NEXT SENTENCE: continues after the period that ends the sentence. The
+    generated code catches it right after the sentence."""
+
 class GoBack(BaseException):
     """GOBACK: returns from the current program to its caller (or ends the run
     unit, for the main program). Caught by the program's own main() method."""

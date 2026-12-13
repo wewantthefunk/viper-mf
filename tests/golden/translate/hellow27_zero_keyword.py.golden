@@ -87,12 +87,10 @@ class HELLOW27Class:
             if int(Get_Variable_Value(self.HELLOW27Memory,self.variables_list,'TEST-VAR','TEST-VAR'))  == 0:
                 self.debug_line = '21'
                 Display_Variable(self.calling_module, self.HELLOW27Memory,self.variables_list,'actual value is correct','literal',True,False)
-                self.debug_line = '22'
                 Display_Variable(self.calling_module, self.HELLOW27Memory,self.variables_list,'','literal',True,True)
             else:
                 self.debug_line = '23'
                 Display_Variable(self.calling_module, self.HELLOW27Memory,self.variables_list,'actual value is incorrect','literal',True,False)
-                self.debug_line = '24'
                 Display_Variable(self.calling_module, self.HELLOW27Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '27'
             #inform calling module that termination has happened
