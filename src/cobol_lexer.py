@@ -178,19 +178,26 @@ def _lex(text: str) -> List[tuple]:
         words.append((word, i))
         i = j
         # a subscript or reference modification: "(" right after a data name,
-        # or after spaces
-        k = i
-        while k < n and text[k].isspace():
-            k += 1
-        if k < n and text[k] == "(" and word.upper() not in _NOT_DATA_NAMES and not _is_number(word) and word not in (".",):
+        # or after spaces; a reference modification can follow a subscript:
+        # T(I)(1:2)
+        if word.upper() in _NOT_DATA_NAMES or _is_number(word) or word == ".":
+            continue
+        groups = 0
+        while True:
+            k = i
+            while k < n and text[k].isspace():
+                k += 1
+            if k >= n or text[k] != "(":
+                break
             close = _matching_paren(text, k)
             if close == -1:
-                continue
+                break
             inner = text[k + 1:close]
-            if "(" in inner:
-                continue
-            words[-1] = (word + "(" + _normalize_subscript(inner) + ")", words[-1][1])
+            if "(" in inner or (groups == 1 and ":" not in inner) or groups == 2:
+                break
+            words[-1] = (words[-1][0] + "(" + _normalize_subscript(inner) + ")", words[-1][1])
             i = close + 1
+            groups += 1
     return words
 
 

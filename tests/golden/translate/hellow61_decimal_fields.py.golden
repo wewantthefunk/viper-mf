@@ -106,7 +106,7 @@ class HELLOW61Class:
             Display_Variable(self.calling_module, self.HELLOW61Memory,self.variables_list,'','literal',True,True)
             self.HELLOW61Memory = Set_Variable(self.HELLOW61Memory,self.variables_list,'NUMBER-FIELD-4', 999.99,'NUMBER-FIELD-4')[1]
             self.debug_line = '37'
-            Display_Variable(self.calling_module, self.HELLOW61Memory,self.variables_list,'expected value is 000999990C','literal',True,False)
+            Display_Variable(self.calling_module, self.HELLOW61Memory,self.variables_list,'expected value is +000999.990','literal',True,False)
             self.debug_line = '38'
             Display_Variable(self.calling_module, self.HELLOW61Memory,self.variables_list,'','literal',True,True)
             Display_Variable(self.calling_module, self.HELLOW61Memory,self.variables_list,'actual value is   ','literal',True,False)

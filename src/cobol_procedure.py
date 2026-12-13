@@ -36,7 +36,7 @@ from cobol_lexicon import (
     END_RETURN_KEYWORD, EXEC_KEYWORD, NEWLINE, NOT_KEYWORD, PERIOD,
     PYTHON_TO_COBOL_VERBS, SELF_REFERENCE, SPACE, BASE_LEVEL, MEMORY,
     VARIABLES_LIST_NAME, THRU_KEYWORD, THROUGH_KEYWORD, UNDERSCORE, DASH,
-    COBOL_VERB_MOVE,
+    COBOL_VERB_MOVE, COBOL_VERB_COMPUTE,
 )
 from codegen import CodeWriter
 from string_util import parse_line_tokens
@@ -51,7 +51,7 @@ SENTENCE_KEYWORD = "SENTENCE"
 SCOPE_WORDS = {
     COBOL_VERB_ELSE, COBOL_VERB_WHEN, COBOL_VERB_IF_END, COBOL_VERB_EVALUATE_END,
     COBOL_VERB_PERFORM_END, COBOL_VERB_READ_END, END_SEARCH, COBOL_VERB_EXEC_END,
-    END_RETURN_KEYWORD,
+    END_RETURN_KEYWORD, "END-COMPUTE",
 }
 
 
@@ -120,6 +120,16 @@ class AtEndStatement:
     at_end: list = field(default_factory=list)
     not_at_end: list = field(default_factory=list)
     end: List[Token] = field(default_factory=list)
+
+
+@dataclass
+class ComputeStatement:
+    """COMPUTE with ON SIZE ERROR / NOT ON SIZE ERROR phrases."""
+    head: List[Token]
+    on_size_error: list = field(default_factory=list)
+    not_on_size_error: list = field(default_factory=list)
+    end: List[Token] = field(default_factory=list)
+    size_error_phrase: bool = False
 
 
 @dataclass
@@ -204,7 +214,8 @@ class ProcedureParser:
     def ends_statement(self) -> bool:
         word = self.peek()
         return (word is None or word == PERIOD or word in SCOPE_WORDS or self.starts_statement()
-                or self.at_end_phrase(0) or (word == NOT_KEYWORD and self.at_end_phrase(1)))
+                or self.at_end_phrase(0) or (word == NOT_KEYWORD and self.at_end_phrase(1))
+                or self.size_error_phrase(0) or (word == NOT_KEYWORD and self.size_error_phrase(1)))
 
     def take_period(self, into: List[Token]) -> None:
         """A period right after a statement goes with it, as the old reader had it.
@@ -268,6 +279,8 @@ class ProcedureParser:
             return self.at_end_statement()
         if word == EXEC_KEYWORD:
             return self.exec_statement()
+        if word == COBOL_VERB_COMPUTE:
+            return self.compute_statement()
         return self.simple_statement()
 
     def simple_statement(self) -> Statement:
@@ -352,6 +365,33 @@ class ProcedureParser:
             self.take_period(node.head)
         return node
 
+    def compute_statement(self) -> ComputeStatement:
+        node = ComputeStatement([self.take()])
+        while not self.ends_statement():
+            node.head.append(self.take())
+        while True:
+            if self.size_error_phrase(0):
+                node.size_error_phrase = True
+                self.take_phrase([], self.size_error_phrase(0))
+                node.on_size_error = self.statements({NOT_KEYWORD, "END-COMPUTE"}, imperative_only=True)
+            elif self.peek() == NOT_KEYWORD and self.size_error_phrase(1):
+                node.size_error_phrase = True
+                self.take_phrase([], 1 + self.size_error_phrase(1))
+                node.not_on_size_error = self.statements({"END-COMPUTE"}, imperative_only=True)
+            else:
+                break
+        node.end = self.end_of_scope("END-COMPUTE")
+        if not node.end and not node.size_error_phrase:
+            self.take_period(node.head)
+        return node
+
+    def size_error_phrase(self, offset: int) -> int:
+        """How many words the SIZE ERROR phrase starting at offset has: 3 for
+        ON SIZE ERROR, 2 for SIZE ERROR, 0 when there is none."""
+        if self.peek(offset) == "ON" and self.peek(offset + 1) == "SIZE" and self.peek(offset + 2) == "ERROR":
+            return 3
+        return 2 if self.peek(offset) == "SIZE" and self.peek(offset + 1) == "ERROR" else 0
+
     def at_end_phrase(self, offset: int) -> int:
         """How many words the AT END phrase starting at offset has: 2 for AT END,
         1 for END (AT is optional), 0 when there is none."""
@@ -403,6 +443,8 @@ def child_blocks(node) -> list:
         return [node.body]
     if isinstance(node, AtEndStatement):
         return [node.at_end, node.not_at_end]
+    if isinstance(node, ComputeStatement):
+        return [node.on_size_error, node.not_on_size_error]
     if isinstance(node, Sentence):
         return [node.statements]
     return []
@@ -467,24 +509,46 @@ class ProcedureEmitter:
         """A COBOL condition as a Python expression."""
         return self.expressions().condition([t.text for t in tokens])
 
-    def compute(self, node: Statement, level: int) -> int:
-        """COMPUTE target [ROUNDED]... = expression: each target set to the
-        expression's value."""
+    def compute(self, node: ComputeStatement, level: int) -> int:
+        """COMPUTE target [ROUNDED]... = expression [ON SIZE ERROR ...]
+        [NOT ON SIZE ERROR ...]: each target set to the expression's value.
+        A plain COMPUTE is one Set_Variable per target; ROUNDED or a SIZE
+        ERROR phrase goes through Store_Computed, which rounds and checks the
+        value fits."""
         from cobol_verb_process import memory_area_for
-        self.begin_statement(node.tokens, level)
-        words = [t.text for t in node.tokens if t.text != PERIOD]
+        self.begin_statement(node.head, level)
+        words = [t.text for t in node.head if t.text != PERIOD]
         equals = words.index("=") if "=" in words else words.index("EQUAL")
-        targets = [w for w in words[1:equals] if w != "ROUNDED"]
-        end = len(words)
-        for stop in ("ON", "SIZE", "NOT", "END-COMPUTE"):
-            if stop in words[equals + 1:]:
-                end = min(end, words.index(stop, equals + 1))
+        targets = []
+        for word in words[1:equals]:
+            if word == "ROUNDED":
+                targets[-1][1] = True
+            else:
+                targets.append([word, False])
         translator = self.expressions()
-        receiving_places = max([translator.decimal_places.get(t.split("(")[0], 0) for t in targets] + [0])
-        value = translator.arithmetic(words[equals + 1:end], receiving_places)
-        for target in targets:
+        receiving_places = max([translator.decimal_places.get(t.split("(")[0], 0) for t, _ in targets] + [0])
+        if any(rounded for _, rounded in targets):
+            receiving_places += 1   # a digit more, to round on
+        value = translator.arithmetic(words[equals + 1:], receiving_places)
+        variables = SELF_REFERENCE + VARIABLES_LIST_NAME
+        if not node.size_error_phrase and not any(rounded for _, rounded in targets):
+            for target, _ in targets:
+                memory = memory_area_for(self.name, target.split("(")[0])
+                self.write(level, memory + " = Set_Variable(" + memory + "," + variables + ",'" + target + "',str(" + value + "),'" + target + "')[1]")
+            return level
+        self.write(level, "computed = Computed(lambda: " + value + ")")
+        for target, rounded in targets:
             memory = memory_area_for(self.name, target.split("(")[0])
-            self.write(level, memory + " = Set_Variable(" + memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + target + "',str(" + value + "),'" + target + "')[1]")
+            self.write(level, memory + " = Store_Computed(" + memory + "," + variables + ",'" + target + "',computed," + str(rounded) + "," + str(node.size_error_phrase) + ")[1]")
+        if node.on_size_error:
+            self.write(level, "if computed.size_error:")
+            self.block(node.on_size_error, level + 1)
+            if node.not_on_size_error:
+                self.write(level, "else:")
+                self.block(node.not_on_size_error, level + 1)
+        elif node.not_on_size_error:
+            self.write(level, "if not computed.size_error:")
+            self.block(node.not_on_size_error, level + 1)
         return level
 
     def operand(self, word: str) -> str:
@@ -861,9 +925,9 @@ class ProcedureEmitter:
                 return level
             if first == COBOL_VERB_PERFORM:
                 return self.out_of_line_perform(node, level)
-            if first == "COMPUTE":
-                return self.compute(node, level)
             return self.simple_statement(node.tokens, level)
+        if isinstance(node, ComputeStatement):
+            return self.compute(node, level)
         if isinstance(node, InlinePerform):
             return self.inline_perform(node, level)
         if isinstance(node, AtEndStatement):

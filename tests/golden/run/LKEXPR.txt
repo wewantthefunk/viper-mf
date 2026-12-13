@@ -9,4 +9,13 @@ ok 8 reference modification and parentheses
 ok 9 relative subscript, double-quoted literal
 ok 10 7 * 3 / 2 into 9(3) is 010: 010
 ok 11 7 / 2 + 1 into 99 is 4: 04
+ok 12 4 / 3 into S9(3)V99 is 001.33: 001.33
+ok 13 2 / 3 ROUNDED is 000.67: 000.67
+ok 14 .67 * 1.5 - 10.25 is -009.24: -009.24
+ok 15 7 / 2 ROUNDED into 9 is 4: 4
+ok 16 20 does not fit in 9; still 4
+ok 17 division by zero
+ok 18 5 fits: 5
+ok 19 subscript then reference modification
+ok 20 MOVE WS-ITEM(2)(1:1) gives B: B
 [exit code 0]

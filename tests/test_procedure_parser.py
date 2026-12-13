@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from cobol_procedure import (  # noqa: E402
-    AtEndStatement, EvaluateStatement, IfStatement, InlinePerform, Paragraph,
+    AtEndStatement, ComputeStatement, EvaluateStatement, IfStatement, InlinePerform, Paragraph,
     SearchStatement, Statement, parse_procedure, tokenize_procedure_lines,
 )
 from cobol_source import SourceLine  # noqa: E402
@@ -19,7 +19,8 @@ def parse(*lines):
 
 
 def words(statement):
-    return " ".join(t.text for t in statement.tokens)
+    tokens = statement.head if isinstance(statement, ComputeStatement) else statement.tokens
+    return " ".join(t.text for t in tokens)
 
 
 class TestProcedureParser(unittest.TestCase):
@@ -96,6 +97,18 @@ class TestProcedureParser(unittest.TestCase):
     def test_comment_needs_star_in_column_7(self):
         nodes = parse("     COMPUTE A =", "           B", "         * 2", "*    DISPLAY 'C'.", "     .")
         self.assertEqual(words(nodes[0]), "COMPUTE A = B * 2 .")
+
+    def test_compute_size_error_phrases(self):
+        nodes = parse("     COMPUTE A ROUNDED = B / C",
+                      "        ON SIZE ERROR DISPLAY 'E' MOVE 0 TO A",
+                      "        NOT ON SIZE ERROR DISPLAY 'OK'",
+                      "     END-COMPUTE",
+                      "     DISPLAY 'NEXT'.")
+        self.assertEqual([type(n) for n in nodes], [ComputeStatement, Statement])
+        self.assertEqual(words(nodes[0]), "COMPUTE A ROUNDED = B / C")
+        self.assertEqual([words(n) for n in nodes[0].on_size_error], ["DISPLAY 'E'", "MOVE 0 TO A"])
+        self.assertEqual([words(n) for n in nodes[0].not_on_size_error], ["DISPLAY 'OK'"])
+        self.assertTrue(nodes[0].size_error_phrase)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ from pathlib import Path
 from os.path import exists
 from random import *
 from io import StringIO
-from decimal import Decimal, ROUND_DOWN, InvalidOperation
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP, InvalidOperation
 
 ACCEPT_VALUE_FLAG = "__ACCEPT "
 ADD_COMMAND = "add"
@@ -350,6 +350,7 @@ def Add_Variable(main_variable_memory, list, name: str, length: int, data_type: 
             return [list, main_variable_memory]
 
     unpacked_length = length
+    digits = length
 
     if comp_indicator == COMP_3_INDICATOR and data_type in NUMERIC_DATA_TYPES:
         length = math.ceil((length + 1) / 2)
@@ -396,6 +397,7 @@ def Add_Variable(main_variable_memory, list, name: str, length: int, data_type: 
         display_mask = pad_char(unpacked_length - len(display_mask), "Z")
 
     list.append(COBOLVariable(name, length, data_type, parent, redefines, occurs_length, decimal_len, level, comp_indicator, next_pos, unpacked_length, index, len(list), is_top_redefines, display_mask))
+    list[-1].digits = digits
 
     return [list, main_variable_memory]
 
@@ -815,6 +817,13 @@ def Set_Variable(main_variable_memory, variable_lists, name: str, value, parent:
             value = AddressModule(caller_module, str(value).replace(ADDRESS_INDICATOR, EMPTY_STRING))
         return Set_Variable_Address(caller_module, main_variable_memory, variable_lists, name, value, name)
 
+    modified = _subscripted_reference_modification(name)
+    if modified != None:
+        whole = str(Get_Variable_Value(main_variable_memory, variable_lists, modified[0], modified[0], True))
+        begin, end = _reference_modified(whole, modified[1], modified[2], main_variable_memory, variable_lists)
+        part = str(value)[:end - begin].ljust(end - begin)
+        return Set_Variable(main_variable_memory, variable_lists, modified[0], whole[:begin] + part + whole[end:], modified[0], index_pos, caller_module)
+
     found = [False, main_variable_memory]
     for var_list in variable_lists:
         found = _set_variable(main_variable_memory, var_list, name, value, [parent], index_pos, variable_lists, caller_module)
@@ -1132,8 +1141,32 @@ def Get_Variable_Address(caller_module, main_variable_memory, variable_lists, na
 
     return result
 
+def _subscripted_reference_modification(name: str):
+    """T(I)(start:length) -> ['T(I)', 'start', 'length'] (length may be
+    empty); None for any other name."""
+    if not name.endswith(CLOSE_PARENS) or name.count(OPEN_PARENS) != 2:
+        return None
+    second = name.rindex(OPEN_PARENS)
+    if name[second - 1] != CLOSE_PARENS or COLON not in name[second:]:
+        return None
+    start, _, length = name[second + 1:-1].partition(COLON)
+    return [name[:second], start, length]
+
+def _reference_modified(value: str, start: str, length: str, main_variable_memory, variable_lists):
+    """The [from, to) slice positions that start:length select in value."""
+    begin = _subscript_value(start, main_variable_memory, variable_lists) - 1
+    if length == EMPTY_STRING:
+        return [begin, len(value)]
+    return [begin, begin + _subscript_value(length, main_variable_memory, variable_lists)]
+
 def Get_Variable_Value(main_variable_memory, variable_lists, name: str, parent: str, force_str = False):
     t = EMPTY_STRING
+
+    modified = _subscripted_reference_modification(name)
+    if modified != None:
+        value = str(Get_Variable_Value(main_variable_memory, variable_lists, modified[0], modified[0], True))
+        begin, end = _reference_modified(value, modified[1], modified[2], main_variable_memory, variable_lists)
+        return value[begin:end]
 
     if name == LOW_VALUES_NAME:
         return pad_char(100, '\x00')
@@ -1455,6 +1488,8 @@ def Display_Variable(calling_module, main_variable_memory, variable_lists, name:
             get_length_of = True
             name = name[len(LENGTH_FUNC_PREFIX):]
             dv = Get_Variable_Length(variable_lists, name)
+        elif _subscripted_reference_modification(name) != None:
+            dv = Get_Variable_Value(main_variable_memory, variable_lists, name, name)
         else:
             for var_list in variable_lists:            
                 r = _get_variable_value(main_variable_memory, var_list, name, [parent], False, variable_lists)
@@ -1465,7 +1500,7 @@ def Display_Variable(calling_module, main_variable_memory, variable_lists, name:
                         dv = r[2]
                     if r[4] != None:
                         var = r[4]
-                        if var.data_type in NUMERIC_DATA_TYPES and var.decimal_length > 0 and var.comp_indicator == EMPTY_STRING \
+                        if var.data_type in NUMERIC_DATA_TYPES and var.decimal_length > 0 and var.comp_indicator in (EMPTY_STRING, COMP_3_INDICATOR) \
                                 and var.display_mask == EMPTY_STRING and not get_length_of:
                             dv = _with_decimal_point(str(dv), var.decimal_length)
                         if var.display_mask != EMPTY_STRING:
@@ -1716,6 +1751,42 @@ def Is_Class(value, class_name: str) -> bool:
     if class_name == "ALPHABETIC-UPPER":
         return all(c.isupper() or c == SPACE for c in text)
     raise ValueError("unknown class " + class_name)
+
+
+class Computed:
+    """The value of a COMPUTE expression. size_error is set when the
+    expression divides by zero, or (Store_Computed) the value does not fit."""
+    def __init__(self, expression):
+        self.size_error = False
+        try:
+            self.value = expression()
+        except (ZeroDivisionError, ArithmeticError):
+            self.value = None
+            self.size_error = True
+
+
+def Store_Computed(main_variable_memory, variable_lists, name: str, computed: Computed, rounded: bool, size_error_phrase: bool):
+    """COMPUTE's store into one target: rounded (half away from zero) or
+    truncated to the target's decimal places. A value too large for the
+    target is a size error: with an ON SIZE ERROR phrase the target is left
+    unchanged, without one the high-order digits are lost."""
+    if computed.value is None:
+        return [False, main_variable_memory]
+    var = None
+    for var_list in variable_lists:
+        var = _find_variable(var_list, name.split(OPEN_PARENS)[0])
+        if var != None:
+            break
+    value = Decimal(str(computed.value))
+    if var != None and var.data_type in NUMERIC_DATA_TYPES:
+        places = Decimal(1).scaleb(-var.decimal_length)
+        value = value.quantize(places, rounding=ROUND_HALF_UP if rounded else ROUND_DOWN)
+        whole_digits = getattr(var, "digits", var.unpacked_length) - var.decimal_length
+        if abs(value) >= Decimal(10) ** whole_digits:
+            computed.size_error = True
+            if size_error_phrase:
+                return [False, main_variable_memory]
+    return Set_Variable(main_variable_memory, variable_lists, name, format(value, "f"), name)
 
 
 def Divide(dividend, divisor, places: int):

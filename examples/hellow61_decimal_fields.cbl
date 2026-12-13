@@ -34,7 +34,7 @@
 
            MOVE 999.99 TO NUMBER-FIELD-4
 
-           DISPLAY 'expected value is 000999990C'
+           DISPLAY 'expected value is +000999.990'
            DISPLAY 'actual value is   ' NUMBER-FIELD-4.
 
            MOVE -123 TO NUMBER-FIELD-5

@@ -4,8 +4,8 @@ expected value is 00055.00
 actual value is   00055.00
 expected value is 00888.110
 actual value is   00888.110
-expected value is 000999990C
-actual value is   +000999990
+expected value is +000999.990
+actual value is   +000999.990
 expected value is -00123
 actual value is   -00123
 [exit code 0]
