@@ -1,0 +1,2 @@
+in 1000-A, about to STOP RUN
+[exit code 0]

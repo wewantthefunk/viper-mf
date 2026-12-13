@@ -41,7 +41,10 @@ class HELLOWORJCLClass:
         step.job_step = 'STEP01'
         sysout_file = jes_result_file + ".SYSOUT"
         sysout_start = os.path.getsize(sysout_file) if os.path.exists(sysout_file) else 0
-        step.main(self)
+        try:
+            step.main(self)
+        except StopRun:
+            pass
         rc = step.get_return_code()
         if rc > highest_return_code:
             highest_return_code = step.get_return_code()
@@ -64,7 +67,10 @@ class HELLOWORJCLClass:
         step.job_step = 'STEP02'
         sysout_file = jes_result_file + ".SYSOUT"
         sysout_start = os.path.getsize(sysout_file) if os.path.exists(sysout_file) else 0
-        step.main(self)
+        try:
+            step.main(self)
+        except StopRun:
+            pass
         rc = step.get_return_code()
         if rc > highest_return_code:
             highest_return_code = step.get_return_code()
@@ -87,7 +93,10 @@ class HELLOWORJCLClass:
         step.job_step = 'STEP03'
         sysout_file = jes_result_file + ".SYSOUT"
         sysout_start = os.path.getsize(sysout_file) if os.path.exists(sysout_file) else 0
-        step.main(self)
+        try:
+            step.main(self)
+        except StopRun:
+            pass
         rc = step.get_return_code()
         if rc > highest_return_code:
             highest_return_code = step.get_return_code()
@@ -110,7 +119,10 @@ class HELLOWORJCLClass:
         step.job_step = 'STEP04'
         sysout_file = jes_result_file + ".SYSOUT"
         sysout_start = os.path.getsize(sysout_file) if os.path.exists(sysout_file) else 0
-        step.main(self)
+        try:
+            step.main(self)
+        except StopRun:
+            pass
         rc = step.get_return_code()
         if rc > highest_return_code:
             highest_return_code = step.get_return_code()

@@ -68,7 +68,7 @@ class HELLOW64Class:
         self.EIBList = result[0]
         self.EIBMemory = result[1]
 # PROCEDURE DIVISION
-    def main(self,caller,*therest):
+    def _procedure_division(self,caller,*therest):
         try:
             self.EIBMemory=Retrieve_EIB_Area(self._INTERNALVars[0].value)
             self.calling_module = caller
@@ -83,9 +83,16 @@ class HELLOW64Class:
             Display_Variable(self.calling_module, self.HELLOW64Memory,self.variables_list,'','literal',True,True)
             self.HELLOW64Memory = Set_Variable(self.HELLOW64Memory,self.variables_list,'DFHCOMMAREA', 'response','DFHCOMMAREA')[1]
             self.debug_line = '25'
-            return []
+            raise GoBack()
+
         except Exception as e:
             self._error_handler(e)
+
+    def main(self,caller,*therest):
+        try:
+            return self._procedure_division(caller,*therest)
+        except GoBack:
+            return []
 
     def initialize2(self):
         self.is_batch = True
@@ -163,6 +170,9 @@ class HELLOW64Class:
 
 if __name__ == '__main__':
     main_obj = HELLOW64Class()
-    main_obj.main(main_obj)
+    try:
+        result = main_obj.main(main_obj)
+    except StopRun as stop:
+        result = stop.result
     Cleanup()
 

@@ -131,6 +131,20 @@ def CheckAttentionKey(keycode: int):
     
     return False
 
+class StopRun(BaseException):
+    """STOP RUN: ends the run unit, however deeply nested the PERFORMs and CALLs
+    are. Caught by whatever started the run: the program's __main__ block, a JCL
+    job step, or Krait. Derives from BaseException so the generated
+    `except Exception` handlers let it through. `result` holds the stopping
+    program's USING values."""
+    def __init__(self, result = None):
+        super().__init__()
+        self.result = result
+
+class GoBack(BaseException):
+    """GOBACK: returns from the current program to its caller (or ends the run
+    unit, for the main program). Caught by the program's own main() method."""
+
 class EBCDICASCII:
     def __init__(self, hex_val: str, ebcdic_val: str, ascii_val: str, ascii_hex = '') -> None:
         self.hex_value = hex_val

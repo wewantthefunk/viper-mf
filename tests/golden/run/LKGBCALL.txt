@@ -1,0 +1,4 @@
+LKGBSUB going back from inside 1000-WORK
+caller continues after GOBACK, WS-N = 2
+LKGBSUB stopping the run
+[exit code 0]

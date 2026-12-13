@@ -499,6 +499,8 @@ class KRAIT:
             self.show_error_message("unable to start, module not found: " + module_name)
         except SystemExit as e:
             x = 0
+        except cobol_variable.StopRun as e:
+            x = 0
         finally:
             try:
                 if module_instance != None:

@@ -41,7 +41,10 @@ class HELLOW12JCLClass:
         Path("DATA/INPUT/FILES/").mkdir(parents=True, exist_ok=True)
         step.dd_name_list.append(['TESTFILE','DATA/INPUT/FILES/SEQRTEST'])
         os.environ['TESTFILE'] = 'DATA/INPUT/FILES/SEQRTEST'
-        step.main(self)
+        try:
+            step.main(self)
+        except StopRun:
+            pass
         rc = step.get_return_code()
         if rc > highest_return_code:
             highest_return_code = step.get_return_code()

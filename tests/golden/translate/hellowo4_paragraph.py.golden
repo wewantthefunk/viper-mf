@@ -72,7 +72,7 @@ class HELLOWO4Class:
         self.EIBList = result[0]
         self.EIBMemory = result[1]
 # PROCEDURE DIVISION
-    def main(self,caller,*therest):
+    def _procedure_division(self,caller,*therest):
         try:
             self.EIBMemory=Retrieve_EIB_Area(self._INTERNALVars[0].value)
             self.calling_module = caller
@@ -84,12 +84,13 @@ class HELLOWO4Class:
             self.debug_line = '25'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
-            return []
-        except Exception as e:
-            self._error_handler(e)
+            raise StopRun([])
             self.debug_line = '27'
             self.default_fallthrough()
             return []
+
+        except Exception as e:
+            self._error_handler(e)
     def _FIRST_PARA(self, fallthru = False):
         try:
             self.debug_line = '29'
@@ -120,6 +121,12 @@ class HELLOWO4Class:
             self._error_handler(e)
             if fallthru:
                 self.fallthrough('_FIRST_PARA_EXIT')
+
+    def main(self,caller,*therest):
+        try:
+            return self._procedure_division(caller,*therest)
+        except GoBack:
+            return []
 
     def initialize2(self):
         self.is_batch = True
@@ -199,6 +206,9 @@ class HELLOWO4Class:
 
 if __name__ == '__main__':
     main_obj = HELLOWO4Class()
-    main_obj.main(main_obj)
+    try:
+        result = main_obj.main(main_obj)
+    except StopRun as stop:
+        result = stop.result
     Cleanup()
 

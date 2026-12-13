@@ -41,7 +41,10 @@ class HELLOW86JCLClass:
         var = COBOLVariable('parm-var', 2, 'S9', '', '', 0, 0, '01', 'COMP', 0, 4, '', 0, False)
         ls = str(13).zfill(4)
         l = convert_to_comp(ls, var)
-        step.main(self,str(l) + 'Hello, World!')
+        try:
+            step.main(self,str(l) + 'Hello, World!')
+        except StopRun:
+            pass
         rc = step.get_return_code()
         if rc > highest_return_code:
             highest_return_code = step.get_return_code()

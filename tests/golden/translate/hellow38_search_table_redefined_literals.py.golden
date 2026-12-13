@@ -146,7 +146,7 @@ class HELLOW38Class:
         self.EIBList = result[0]
         self.EIBMemory = result[1]
 # PROCEDURE DIVISION
-    def main(self,caller,_arg1,*therest):
+    def _procedure_division(self,caller,_arg1,*therest):
         try:
             self.EIBMemory=Retrieve_EIB_Area(self._INTERNALVars[0].value)
             self.calling_module = caller
@@ -174,7 +174,8 @@ class HELLOW38Class:
             Display_Variable(self.calling_module, self.HELLOW38Memory,self.variables_list,'ST-MESSAGE(ST-INDEX)','ST-MESSAGE(ST-INDEX)',False,False)
             self.debug_line = '111'
             Display_Variable(self.calling_module, self.HELLOW38Memory,self.variables_list,'','literal',True,True)
-            return [Get_Variable_Value(self.HELLOW38Memory,self.variables_list,'FILE-STATUS','FILE-STATUS')]
+            raise GoBack()
+
         except Exception as e:
             self._error_handler(e)
 
@@ -185,6 +186,12 @@ class HELLOW38Class:
         except Exception as e:
             self._error_handler(e)
 
+
+    def main(self,caller,_arg1,*therest):
+        try:
+            return self._procedure_division(caller,_arg1,*therest)
+        except GoBack:
+            return [Get_Variable_Value(self.HELLOW38Memory,self.variables_list,'FILE-STATUS','FILE-STATUS')]
 
     def initialize2(self):
         self.is_batch = True
@@ -262,6 +269,10 @@ class HELLOW38Class:
 
 if __name__ == '__main__':
     main_obj = HELLOW38Class()
-    print(main_obj.main(main_obj,'arg1'))
+    try:
+        result = main_obj.main(main_obj,'arg1')
+    except StopRun as stop:
+        result = stop.result
+    print(result)
     Cleanup()
 

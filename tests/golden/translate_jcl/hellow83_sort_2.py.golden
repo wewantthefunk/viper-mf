@@ -61,7 +61,10 @@ class HELLOW83JCLClass:
         Path("TEST/OUTPUT/FILES/SORTED/").mkdir(parents=True, exist_ok=True)
         step.dd_name_list.append(['OUTPUTFILE','TEST/OUTPUT/FILES/SORTED/HELLOW83'])
         os.environ['OUTPUTFILE'] = 'TEST/OUTPUT/FILES/SORTED/HELLOW83'
-        step.main(self)
+        try:
+            step.main(self)
+        except StopRun:
+            pass
         rc = step.get_return_code()
         if rc > highest_return_code:
             highest_return_code = step.get_return_code()

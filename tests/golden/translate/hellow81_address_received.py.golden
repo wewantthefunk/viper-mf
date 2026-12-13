@@ -67,7 +67,7 @@ class HELLOW81Class:
         self.EIBList = result[0]
         self.EIBMemory = result[1]
 # PROCEDURE DIVISION
-    def main(self,caller,_arg1,*therest):
+    def _procedure_division(self,caller,_arg1,*therest):
         try:
             self.EIBMemory=Retrieve_EIB_Area(self._INTERNALVars[0].value)
             self.calling_module = caller
@@ -94,9 +94,16 @@ class HELLOW81Class:
             Display_Variable(self.calling_module, self.HELLOW81Memory,self.variables_list,'TEST-VALUE','TEST-VALUE',False,False)
             self.debug_line = '27'
             Display_Variable(self.calling_module, self.HELLOW81Memory,self.variables_list,'','literal',True,True)
-            return [Get_Variable_Value(self.HELLOW81Memory,self.variables_list,'TEST-VALUE-ADDRESS','TEST-VALUE-ADDRESS')]
+            raise GoBack()
+
         except Exception as e:
             self._error_handler(e)
+
+    def main(self,caller,_arg1,*therest):
+        try:
+            return self._procedure_division(caller,_arg1,*therest)
+        except GoBack:
+            return [Get_Variable_Value(self.HELLOW81Memory,self.variables_list,'TEST-VALUE-ADDRESS','TEST-VALUE-ADDRESS')]
 
     def initialize2(self):
         self.is_batch = True
@@ -174,6 +181,10 @@ class HELLOW81Class:
 
 if __name__ == '__main__':
     main_obj = HELLOW81Class()
-    print(main_obj.main(main_obj,'arg1'))
+    try:
+        result = main_obj.main(main_obj,'arg1')
+    except StopRun as stop:
+        result = stop.result
+    print(result)
     Cleanup()
 

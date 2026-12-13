@@ -521,40 +521,58 @@ def process_string_verb(tokens, level: int, name: str, current_line: LexicalInfo
     writer.write( writer.indent(level) + "x = 0" + NEWLINE)
     return
 
+def using_values_expression(name: str, args) -> str:
+    """The Python list of the program's PROCEDURE DIVISION USING values, which a
+    program hands back to its caller (BY REFERENCE)."""
+    result = OPEN_BRACKET
+    c = 0
+    for a in args:
+        if c > 3:
+            result = result + COMMA + SPACE
+        if c > 2:
+            memory_area = SELF_REFERENCE + name + MEMORY
+            if a in EIB_VARIABLES:
+                memory_area = SELF_REFERENCE + EIB_MEMORY
+            elif a in SPECIAL_REGISTERS_VARIABLES:
+                memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
+            result = result + "Get_Variable_Value(" + memory_area + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + a + "','" + a + "')"
+        c = c + 1
+    return result + CLOSE_BRACKET
+
+
 def process_exit_verbs(level: int, name: str, tokens, current_line: LexicalInfo, args, skip_except_block=False, writer: CodeWriter = None):
+    """STOP RUN, GOBACK and EXIT statements. Also used, with skip_except_block=True,
+    to end a paragraph or a GO TO: those return from the paragraph."""
+    is_statement = not skip_except_block
+    raises = is_statement and tokens[0] in [P2C_TERMINATE, COBOL_VERB_STOPRUN, COBOL_VERB_GOBACK]
     if tokens[0] == P2C_TERMINATE or (len(tokens) > 1 and tokens[0] == STOP_KEYWORD + SPACE + RUN_KEYWORD):
         writer.write( writer.indent(level) + "#inform calling module that termination has happened" + NEWLINE)
         writer.write( writer.indent(level) + SELF_REFERENCE + "calling_module.terminate_on_callback()" + NEWLINE)
 
-    t_level = level
-    if current_line.last_known_paragraph != EMPTY_STRING:
-        t_level = t_level + 1
-        writer.write( writer.indent(level) + "if fallthru:" + NEWLINE)
-        writer.write( writer.indent(level + 1) + "self.fallthrough('" + current_line.last_known_paragraph + SINGLE_QUOTE + CLOSE_PARENS + NEWLINE)
-        writer.write( writer.indent(level) + "else:" + NEWLINE)
-    writer.write( writer.indent(t_level) + "return")
+    if raises and tokens[0] == COBOL_VERB_GOBACK:
+        # return from the program: unwinds every PERFORM up to this program's main()
+        writer.write( writer.indent(level) + "raise GoBack()" + NEWLINE)
+    elif raises:
+        # end the run unit: unwinds every PERFORM and CALL up to whatever started the run
+        writer.write( writer.indent(level) + "raise StopRun(" + using_values_expression(name, args) + CLOSE_PARENS + NEWLINE)
+    else:
+        t_level = level
+        if current_line.last_known_paragraph != EMPTY_STRING:
+            t_level = t_level + 1
+            writer.write( writer.indent(level) + "if fallthru:" + NEWLINE)
+            writer.write( writer.indent(level + 1) + "self.fallthrough('" + current_line.last_known_paragraph + SINGLE_QUOTE + CLOSE_PARENS + NEWLINE)
+            writer.write( writer.indent(level) + "else:" + NEWLINE)
+        writer.write( writer.indent(t_level) + "return")
 
-    if tokens[0] == COBOL_VERB_GOBACK or tokens[0] == COBOL_VERB_STOPRUN or tokens[0] == P2C_TERMINATE:
-        level = BASE_LEVEL
-        writer.write( SPACE + OPEN_BRACKET)
-        c = 0
-        for a in args:
-            if c > 3:
-                writer.write( COMMA + SPACE)               
-            if c > 2:
-                memory_area = SELF_REFERENCE + name + MEMORY
-                if a in EIB_VARIABLES:
-                    memory_area = SELF_REFERENCE + EIB_MEMORY
-                elif a in SPECIAL_REGISTERS_VARIABLES:
-                    memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-                writer.write( "Get_Variable_Value(" + memory_area + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + a + "','" + a + "')")
-            c = c + 1
+        if tokens[0] == COBOL_VERB_GOBACK or tokens[0] == COBOL_VERB_STOPRUN or tokens[0] == P2C_TERMINATE:
+            level = BASE_LEVEL
+            writer.write( SPACE + using_values_expression(name, args))
 
-        writer.write( CLOSE_BRACKET)
+        writer.write( NEWLINE)
 
-    writer.write( NEWLINE)
-
-    if not skip_except_block:
+    # A raise can sit anywhere (inside an IF, say): the try block it is in stays
+    # open, and the next paragraph header or the class footer closes it.
+    if not skip_except_block and not raises:
         writer.write( writer.indent(level - 1) + PYTHON_EXCEPT_STATEMENT + NEWLINE)
         writer.write( writer.indent(level) + SELF_REFERENCE + MAIN_ERROR_FUNCTION + OPEN_PARENS + "e" + CLOSE_PARENS + NEWLINE)
         current_line.needs_except_block = False

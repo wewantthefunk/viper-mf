@@ -77,7 +77,7 @@ class HELLOW12Class:
         self.EIBList = result[0]
         self.EIBMemory = result[1]
 # PROCEDURE DIVISION
-    def main(self,caller,*therest):
+    def _procedure_division(self,caller,*therest):
         try:
             self.EIBMemory=Retrieve_EIB_Area(self._INTERNALVars[0].value)
             self.calling_module = caller
@@ -124,9 +124,16 @@ class HELLOW12Class:
             self.debug_line = '58'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
-            return []
+            raise StopRun([])
+
         except Exception as e:
             self._error_handler(e)
+
+    def main(self,caller,*therest):
+        try:
+            return self._procedure_division(caller,*therest)
+        except GoBack:
+            return []
 
     def initialize2(self):
         self.is_batch = True
@@ -204,6 +211,9 @@ class HELLOW12Class:
 
 if __name__ == '__main__':
     main_obj = HELLOW12Class()
-    main_obj.main(main_obj)
+    try:
+        result = main_obj.main(main_obj)
+    except StopRun as stop:
+        result = stop.result
     Cleanup()
 

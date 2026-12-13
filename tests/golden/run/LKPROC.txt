@@ -6,5 +6,4 @@ BIG
 NOT FOUND
 LKSUB received 0004 0002
 SECOND PARA
-SECOND PARA
 [exit code 0]

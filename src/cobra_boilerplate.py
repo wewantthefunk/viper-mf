@@ -10,6 +10,7 @@ from cobol_lexicon import (
     EIB_COPYBOOK, COLON, EQUALS, PERIOD, EMPTY_STRING,
 )
 from util import parse_line_tokens
+from cobol_verb_process import using_values_expression
 from cobol_line_process import insert_copybook, process_procedure_division_line
 
 
@@ -59,6 +60,16 @@ def emit_class_header(writer, name: str) -> None:
     writer.write(writer.indent(2) + "self.initialize2()" + NEWLINE)
 
 
+def _main_arguments(args) -> str:
+    """The argument list after self: caller, one _argN per USING item, *therest."""
+    arguments = "caller"
+    arg_count = 0
+    for count in range(3, len(args)):
+        arg_count = arg_count + 1
+        arguments = arguments + COMMA + MAIN_ARG_VARIABLE_PREFIX + str(arg_count)
+    return arguments + ",*therest"
+
+
 def emit_procedure_division_preamble(context, division_name: str, line: str) -> None:
     """Emit EIB copybook, def main(self, caller, ...), and USING arg handling."""
     writer = context.writer
@@ -68,17 +79,10 @@ def emit_procedure_division_preamble(context, division_name: str, line: str) -> 
     # The EIB copybook is not a COPY statement in the source: no source lines belong to it.
     insert_copybook(writer, EIB_COPYBOOK, current_line, name, current_line.current_section, [], context)
     writer.write("# " + division_name + NEWLINE)
-    writer.write(writer.indent(1) + "def main" + OPEN_PARENS + "self,caller")
     if USING_KEYWORD in line:
         context.args = parse_line_tokens(line, SPACE, EMPTY_STRING, False)
-    count = 0
-    arg_count = 0
-    for arg in context.args:
-        if count > 2:
-            arg_count = arg_count + 1
-            writer.write(COMMA + MAIN_ARG_VARIABLE_PREFIX + str(arg_count))
-        count = count + 1
-    writer.write(",*therest" + CLOSE_PARENS + COLON + NEWLINE)
+    # main() (see emit_class_footer) calls this, so that GOBACK can return from anywhere
+    writer.write(writer.indent(1) + "def _procedure_division" + OPEN_PARENS + "self," + _main_arguments(context.args) + CLOSE_PARENS + COLON + NEWLINE)
     writer.write(writer.indent(2) + "try:" + NEWLINE)
     writer.write(writer.indent(3) + SELF_REFERENCE + EIB_MEMORY + EQUALS + "Retrieve_EIB_Area(" + SELF_REFERENCE + "_INTERNALVars[0].value" + CLOSE_PARENS + NEWLINE)
     writer.write(writer.indent(3) + SELF_REFERENCE + CALLING_MODULE_MEMBER + " = caller" + NEWLINE)
@@ -131,6 +135,15 @@ def emit_class_footer(context) -> None:
         writer.write(indent(BASE_LEVEL - 1) + "except Exception as e:" + NEWLINE)
         writer.write(indent(BASE_LEVEL) + SELF_REFERENCE + MAIN_ERROR_FUNCTION + OPEN_PARENS + "e" + CLOSE_PARENS + NEWLINE)
         writer.write(NEWLINE)
+
+    # main(): the entry point for callers. Its signature lists the USING items
+    # (CALL inspects it); GOBACK anywhere in the program ends up here.
+    writer.write(NEWLINE)
+    writer.write(indent(BASE_LEVEL - 2) + "def main(self," + _main_arguments(context.args) + "):" + NEWLINE)
+    writer.write(indent(BASE_LEVEL - 1) + "try:" + NEWLINE)
+    writer.write(indent(BASE_LEVEL) + "return self._procedure_division(" + _main_arguments(context.args) + ")" + NEWLINE)
+    writer.write(indent(BASE_LEVEL - 1) + "except GoBack:" + NEWLINE)
+    writer.write(indent(BASE_LEVEL) + "return " + using_values_expression(name, context.args) + NEWLINE)
 
     writer.write(NEWLINE)
     writer.write(indent(BASE_LEVEL - 2) + "def initialize2(self):" + NEWLINE)
@@ -210,21 +223,17 @@ def emit_class_footer(context) -> None:
     writer.write(indent(BASE_LEVEL - 1) + "return" + NEWLINE)
     writer.write(NEWLINE)
     writer.write("if __name__ == '__main__':" + NEWLINE)
-    writer.write(writer.indent(1) + "main_obj = " + name + "Class()" + NEWLINE + writer.indent(1))
-
-    if len(context.args) > 0:
-        writer.write("print" + OPEN_PARENS)
-    writer.write("main_obj.main" + OPEN_PARENS + "main_obj")
+    writer.write(writer.indent(1) + "main_obj = " + name + "Class()" + NEWLINE)
+    writer.write(writer.indent(1) + "try:" + NEWLINE)
+    writer.write(writer.indent(2) + "result = main_obj.main" + OPEN_PARENS + "main_obj")
     arg_count = 0
+    for x in range(3, len(context.args)):
+        arg_count = arg_count + 1
+        writer.write(COMMA + "'arg" + str(arg_count) + SINGLE_QUOTE)
+    writer.write(CLOSE_PARENS + NEWLINE)
+    writer.write(writer.indent(1) + "except StopRun as stop:" + NEWLINE)
+    writer.write(writer.indent(2) + "result = stop.result" + NEWLINE)
     if len(context.args) > 0:
-        for x in range(0, len(context.args)):
-            if x > 2:
-                writer.write(COMMA)
-            if x > 2:
-                arg_count = arg_count + 1
-                writer.write("'arg" + str(arg_count) + SINGLE_QUOTE)
-    writer.write(CLOSE_PARENS)
-    if len(context.args) > 0:
-        writer.write(CLOSE_PARENS)
-    writer.write(NEWLINE + writer.indent(1) + "Cleanup()" + NEWLINE)
+        writer.write(writer.indent(1) + "print(result)" + NEWLINE)
+    writer.write(writer.indent(1) + "Cleanup()" + NEWLINE)
     writer.write(NEWLINE)

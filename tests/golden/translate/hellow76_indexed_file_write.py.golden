@@ -87,7 +87,7 @@ class HELLOW76Class:
         self.EIBList = result[0]
         self.EIBMemory = result[1]
 # PROCEDURE DIVISION
-    def main(self,caller,*therest):
+    def _procedure_division(self,caller,*therest):
         try:
             self.EIBMemory=Retrieve_EIB_Area(self._INTERNALVars[0].value)
             self.calling_module = caller
@@ -117,12 +117,13 @@ class HELLOW76Class:
             self.debug_line = '60'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
-            return []
-        except Exception as e:
-            self._error_handler(e)
+            raise StopRun([])
             self.debug_line = '62'
             self.default_fallthrough()
             return []
+
+        except Exception as e:
+            self._error_handler(e)
     def _0000_READ_FILE(self, fallthru = False):
         try:
             self.debug_line = '63'
@@ -232,6 +233,12 @@ class HELLOW76Class:
             if fallthru:
                 self.fallthrough('_1000_WRITE_FILE_EXIT')
 
+    def main(self,caller,*therest):
+        try:
+            return self._procedure_division(caller,*therest)
+        except GoBack:
+            return []
+
     def initialize2(self):
         self.is_batch = True
         self.paragraph_list.append('_0000_READ_FILE')
@@ -312,6 +319,9 @@ class HELLOW76Class:
 
 if __name__ == '__main__':
     main_obj = HELLOW76Class()
-    main_obj.main(main_obj)
+    try:
+        result = main_obj.main(main_obj)
+    except StopRun as stop:
+        result = stop.result
     Cleanup()
 
