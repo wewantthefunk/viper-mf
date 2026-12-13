@@ -1,11 +1,11 @@
 import re
 from cobol_lexicon import *
 from util import *
-from cobol_verb_process import process_verb
+from cobol_verb_process import translate_simple_statement
 from cobol_util import prep_copybook
 from cobol_source import SourceLine, LineReader
 from cobol_statements import (
-    assemble_procedure_statement, continue_data_entry,
+    continue_data_entry,
     gather_select_tokens, gather_special_names_tokens,
 )
 from codegen import CodeWriter
@@ -201,29 +201,6 @@ def process_data_division_line(line: str, current_section: str, name: str, curre
                 context.data_division_file_record = EMPTY_STRING
 
     return [line, current_section, name, current_line, consumed]
-
-def process_procedure_division_line(line: str, name: str, current_line: LexicalInfo, next_few_lines, context: TranslationContext, writer: CodeWriter):
-    """Translate the PROCEDURE DIVISION statement starting at `line`. next_few_lines are
-    the raw lines after it. Returns [consumed, level], where consumed is how many of
-    next_few_lines belonged to the statement."""
-    level = current_line.level
-    statement = assemble_procedure_statement(line, next_few_lines, current_line)
-
-    if statement.single_line:
-        writer.write(writer.indent(level) + SELF_REFERENCE + "debug_line = '" + current_line.current_line_number + "'" + NEWLINE)
-        level = process_verb(statement.tokens, name, True, level, context.args, current_line, next_few_lines, writer, context)
-    elif statement.complete:
-        if statement.tokens[0] != COBOL_VERB_WHEN and current_line.is_evaluating == False:
-            writer.write(writer.indent(level) + SELF_REFERENCE + "debug_line = '" + current_line.current_line_number + "'" + NEWLINE)
-        level = process_verb(statement.tokens, name, True, level, context.args, current_line, next_few_lines, writer, context)
-
-    return [statement.consumed, level]
-
-def check_ignore_verbs(ignore_verbs, v: str):
-    if len(ignore_verbs) == 0:
-        return True
-
-    return v in ignore_verbs
 
 def create_variable(line: str, current_line: LexicalInfo, name: str, current_section: str, next_few_lines, args, is_eib=False, writer: CodeWriter = None, context: TranslationContext = None):
     if context is None:
@@ -557,7 +534,7 @@ def init_vars(name: str, context: TranslationContext, writer: CodeWriter):
     level = context.lexical_info.level
     context.lexical_info.level = 2
     for vil in context.var_init_list:
-        process_verb(vil, name, True, 2, context.args, context.lexical_info, [], writer, context)
+        translate_simple_statement(vil, name, 2, context.args, context.lexical_info, writer, context)
     context.lexical_info.level = level
 
 def is_valid_verb(line: str, verb_list):

@@ -152,21 +152,23 @@ class HELLOW38Class:
             self.calling_module = caller
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
-            self.debug_line = '0'
             self.HELLOW38Memory = Set_Variable(self.HELLOW38Memory,self.variables_list,'FILE-STATUS', _arg1,'FILE-STATUS',0, self.calling_module)[1]
             self.debug_line = '97'
             self.HELLOW38Memory = Set_Variable(self.HELLOW38Memory,self.variables_list,'ST-INDEX', 2,'ST-INDEX')[1]
             self.debug_line = '99'
-            search_result = Search_Variable_Array(self.HELLOW38Memory,self.variables_list,'STATUS-TABLE',['ST-STATUS-CODE(ST-INDEX)'],['=='],['FILE-STATUS'],0,self._ae1,self,[])
-            self.HELLOW38Memory= search_result[1]
-            is_found = search_result[0]
-            if is_found == False:
-                x = 0
-                self._ae1()
-            else:
+            _search1_table = Search_Table_Info(self.variables_list, 'STATUS-TABLE')
+            _search1_when = 0
+            while _search1_when == 0 and _search1_table[1] > 0 and int(Get_Variable_Value(self.HELLOW38Memory,self.variables_list,_search1_table[0],_search1_table[0])) <= _search1_table[1]:
+                if Get_Variable_Value(self.HELLOW38Memory,self.variables_list,'ST-STATUS-CODE(ST-INDEX)','ST-STATUS-CODE(ST-INDEX)')  == Get_Variable_Value(self.HELLOW38Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'):
+                    _search1_when = 1
+                else:
+                    self.HELLOW38Memory = Set_Variable(self.HELLOW38Memory,self.variables_list,_search1_table[0], int(Get_Variable_Value(self.HELLOW38Memory,self.variables_list,_search1_table[0],_search1_table[0])) + 1,_search1_table[0])[1]
+            if _search1_when == 0:
+                self.debug_line = '101'
+                self.HELLOW38Memory = Set_Variable(self.HELLOW38Memory,self.variables_list,'ST-INDEX', 1,'ST-INDEX')[1]
+            elif _search1_when == 1:
                 self.debug_line = '104'
                 x = 0
-                self.debug_line = '105'
             self.debug_line = '107'
             Display_Variable(self.calling_module, self.HELLOW38Memory,self.variables_list,'FILE STATUS ','literal',True,False)
             Display_Variable(self.calling_module, self.HELLOW38Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
@@ -178,14 +180,6 @@ class HELLOW38Class:
 
         except Exception as e:
             self._error_handler(e)
-
-    def _ae1(self):
-        try:
-            self.HELLOW38Memory = Set_Variable(self.HELLOW38Memory,self.variables_list,'ST-INDEX', 1,'ST-INDEX')[1]
-            return
-        except Exception as e:
-            self._error_handler(e)
-
 
     def main(self,caller,_arg1,*therest):
         try:

@@ -118,7 +118,7 @@ class HELLOW82Class:
             self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'KEY-LEN', 4,'KEY-LEN')[1]
             self.debug_line = '56'
             self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'COUNTER', 1,'COUNTER')[1]
-            while Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'COUNTER','COUNTER') != 11:
+            while not (Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'COUNTER','COUNTER')  == 11):
                 self.debug_line = '58'
                 call_result = None
                 RANDSTR_obj = RANDSTRClass()
@@ -175,7 +175,7 @@ class HELLOW82Class:
                 Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'','literal',True,True)
                 Append_Data_To_File(self._FILE_CONTROLVars, 'SORT-RECORD-1', Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'SORT-RECORD-1','SORT-RECORD-1'))
                 self.debug_line = '75'
-                self.HELLOW82Memory = Update_Variable(self.HELLOW82Memory,self.variables_list,'1','COUNTER','COUNTER')[1]
+                self.HELLOW82Memory = Update_Variable(self.HELLOW82Memory,self.variables_list,'1', 'COUNTER', 'COUNTER','','')[1]
         except Exception as e:
             self._error_handler(e)
 
@@ -194,19 +194,19 @@ class HELLOW82Class:
             Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'sort output','literal',True,False)
             self.debug_line = '92'
             Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'','literal',True,True)
-            work_array = Get_Sort_Array(self._FILE_CONTROLVars,'SORT-WORK-1')
-            rec_name = Get_Sort_Record_Name(self._FILE_CONTROLVars,'SORT-WORK-1')
-            work_counter = 0
-            while not  Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'END-OF-SORT','END-OF-SORT') :
-                self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,rec_name,work_array[work_counter],rec_name)[1]
-                work_counter = work_counter + 1
-                if work_counter >= len(work_array):
+            while not (Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'END-OF-SORT','END-OF-SORT')):
+                self.debug_line = '93'
+                read_result = Return_Sort_Record(self.HELLOW82Memory,self._FILE_CONTROLVars,self.variables_list, 'SORT-WORK-1','')
+                self.HELLOW82Memory = read_result[1]
+                if read_result[0] == True:
+                    self.debug_line = '95'
                     self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'END-OF-SORT', True,'END-OF-SORT')[1]
-                self.debug_line = '97'
-                Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'SORT-RECORD-1','SORT-RECORD-1',False,False)
-                self.debug_line = '98'
-                Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'','literal',True,True)
-                self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'COUNTER', 1,'COUNTER')[1]
+                else:
+                    self.debug_line = '97'
+                    Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'SORT-RECORD-1','SORT-RECORD-1',False,False)
+                    self.debug_line = '98'
+                    Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'','literal',True,True)
+                    self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'COUNTER', 1,'COUNTER')[1]
                 self.debug_line = '100'
         except Exception as e:
             self._error_handler(e)

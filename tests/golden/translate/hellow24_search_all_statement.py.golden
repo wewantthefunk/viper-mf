@@ -95,16 +95,22 @@ class HELLOW24Class:
             Display_Variable(self.calling_module, self.HELLOW24Memory,self.variables_list,'expected value is value found','literal',True,False)
             self.debug_line = '27'
             Display_Variable(self.calling_module, self.HELLOW24Memory,self.variables_list,'','literal',True,True)
-            search_result = Search_Variable_Array(self.HELLOW24Memory,self.variables_list,'TEST-ARRAY',['VALUE-ONE(TS-INDEX)'],['=='],['ab'],1,self._ae1,self,[])
-            self.HELLOW24Memory= search_result[1]
-            is_found = search_result[0]
-            if is_found == False:
-                x = 0
-                self._ae1()
-            else:
+            _search1_table = Search_Table_Info(self.variables_list, 'TEST-ARRAY')
+            if _search1_table[1] > 0:
+                self.HELLOW24Memory = Set_Variable(self.HELLOW24Memory,self.variables_list,_search1_table[0], 1,_search1_table[0])[1]
+            _search1_when = 0
+            while _search1_when == 0 and _search1_table[1] > 0 and int(Get_Variable_Value(self.HELLOW24Memory,self.variables_list,_search1_table[0],_search1_table[0])) <= _search1_table[1]:
+                if Get_Variable_Value(self.HELLOW24Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)')  == 'ab':
+                    _search1_when = 1
+                else:
+                    self.HELLOW24Memory = Set_Variable(self.HELLOW24Memory,self.variables_list,_search1_table[0], int(Get_Variable_Value(self.HELLOW24Memory,self.variables_list,_search1_table[0],_search1_table[0])) + 1,_search1_table[0])[1]
+            if _search1_when == 0:
+                self.debug_line = '28'
+                Display_Variable(self.calling_module, self.HELLOW24Memory,self.variables_list,'actual value is   value not found','literal',True,False)
+                Display_Variable(self.calling_module, self.HELLOW24Memory,self.variables_list,'','literal',True,True)
+            elif _search1_when == 1:
                 self.debug_line = '30'
                 Display_Variable(self.calling_module, self.HELLOW24Memory,self.variables_list,'actual value is   value found','literal',True,False)
-                self.debug_line = '31'
                 Display_Variable(self.calling_module, self.HELLOW24Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '33'
             #inform calling module that termination has happened
@@ -113,15 +119,6 @@ class HELLOW24Class:
 
         except Exception as e:
             self._error_handler(e)
-
-    def _ae1(self):
-        try:
-            Display_Variable(self.calling_module, self.HELLOW24Memory,self.variables_list,'actual value is   value not found','literal',True,False)
-            Display_Variable(self.calling_module, self.HELLOW24Memory,self.variables_list,'','literal',True,True)
-            return
-        except Exception as e:
-            self._error_handler(e)
-
 
     def main(self,caller,*therest):
         try:

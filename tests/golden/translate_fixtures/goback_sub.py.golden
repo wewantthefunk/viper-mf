@@ -71,7 +71,6 @@ class LKGBSUBClass:
             self.calling_module = caller
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
-            self.debug_line = '0'
             self.LKGBSUBMemory = Set_Variable(self.LKGBSUBMemory,self.variables_list,'LK-N', _arg1,'LK-N',0, self.calling_module)[1]
         except Exception as e:
             self._error_handler(e)

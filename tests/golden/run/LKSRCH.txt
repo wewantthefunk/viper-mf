@@ -1,0 +1,5 @@
+ok 1 second WHEN at entry 03
+ok 2 AT END after 5 steps
+ok 3 AND condition at entry 4
+ok 4 VARYING AFTER ran 6 times: 06
+[exit code 0]

@@ -1,7 +1,7 @@
 
 error encountered:
 invalid literal for int() with base 10: 'g1'
-<class 'ValueError'> FIZZBUZZ.py 102
+<class 'ValueError'> FIZZBUZZ.py 101
 COBOL Source File:      examples/fizzbuzz.cbl
 COBOL File Line Number: 30
 ['arg1      ']

@@ -109,6 +109,7 @@ class HELLOW12Class:
                 read_result = Read_File(self.HELLOW12Memory,self._FILE_CONTROLVars,self.variables_list, 'INPUTFILE','','')
                 self.HELLOW12Memory = read_result[1]
                 if read_result[0] == True:
+                    self.debug_line = '49'
                     self.HELLOW12Memory = Set_Variable(self.HELLOW12Memory,self.variables_list,'NO-MORE-RECORDS', 'Y','NO-MORE-RECORDS')[1]
                 self.debug_line = '51'
                 if Get_Variable_Value(self.HELLOW12Memory,self.variables_list,'NO-MORE-RECORDS','NO-MORE-RECORDS')  == 'N':

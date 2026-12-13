@@ -107,12 +107,12 @@ class LKPROCClass:
             self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-A',str(eval('Get_Variable_Value(self.LKPROCMemory,self.variables_list,"WS-A","WS-A")+Get_Variable_Value(self.LKPROCMemory,self.variables_list,"WS-B","WS-B")*2')),'WS-A')[1]
             self.debug_line = '28'
             self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-A', 1,'WS-A')[1]
-            while Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A') <= 3:
+            while not (Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A')  > 3):
                 self.debug_line = '30'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'WS-A','WS-A',False,False)
                 self.debug_line = '31'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
-                self.LKPROCMemory = Update_Variable(self.LKPROCMemory,self.variables_list,'1','WS-A','WS-A')[1]
+                self.LKPROCMemory = Update_Variable(self.LKPROCMemory,self.variables_list,'1', 'WS-A', 'WS-A','','')[1]
             self.debug_line = '32'
             if Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A')  > 3:
                 self.debug_line = '34'
@@ -125,16 +125,20 @@ class LKPROCClass:
             self.debug_line = '38'
             self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-IDX', 1,'WS-IDX')[1]
             self.debug_line = '39'
-            search_result = Search_Variable_Array(self.LKPROCMemory,self.variables_list,'WS-ENTRY',['WS-KEY(WS-IDX)'],['=='],['ABC'],0,self._ae1,self,[])
-            self.LKPROCMemory= search_result[1]
-            is_found = search_result[0]
-            if is_found == False:
-                x = 0
-                self._ae1()
-            else:
+            _search1_table = Search_Table_Info(self.variables_list, 'WS-ENTRY')
+            _search1_when = 0
+            while _search1_when == 0 and _search1_table[1] > 0 and int(Get_Variable_Value(self.LKPROCMemory,self.variables_list,_search1_table[0],_search1_table[0])) <= _search1_table[1]:
+                if Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-KEY(WS-IDX)','WS-KEY(WS-IDX)')  == 'ABC':
+                    _search1_when = 1
+                else:
+                    self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,_search1_table[0], int(Get_Variable_Value(self.LKPROCMemory,self.variables_list,_search1_table[0],_search1_table[0])) + 1,_search1_table[0])[1]
+            if _search1_when == 0:
+                self.debug_line = '40'
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'NOT FOUND','literal',True,False)
+                Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
+            elif _search1_when == 1:
                 self.debug_line = '42'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'FOUND','literal',True,False)
-                self.debug_line = '43'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '44'
             call_result = None
@@ -172,15 +176,6 @@ class LKPROCClass:
             Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'SECOND','literal',True,False)
             Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,' PARA','literal',True,False)
             Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
-        except Exception as e:
-            self._error_handler(e)
-
-
-    def _ae1(self):
-        try:
-            Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'NOT FOUND','literal',True,False)
-            Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
-            return
         except Exception as e:
             self._error_handler(e)
 

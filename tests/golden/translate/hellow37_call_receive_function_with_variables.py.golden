@@ -71,7 +71,6 @@ class HELLOW37Class:
             self.calling_module = caller
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
-            self.debug_line = '0'
             self.HELLOW37Memory = Set_Variable(self.HELLOW37Memory,self.variables_list,'PASSED-VARIABLE', _arg1,'PASSED-VARIABLE',0, self.calling_module)[1]
             self.debug_line = '13'
             Display_Variable(self.calling_module, self.HELLOW37Memory,self.variables_list,'Called module HELLOW37 ','literal',True,False)

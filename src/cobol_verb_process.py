@@ -5,18 +5,6 @@ from translation_context import TranslationContext
 from decimal import Decimal
 
 
-def _normalize_verb(tokens):
-    """Return the verb key used for registry lookup (e.g. EXEC CICS HANDLE ABEND -> one key)."""
-    if len(tokens) == 0:
-        return None
-    verb = tokens[0]
-    if verb == EXEC_KEYWORD and len(tokens) > 2 and tokens[1] == CICS_KEYWORD:
-        verb = EXEC_KEYWORD + SPACE + CICS_KEYWORD + SPACE + tokens[2]
-        if len(tokens) > 3 and tokens[2] == HANDLE_KEYWORD:
-            verb = verb + SPACE + tokens[3]
-    return verb
-
-
 def _handle_move(tokens, name, indent, level, args, current_line, next_few_lines, writer, context):
     process_move_verb(tokens, name, indent, level, writer)
     context.last_cmd_display = False
@@ -37,8 +25,11 @@ VERB_REGISTRY = {
 }
 
 
-def process_verb(tokens, name: str, indent: bool, level: int, args, current_line: LexicalInfo, next_few_lines, writer: CodeWriter, context: TranslationContext):
-    level = close_out_evaluate(tokens[0], name, level, writer, context)
+def translate_simple_statement(tokens, name: str, level: int, args, current_line: LexicalInfo, writer: CodeWriter, context: TranslationContext):
+    """Translate one statement that contains no other statements (MOVE, CALL,
+    SET, ...). Statements with scopes, paragraphs and control flow are
+    translated by cobol_procedure."""
+    indent = True
 
     if current_line.last_cmd_display == True:
         writer.write(writer.indent(level) + "Display_Variable(self.calling_module, " + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'','literal',True,True)" + NEWLINE)
@@ -61,38 +52,12 @@ def process_verb(tokens, name: str, indent: bool, level: int, args, current_line
             if tokens[1] == RUN_KEYWORD:
                 tokens[0] = tokens[0] + SPACE + RUN_KEYWORD
 
-    if verb == VERB_RESET:
-        context.last_cmd_display = False
-        current_line.last_cmd_display = False
-        current_line.is_evaluating = context.is_evaluating
-        return level
-
     if verb in VERB_REGISTRY:
-        level = VERB_REGISTRY[verb](tokens, name, indent, level, args, current_line, next_few_lines, writer, context)
-        current_line.is_evaluating = context.is_evaluating
-        return level
+        return VERB_REGISTRY[verb](tokens, name, indent, level, args, current_line, [], writer, context)
 
-    if verb in COBOL_END_BLOCK_VERBS:
-        if verb != COBOL_VERB_READ_END:
-            if verb == COBOL_VERB_PERFORM_END:
-                level = close_out_perform_loop(tokens[0], name, level, current_line, writer, context)
-            elif verb == COBOL_VERB_EXEC_END:
-                x = 0
-            elif verb == COBOL_VERB_IF_END:
-                current_line.in_else_block = False
-                current_line.nested_level = current_line.nested_level - 1
-                level = level - 1
-            else:
-                level = level - 1
-        if verb == COBOL_VERB_EVALUATE_END:
-            if len(context.evaluate_compare_stack) > 0:
-                context.evaluate_compare_stack.pop()
-                if len(context.evaluate_compare_stack) > 0:
-                    ec = context.evaluate_compare_stack[len(context.evaluate_compare_stack) - 1]
-                    context.evaluate_compare = ec[0]
-                    context.nested_above_evaluate_compare = ec[1]
-        context.last_cmd_display = False
-        current_line.last_cmd_display = False
+    if verb in COBOL_END_BLOCK_VERBS or verb == END_RETURN_KEYWORD:
+        # an END-xxx with nothing open (scopes are handled by cobol_procedure)
+        pass
     elif verb == COBOL_VERB_SET:
         ind = tokens.index(TO_KEYWORD)
 
@@ -118,70 +83,9 @@ def process_verb(tokens, name: str, indent: bool, level: int, args, current_line
         process_math_verb(tokens, name, level, writer)
         context.last_cmd_display = False
         current_line.last_cmd_display = False
-    elif verb == COBOL_VERB_GOBACK or tokens[0] == COBOL_VERB_STOPRUN or tokens[0] == COBOL_VERB_EXIT or tokens[0] == P2C_TERMINATE:
+    elif verb == COBOL_VERB_GOBACK or tokens[0] == COBOL_VERB_STOPRUN or tokens[0] == P2C_TERMINATE:
         process_exit_verbs(level, name, tokens, current_line, args, False, writer)
         
-    elif verb == COBOL_VERB_PERFORM:
-        level = process_perform_verb(tokens, name, level, current_line, next_few_lines, args, False, writer, context)
-    elif verb == COBOL_VERB_GO:
-        # GO TO is translated by cobol_procedure; this is only reached from
-        # generated helpers (SEARCH ... AT END), where it ends the helper
-        writer.write( writer.indent(level) + "return '" + UNDERSCORE + tokens[2].replace(PERIOD, EMPTY_STRING).replace(DASH, UNDERSCORE) + "'" + NEWLINE)
-    elif verb == COBOL_VERB_IF:
-        if current_line.in_else_block:
-            current_line.nested_level = current_line.nested_level - 1
-        current_line.in_else_block = False
-        level = process_if_verb(tokens, name, level, False, current_line, writer)
-    elif verb == COBOL_VERB_ELSE:
-        if current_line.in_else_block:
-            current_line.nested_level = current_line.nested_level - 1
-            level = level - 1
-        current_line.in_else_block = True
-        writer.write( writer.indent(level - 1) + ELSE + COLON + NEWLINE)
-    elif len(tokens) == 2 and tokens[1] == PERIOD:
-        func_name = UNDERSCORE + tokens[0].replace(PERIOD, EMPTY_STRING).replace(DASH, UNDERSCORE)
-        
-        x = get_last_line_of_file(writer.output_path)
-        if x.startswith(RETURN_KEYWORD) == False:
-            t_level = level
-            if len(current_line.paragraph_list) > 0:
-                writer.write( writer.indent(level) + "if fallthru:" + NEWLINE)
-                writer.write( writer.indent(level + 1) + "self.fallthrough('" + current_line.last_known_paragraph + "'" + CLOSE_PARENS + NEWLINE)
-                writer.write( writer.indent(level) + "else:" + NEWLINE)
-                t_level = level + 1
-            else:
-                writer.write( writer.indent(t_level) + SELF_REFERENCE + "default_fallthrough()" + NEWLINE)
-            current_line.last_known_paragraph = EMPTY_STRING
-            process_exit_verbs(t_level, name, [COBOL_VERB_GOBACK], current_line, args, True, writer)
-        current_line.nested_level = 0
-        if current_line.needs_except_block:
-            writer.write( NEWLINE)
-            writer.write( writer.indent(BASE_LEVEL - 1) + PYTHON_EXCEPT_STATEMENT + NEWLINE)
-            writer.write( writer.indent(BASE_LEVEL) + SELF_REFERENCE + MAIN_ERROR_FUNCTION + OPEN_PARENS + "e" + CLOSE_PARENS + NEWLINE)
-        current_line.needs_except_block = True
-        level = BASE_LEVEL
-        writer.write( writer.indent(level - 2) + DEF_KEYWORD + SPACE + func_name + OPEN_PARENS + "self, fallthru = False" + CLOSE_PARENS + COLON + NEWLINE)
-        writer.write( writer.indent(level - 1) + "try:" + NEWLINE)
-        current_line.paragraph_list.append(func_name)
-        current_line.last_known_paragraph = func_name
-        context.last_cmd_display = False
-        current_line.last_cmd_display = False
-    elif verb == COBOL_VERB_EVALUATE:
-        context.is_first_when = True
-        long_evaluate_compare = EMPTY_STRING
-        for x in range (2,len(tokens)):
-            long_evaluate_compare = long_evaluate_compare + tokens[x] + SPACE
-
-        context.evaluate_compare = tokens[1]
-        context.evaluate_compare_stack.append([context.evaluate_compare, long_evaluate_compare])
-        level = level + 1
-    elif verb == COBOL_VERB_WHEN:
-        if tokens[1] == WHEN_OTHER_KEYWORD:
-            writer.write( writer.indent(level - 1) + ELSE + COLON + NEWLINE)
-        else:
-            level = level - 1
-            process_evaluate_verb(tokens, name, level, current_line, writer, context)
-            level = level + 1
     elif verb == COBOL_VERB_INSPECT:
         process_inspect_verb(tokens, name, level, current_line, writer)
     elif verb == COBOL_VERB_CONTINUE:
@@ -190,31 +94,12 @@ def process_verb(tokens, name: str, indent: bool, level: int, args, current_line
         process_open_verb(name, tokens, level, writer)
     elif verb == COBOL_VERB_CLOSE:
         process_close_verb(name, tokens, level, writer)
-    elif verb == COBOL_VERB_READ:
-        at_end_clause = EMPTY_STRING
-        into_rec = EMPTY_STRING
-        into_index = 0
-        if INTO_KEYWORD in tokens:
-            into_index = tokens.index(INTO_KEYWORD)
-            into_rec = tokens[into_index + 1]
-        
-        writer.write( writer.indent(level) + "read_result = Read_File(" + SELF_REFERENCE + name + MEMORY + ",self._FILE_CONTROLVars," + SELF_REFERENCE + VARIABLES_LIST_NAME + ", '" + tokens[1] + "','" + into_rec + "','" + at_end_clause + "')" + NEWLINE)
-        writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + " = read_result[1]" + NEWLINE)
-        if len(tokens) > 3 + into_index:
-            if tokens[into_index + 2] == AT_KEYWORD and tokens[into_index + 3] == END_KEYWORD:
-                writer.write( writer.indent(level) + "if read_result[0] == True:" + NEWLINE)
-                process_move_verb(tokens[into_index + 4:], name, True, level + 1, writer)
     elif verb == COBOL_VERB_WRITE:
         process_write_verb(name, level, tokens, writer)
     elif verb == COBOL_VERB_CALL:
         process_call_verb(tokens, name, indent, level, args, current_line, writer)
     elif verb == COBOL_VERB_INITIALIZE:
         process_move_verb([COBOL_VERB_MOVE, INIT_VALUE, TO_KEYWORD, tokens[1]], name, indent, level, writer)
-    elif verb == COBOL_VERB_SEARCH:
-        context.last_cmd_display = False
-        current_line.last_cmd_display = False
-        process_search_verb(tokens, name, indent, level, args, current_line, writer)
-        level = level + 1
     elif verb == COBOL_VERB_COMPUTE:
         process_compute_verb(tokens, name, indent, level, args, current_line, writer)
     elif verb == COBOL_VERB_ACCEPT:
@@ -252,8 +137,6 @@ def process_verb(tokens, name: str, indent: bool, level: int, args, current_line
         process_send_map(tokens, level, name, writer)
     elif verb == CICS_VERB_RECEIVE:
         process_receive_map(tokens, level, name, writer)
-    elif verb == COBOL_VERB_NEXT:
-        writer.write( writer.indent(level) + "x = 0" + NEWLINE)
     elif verb == CICS_VERB_RETURN:
         process_cics_return(level, name, tokens, current_line, writer)
     elif verb == CICS_VERB_READQ:
@@ -266,16 +149,12 @@ def process_verb(tokens, name: str, indent: bool, level: int, args, current_line
         process_sort_verb(tokens, level, name, current_line, args, writer, context)
     elif verb == COBOL_VERB_RELEASE:
         process_release_verb(tokens, level, name, current_line, writer)
-    elif verb == END_RETURN_KEYWORD or verb == NOT_KEYWORD:
-        x = 0
     elif verb == ASSEMBLER_FAKE_VERB_GET_DD:
         process_get_dd(tokens, level, name, current_line, writer)
     else:
         writer.write( "# unknown verb " + str(tokens) + NEWLINE)
         current_line.unknown_cobol_verbs = current_line.unknown_cobol_verbs + 1
-    
-    current_line.is_evaluating = context.is_evaluating
-    
+
     return level
 
 def process_open_verb(name: str, tokens: list, level: int, writer: CodeWriter):
@@ -429,11 +308,8 @@ def process_sort_verb(tokens, level: int, name: str, current_line: LexicalInfo, 
             thru_tokens.append(THRU_KEYWORD)
             thru_tokens.append(tokens[thru_index + 1])
 
-        perform_tokens = [COBOL_VERB_PERFORM, tokens[input_index + 1]]
-
-        perform_tokens.extend(thru_tokens)
-
-        process_perform_verb(perform_tokens, name, level, current_line, [], args, False, writer, context)
+        from cobol_procedure import perform_call
+        writer.write(writer.indent(level) + perform_call(tokens[input_index + 1], thru_tokens[1] if thru_tokens else tokens[input_index + 1]) + NEWLINE)
 
         writer.write( writer.indent(level) + "# sort the records\n")
         key_fields = OPEN_BRACKET
@@ -459,11 +335,7 @@ def process_sort_verb(tokens, level: int, name: str, current_line: LexicalInfo, 
                 thru_tokens.append(THRU_KEYWORD)
                 thru_tokens.append(tokens[thru_index + 1])
 
-            perform_tokens = [COBOL_VERB_PERFORM, tokens[output_index + 1]]
-
-            perform_tokens.extend(thru_tokens)
-
-            process_perform_verb(perform_tokens, name, level, current_line, [], args, False, writer, context)
+            writer.write(writer.indent(level) + perform_call(tokens[output_index + 1], thru_tokens[1] if thru_tokens else tokens[output_index + 1]) + NEWLINE)
     elif USING_KEYWORD in tokens:
         using_index = tokens.index(USING_KEYWORD)
         giving_index = tokens.index(GIVING_KEYWORD)
@@ -790,103 +662,6 @@ def process_compute_verb(tokens, name: str, indent: bool, level: int, args, curr
     
     return
 
-def process_search_verb(tokens, name: str, indent: bool, level: int, args, current_line: LexicalInfo, writer: CodeWriter):
-    
-    temp_tokens = []
-    orig_tokens = tokens
-
-    in_parens = False
-    temp = EMPTY_STRING
-    for token in tokens:
-        if in_parens:
-            temp = temp + token
-        elif OPEN_PARENS in token:
-            in_parens = True
-            temp = temp + token
-        else:
-            temp_tokens.append(token)
-            continue
-
-        if CLOSE_PARENS in token:
-            in_parens = False
-            temp_tokens.append(temp)
-            temp = EMPTY_STRING
-
-    tokens = temp_tokens
-    all_offset = 0
-    if tokens[1] == ALL_KEYWORD:
-        all_offset = all_offset + 1
-
-    condition_index = tokens.index(COBOL_VERB_WHEN)
-
-    end_index = 0
-
-    if AT_KEYWORD in tokens and END_KEYWORD in tokens:
-        end_index = tokens.index(END_KEYWORD)
-
-    at_end_func = 'None'
-    if end_index > 0:
-        at_end_slice = tokens[end_index + 1: condition_index]
-        current_line.lambda_functions.append(at_end_slice)
-        at_end_func = SELF_REFERENCE + "_ae" + str(len(current_line.lambda_functions))
- 
-    creating_check = True
-    operand1_list = EMPTY_STRING
-    operand2_list = EMPTY_STRING
-    operator_list = EMPTY_STRING
-    boolean_list = EMPTY_STRING
-    first = True
-    while creating_check and condition_index < len(tokens):
-        operand2 = tokens[condition_index + 3]
-        operator = convert_operator(tokens[condition_index + 2]) 
-
-        if operand2.startswith(PLUS_SIGN):
-            operand2 = operand2[1:]
-
-        if operand2.isnumeric() == False:
-            if operand2.startswith(SINGLE_QUOTE) == False:
-                operand2 = SINGLE_QUOTE + operand2 + SINGLE_QUOTE
-
-        if first == False:
-            operand1_list = operand1_list + COMMA
-            operand2_list = operand2_list + COMMA
-            operator_list = operator_list + COMMA
-        else:
-            first = False
-
-        o1 = tokens[condition_index + 1]
-        if o1.startswith(SINGLE_QUOTE) == False:
-            o1 = SINGLE_QUOTE + o1
-        if o1.endswith(SINGLE_QUOTE) == False:
-            o1 = o1 + SINGLE_QUOTE
-        operand1_list = operand1_list + o1
-        operand2_list = operand2_list + operand2
-        operator_list = operator_list + SINGLE_QUOTE + operator + SINGLE_QUOTE
-
-        if condition_index + 4 < len(tokens):
-            if tokens[condition_index + 4] not in COBOL_BOOLEAN_KEYWORDS:
-                creating_check = False
-            else:
-                if boolean_list != EMPTY_STRING:
-                    boolean_list = boolean_list + COMMA
-
-                boolean_list = boolean_list + SINGLE_QUOTE + tokens[condition_index + 4] + SINGLE_QUOTE
-
-        condition_index = condition_index + 4
-
-    writer.write( writer.indent(level) + "search_result = Search_Variable_Array(" + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME \
-        + COMMA + SINGLE_QUOTE + tokens[1 + all_offset] + "',[" + operand1_list \
-        + "],[" + operator_list + "],[" + operand2_list + "]," + str(all_offset) + COMMA + at_end_func + COMMA + "self" + COMMA + OPEN_BRACKET + boolean_list + CLOSE_BRACKET + CLOSE_PARENS + NEWLINE)
-    writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + EQUALS + " search_result[1]" + NEWLINE)
-    writer.write( writer.indent(level) + "is_found = search_result[0]" + NEWLINE)
-    writer.write( writer.indent(level) + "if is_found == False:" + NEWLINE)
-    writer.write( writer.indent(level + 1) + "x = 0" + NEWLINE)
-    if at_end_func != "None":
-        writer.write( writer.indent(level + 1) + at_end_func + OPEN_PARENS + CLOSE_PARENS + NEWLINE)
-    writer.write( writer.indent(level) + "else:" + NEWLINE)
-
-    return
-
 def write_return_code_copy(called_object: str, level: int, writer: CodeWriter):
     """RETURN-CODE belongs to the run unit: after a CALL the caller has the
     value the called program left in it."""
@@ -1113,195 +888,9 @@ def process_inspect_verb(tokens, name: str, level: int, current_line: LexicalInf
 
     return
 
-def close_out_evaluate(verb: str, name: str, level: int, writer: CodeWriter, context: TranslationContext):
-    if verb == COBOL_VERB_WHEN:
-        return level
-
-    if context.is_evaluating:
-        writer.write(COLON + NEWLINE)
-
-    context.is_evaluating = False
-
-    return level
-
-def close_out_perform_loop(verb: str, name: str, level: int, current_line: LexicalInfo, writer: CodeWriter, context: TranslationContext):
-    if verb != COBOL_VERB_PERFORM_END:
-        return level
-
-    if context.is_perform_looping:
-        writer.write(writer.indent(level) + current_line.loop_modifier[len(current_line.loop_modifier) - 1])
-        current_line.loop_modifier.pop()
-
-    if len(current_line.loop_modifier) == 0:
-        context.is_perform_looping = False
-
-    return level - 1
-    
-def process_evaluate_verb(tokens, name: str, level: int, current_line: LexicalInfo, writer: CodeWriter, context: TranslationContext):
-    if current_line.current_line_number == "1419":
-        x = 0
-
-    if AND_KEYWORD in tokens:
-        is_elif = not context.is_first_when
-        context.is_first_when = False
-        return process_if_verb(tokens, name, level, is_elif, current_line, writer)
-
-    if len(tokens) >= 3 and comparison_operator_exists_in_list(tokens) == False and tokens[2] != NOT_KEYWORD and tokens[2] != NUMERIC_KEYWORD:
-        tokens.insert(2, IN_KEYWORD)
-
-    temp_evaluate_compare = context.evaluate_compare
-    reset_evaluate_compare = False
-    operator = EQUALS
-    operator_offset = 0
-    if len(tokens) > 2:
-        operator = tokens[2]
-        if tokens[2] == NOT_KEYWORD:
-            operator = NOT_EQUALS
-            operator_offset = 1
-
-    operand2 = tokens[1]
-    if len(tokens) > 3:
-        operand2 = tokens[3]
-        
-    if context.evaluate_compare == EMPTY_STRING:
-        if len(context.evaluate_compare_stack) > 0:
-            context.evaluate_compare_stack[len(context.evaluate_compare_stack) - 1] = [context.evaluate_compare, tokens[1]]
-            context.nested_above_evaluate_compare = tokens[1]
-            context.evaluate_compare = tokens[1]
-            reset_evaluate_compare = True
-            if len(tokens) > operator_offset + 3:
-                operand2 = tokens[operator_offset + 3]
-                if operator == IN_KEYWORD:
-                    memory_area = SELF_REFERENCE + name + MEMORY
-                    if tokens[operator_offset + 1] in EIB_VARIABLES:
-                        memory_area = SELF_REFERENCE + EIB_MEMORY
-                    elif tokens[operator_offset + 1] in SPECIAL_REGISTERS_VARIABLES:
-                        memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-                    operand2 = "Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[operator_offset + 3] + "','" + tokens[operator_offset + 3] + "')"
-            elif len(tokens) == 3:
-                if tokens[2].startswith(SINGLE_QUOTE) or tokens[2].isnumeric():
-                    operand2 = tokens[2]
-                else:
-                    memory_area = SELF_REFERENCE + name + MEMORY
-                    if tokens[2] in EIB_VARIABLES:
-                        memory_area = SELF_REFERENCE + EIB_MEMORY
-                    elif tokens[2] in SPECIAL_REGISTERS_VARIABLES:
-                        memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-                    operand2 = "Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[2] + "','" + tokens[2] + "')"
-                operator = SPACE + IN_KEYWORD + SPACE
-        else:
-            context.evaluate_compare = tokens[1]
-            if operand2.startswith(SINGLE_QUOTE) == False and operand2.isnumeric() == False:
-                memory_area = SELF_REFERENCE + name + MEMORY
-                if operand2 in EIB_VARIABLES:
-                    memory_area = SELF_REFERENCE + EIB_MEMORY
-                elif operand2 in SPECIAL_REGISTERS_VARIABLES:
-                    memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-                operand2 = "Get_Variable_Value(" + memory_area + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + operand2 + "','" + operand2 + "')"
-    elif (context.evaluate_compare == TRUE_KEYWORD or context.evaluate_compare == FALSE_KEYWORD) and operand2 != NUMERIC_KEYWORD and operator == IN_KEYWORD:
-        memory_area = SELF_REFERENCE + name + MEMORY
-        if operand2 in EIB_VARIABLES:
-            memory_area = SELF_REFERENCE + EIB_MEMORY
-        elif operand2 in SPECIAL_REGISTERS_VARIABLES:
-            memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-        operand2 = "Get_Variable_Value(" + memory_area + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + operand2 + "','" + operand2 + "')"
-    elif context.evaluate_compare == TRUE_KEYWORD and operand2 != NUMERIC_KEYWORD and operator != IN_KEYWORD and operator != NUMERIC_KEYWORD and operator not in COBOL_COMPARISON_OPERATORS:
-        operand2 = 'True'
-    elif context.evaluate_compare == FALSE_KEYWORD and operand2 != NUMERIC_KEYWORD and operator != IN_KEYWORD:
-        operand2 = 'False'
-    elif operator == NUMERIC_KEYWORD:
-        operand2 = NUMERIC_KEYWORD
-    else:
-        if len(context.evaluate_compare_stack) > 0:
-            if context.evaluate_compare_stack[len(context.evaluate_compare_stack) - 1][1] != EMPTY_STRING:
-                operand2 = EMPTY_STRING
-                et = context.evaluate_compare_stack[len(context.evaluate_compare_stack) - 1][1].split(SPACE)
-                if tokens[1] == TRUE_KEYWORD:
-                    operand2 = operand2 + convert_operator(et[0]) + SPACE + et[1]
-                else:
-                    operand2 = operand2 + convert_operator_opposite(et[0]) + SPACE + et[1]
-
-                if et[2] == ALSO_KEYWORD:
-                    also_index = tokens.index(ALSO_KEYWORD)
-                    operand2 = operand2 + " and "
-                    if et[3].startswith(SINGLE_QUOTE) == False and et[3].isnumeric() == False:
-                        memory_area = SELF_REFERENCE + name + MEMORY
-                        if et[3] in EIB_VARIABLES:
-                            memory_area = SELF_REFERENCE + EIB_MEMORY
-                        elif et[3] in SPECIAL_REGISTERS_VARIABLES:
-                            memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-                        operand2 = operand2 + "Get_Variable_Value(" + memory_area + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + et[3] + "','" + et[3] + "') "
-                    else:
-                        operand2 = operand2 + et[3]
-                    if tokens[also_index + 1] == TRUE_KEYWORD:
-                        operand2 = operand2 + convert_operator(et[4]) + SPACE + et[5]
-                    else:
-                        operand2 = operand2 + convert_operator_opposite(et[4]) + SPACE + et[5]
-
-                operator = EMPTY_STRING
-            elif context.evaluate_compare == TRUE_KEYWORD:
-                context.evaluate_compare = tokens[1]
-
-    prefix = "if "
-    if context.is_first_when == False:
-        prefix = "elif "
-    else:
-        context.is_first_when = False
-    indent_len = len(INDENT) * level
-
-    if context.is_evaluating:
-        prefix = " or "
-        indent_len = 0
-    else:
-        context.is_evaluating = True
-
-    operand1_name = context.evaluate_compare
-
-    if operand2 == 'True' or operand2 == 'False' or operand2 == NUMERIC_KEYWORD or operand2.startswith("Get_Variable_Value("):
-        operand1_name = tokens[1]
-
-    memory_area = SELF_REFERENCE + name + MEMORY
-    if operand1_name in EIB_VARIABLES:
-        memory_area = SELF_REFERENCE + EIB_MEMORY
-    elif operand1_name in SPECIAL_REGISTERS_VARIABLES:
-        memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-    if operand1_name == NOT_KEYWORD:
-        operand1 = "not"
-        operator = EMPTY_STRING
-    else:
-        operand1 = "Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + operand1_name + "','" + operand1_name + "') "
-    if operand2 == NUMERIC_KEYWORD:
-        operand1 = "Check_Value_Numeric(" + operand1 + CLOSE_PARENS + SPACE
-        if context.evaluate_compare == TRUE_KEYWORD or temp_evaluate_compare == TRUE_KEYWORD:
-            operand2 = 'True'
-        elif context.evaluate_compare == FALSE_KEYWORD or temp_evaluate_compare == FALSE_KEYWORD:
-            operand2 = "False"
-    if operand2.startswith(SINGLE_QUOTE) and len(operand2.replace(SINGLE_QUOTE, EMPTY_STRING)) == 1:
-        operand2 = 'find_hex_value_by_ascii(' + operand2 + CLOSE_PARENS + PERIOD + "EBCDIC_value "
-        operand1 = 'find_hex_value_by_ascii(' + operand1 + CLOSE_PARENS + PERIOD + "EBCDIC_value "
-    if operand1_name == operand2:
-        line = prefix + operand1
-    elif operator == NUMERIC_KEYWORD:
-        line = prefix + operand1
-    else:
-        line = prefix + operand1 + convert_operator(operator) + SPACE + operand2 + SPACE
-
-    writer.write( pad(indent_len) + line)
-
-    context.evaluate_compare = temp_evaluate_compare
-
-    if reset_evaluate_compare:
-        context.evaluate_compare = EMPTY_STRING
-
-    return level
-
 def process_if_verb(tokens, name: str, level: int, is_elif: bool, current_line: LexicalInfo, writer: CodeWriter):
-    line = "if "
-    if is_elif:
-        line = "elif "
-    else:
-        current_line.nested_level = current_line.nested_level + 1
-        current_line.last_known_index = 0
+    line = "elif " if is_elif else "if "
+    current_line.last_known_index = 0
 
     count = 0
     checking_function = False
@@ -1547,220 +1136,6 @@ def process_if_verb(tokens, name: str, level: int, is_elif: bool, current_line: 
     writer.write( pad(num_spaces) + line)
 
     return level + 1
-
-def _is_numeric_literal(token: str) -> bool:
-    """3, -3, 3.5: a number, not a variable name."""
-    return token.lstrip(MINUS_SIGN).replace(PERIOD, EMPTY_STRING, 1).isdigit()
-
-
-def process_perform_verb(tokens, name: str, level: int, current_line: LexicalInfo, next_few_lines, args, fallthrough=False, writer: CodeWriter = None, context: TranslationContext = None):
-    if VARYING_KEYWORD in tokens:
-        context.is_perform_looping = True
-        process_varying_loop(tokens, name, level, current_line, writer, context)
-        level = level + 1
-    elif len(tokens) == 3 or THROUGH_KEYWORD in tokens or THRU_KEYWORD in tokens:
-        from cobol_procedure import perform_call
-        last = tokens[3] if THROUGH_KEYWORD in tokens or THRU_KEYWORD in tokens else tokens[1]
-        writer.write( writer.indent(level) + perform_call(tokens[1], last) + NEWLINE)
-    elif COBOL_RETURN_KEYWORD in tokens:
-        if tokens[len(tokens) - 1] != PERIOD:
-            tokens.append(PERIOD)
-        return_index = tokens.index(COBOL_RETURN_KEYWORD)
-        writer.write( writer.indent(level) + "work_array = Get_Sort_Array(self._FILE_CONTROLVars,'" + tokens[return_index + 1] + "')\n")
-        writer.write( writer.indent(level) + "rec_name = Get_Sort_Record_Name(self._FILE_CONTROLVars,'" + tokens[return_index + 1] + "')" + NEWLINE)
-        writer.write( writer.indent(level) + "work_counter = 0\n")
-        level = build_perform_while_statement(level, name, tokens, return_index - 1, writer, context)
-        writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + " = Set_Variable(self." + name + MEMORY + ",self." + VARIABLES_LIST_NAME + ",rec_name,work_array[work_counter],rec_name)[1]" + NEWLINE)
-        writer.write( writer.indent(level) + "work_counter = work_counter + 1\n")
-        writer.write( writer.indent(level) + "if work_counter >= len(work_array):\n")
-        end_index = tokens.index("END")
-        end_index_2 = len(tokens)
-        if NOT_KEYWORD in tokens[end_index:]:
-            end_index_2 = tokens.index(NOT_KEYWORD, end_index)
-        process_verb(tokens[end_index + 1: end_index_2], name, True, level + 1, args, current_line, [], writer, context)
-    elif len(tokens) == 2:
-        from cobol_procedure import perform_call
-        writer.write( writer.indent(level) + perform_call(tokens[1], tokens[1]) + NEWLINE)
-    else:
-        if tokens[1] == UNTIL_KEYWORD:
-            if len(tokens) > 4:
-                operand2 = tokens[4]
-                if tokens[4].startswith(PLUS_SIGN):
-                    operand2 = tokens[4].replace(PLUS_SIGN, EMPTY_STRING)
-                elif _is_numeric_literal(tokens[4]):
-                    operand2 = tokens[4]
-                elif tokens[4].startswith(SINGLE_QUOTE) == False and tokens[4] != ZERO_KEYWORD:
-                    memory_area = SELF_REFERENCE + name + MEMORY
-                    if tokens[4] in EIB_VARIABLES:
-                        memory_area = SELF_REFERENCE + EIB_MEMORY
-                    elif tokens[4] in SPECIAL_REGISTERS_VARIABLES:
-                        memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-                    operand2 = "Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[4] + "','" + tokens[4] + "')"
-                elif tokens[4] == ZERO_KEYWORD:
-                    operand2 = ZERO
-                memory_area = SELF_REFERENCE + name + MEMORY
-                if tokens[2] in EIB_VARIABLES:
-                    memory_area = SELF_REFERENCE + EIB_MEMORY
-                elif tokens[2] in SPECIAL_REGISTERS_VARIABLES:
-                    memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-                writer.write( writer.indent(level) + "while Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[2] + "','" + tokens[2] + "') " \
-                    + convert_operator_opposite(tokens[3]) + operand2 + COLON + NEWLINE)
-                level = level + 1
-            else:
-                not_op = EMPTY_STRING
-                if tokens[2] == NOT_KEYWORD:
-                    operand2 = tokens[3]
-                    #not_op = " not "
-                else:
-                    operand2 = tokens[2]
-                memory_area = SELF_REFERENCE + name + MEMORY
-                if operand2 in EIB_VARIABLES:
-                    memory_area = SELF_REFERENCE + EIB_MEMORY
-                elif operand2 in SPECIAL_REGISTERS_VARIABLES:
-                    memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-                writer.write( writer.indent(level) + "while" + not_op + " Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + operand2 + "','" + operand2 + "') " \
-                    + COLON + NEWLINE)
-                level = level + 1  
-        else:
-            from cobol_procedure import perform_call
-            writer.write( writer.indent(level) + perform_call(tokens[1], tokens[1]) + NEWLINE)
-
-    return level
-
-def build_perform_while_statement(level: int, name: str, tokens, operand2_location: int, writer: CodeWriter, context: TranslationContext):
-    if len(tokens) > operand2_location and operand2_location > 2:
-        operand2 = tokens[operand2_location]
-        if tokens[operand2_location].startswith(PLUS_SIGN):
-            operand2 = tokens[operand2_location].replace(PLUS_SIGN, EMPTY_STRING)
-        elif _is_numeric_literal(tokens[operand2_location]):
-            operand2 = tokens[operand2_location]
-        elif tokens[operand2_location].startswith(SINGLE_QUOTE) == False and tokens[operand2_location] != ZERO_KEYWORD:
-            memory_area = SELF_REFERENCE + name + MEMORY
-            if tokens[operand2_location] in EIB_VARIABLES:
-                memory_area = SELF_REFERENCE + EIB_MEMORY
-            elif tokens[operand2_location] in SPECIAL_REGISTERS_VARIABLES:
-                memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-            operand2 = "Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[operand2_location] + "','" + tokens[operand2_location] + "')"
-        elif tokens[operand2_location] == ZERO_KEYWORD:
-            operand2 = ZERO
-        memory_area = SELF_REFERENCE + name + MEMORY
-        if tokens[2] in EIB_VARIABLES:
-            memory_area = SELF_REFERENCE + EIB_MEMORY
-        elif tokens[2] in SPECIAL_REGISTERS_VARIABLES:
-            memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-        writer.write( writer.indent(level) + "while Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[2] + "','" + tokens[2] + "') " \
-            + convert_operator_opposite(tokens[3]) + operand2 + COLON + NEWLINE)
-        level = level + 1
-    else:
-        not_op = EMPTY_STRING
-        if tokens[2] == NOT_KEYWORD:
-            operand2 = tokens[3]
-            not_op = " not "
-        else:
-            operand2 = tokens[2]
-        if tokens[operand2_location + 1] == COBOL_RETURN_KEYWORD:
-            not_op = " not " 
-        memory_area = SELF_REFERENCE + name + MEMORY
-        if operand2 in EIB_VARIABLES:
-            memory_area = SELF_REFERENCE + EIB_MEMORY
-        elif operand2 in SPECIAL_REGISTERS_VARIABLES:
-            memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-        writer.write( writer.indent(level) + "while" + not_op + " Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + operand2 + "','" + operand2 + "') " \
-            + COLON + NEWLINE)
-        level = level + 1
-
-    return level
-
-def process_varying_loop(tokens, name: str, level: int, current_line: LexicalInfo, writer: CodeWriter, context: TranslationContext):
-    from_index = tokens.index(FROM_KEYWORD)
-    varying_index = tokens.index(VARYING_KEYWORD)
-    until_index = tokens.index(UNTIL_KEYWORD)
-    by_index = tokens.index(BY_KEYWORD)
-    or_indices = get_all_indices(tokens, OR_KEYWORD)
-
-    process_move_verb([COBOL_VERB_MOVE, tokens[from_index + 1], TO_KEYWORD, tokens[varying_index + 1]], name, True, level, writer)
-    memory_area = SELF_REFERENCE + name + MEMORY
-    if tokens[varying_index + 1] in EIB_VARIABLES:
-        memory_area = SELF_REFERENCE + EIB_MEMORY
-    elif tokens[varying_index + 1] in SPECIAL_REGISTERS_VARIABLES:
-        memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-    operand2 = tokens[until_index + 3]
-    strip_logic = EMPTY_STRING
-    if operand2.startswith(PLUS_SIGN):
-        operand2 = operand2.replace(PLUS_SIGN, EMPTY_STRING)
-    elif operand2.isnumeric() == False and operand2.startswith(SINGLE_QUOTE) == False:
-        if operand2 == SPACE_KEYWORD or operand2 == SPACES_KEYWORD:
-            operand2 = "EMPTY_STRING"
-            strip_logic = ".strip()"
-        else:
-            operand2 = "Get_Variable_Value(" + memory_area + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + operand2 + "','" + operand2 + SINGLE_QUOTE + CLOSE_PARENS
-    line = "while Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[until_index + 1] + "','" + tokens[until_index + 1] + SINGLE_QUOTE + CLOSE_PARENS + strip_logic + SPACE \
-        + convert_operator_opposite(tokens[until_index + 2]) + SPACE + operand2
-
-    writer.write( writer.indent(level) + line)
-    for or_index in or_indices:
-        # convert the 'or' to 'and' because we used the opposite operator above
-        operand1 = tokens[or_index + 1]
-        sub_string = EMPTY_STRING
-        if OPEN_PARENS in operand1:
-            temp_operands = operand1.split(OPEN_PARENS)
-            operand1 = temp_operands[0]
-            operand_slice = temp_operands[1].replace(CLOSE_PARENS, EMPTY_STRING).split(COLON)
-            start_slice = operand_slice[0]
-            if start_slice.replace(PLUS_SIGN, EMPTY_STRING).isnumeric() == False:
-                memory_area = SELF_REFERENCE + name + MEMORY
-                if start_slice in EIB_VARIABLES:
-                    memory_area = SELF_REFERENCE + EIB_MEMORY
-                elif start_slice in SPECIAL_REGISTERS_VARIABLES:
-                    memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-                start_slice = "Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE  + VARIABLES_LIST_NAME + ",'" + start_slice + "','" + start_slice + "')-1"
-            end_slice = operand_slice[1]
-            if end_slice.replace(PLUS_SIGN, EMPTY_STRING).isnumeric() == False:
-                memory_area = SELF_REFERENCE + name + MEMORY
-                if end_slice in EIB_VARIABLES:
-                    memory_area = SELF_REFERENCE + EIB_MEMORY
-                elif end_slice in SPECIAL_REGISTERS_VARIABLES:
-                    memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-                end_slice = "Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE  + VARIABLES_LIST_NAME + ",'" + end_slice + "','" + end_slice + "')"
-            sub_string = OPEN_BRACKET + start_slice + COLON + start_slice + PLUS_SIGN + end_slice + CLOSE_BRACKET
-        memory_area = SELF_REFERENCE + name + MEMORY
-        if operand1 in EIB_VARIABLES:
-            memory_area = SELF_REFERENCE + EIB_MEMORY
-        elif operand1 in SPECIAL_REGISTERS_VARIABLES:
-            memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-
-        offset = 2
-        final_paren = EMPTY_STRING
-        int_conv = EMPTY_STRING
-        if tokens[or_index + offset + 1].isnumeric():
-            final_paren = CLOSE_PARENS
-            int_conv = "int("
-        line = "\\" + NEWLINE + " and " + int_conv + "Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE  + VARIABLES_LIST_NAME + ",'" + operand1 + "','" + operand1 + SINGLE_QUOTE + CLOSE_PARENS + sub_string + final_paren
-        
-        if tokens[or_index + 2] == NOT_KEYWORD:
-            line = line + SPACE + convert_operator(tokens[or_index + 3])
-            offset = 3
-        elif tokens[or_index + 2].startswith(OPEN_PARENS):
-            offset = 3
-            temp = tokens[or_index + 2].replace(OPEN_PARENS, EMPTY_STRING).replace(CLOSE_PARENS, EMPTY_STRING)
-            split = temp.split(COLON)
-            memory_area = SELF_REFERENCE + name + MEMORY
-            if split[0] in EIB_VARIABLES:
-                memory_area = SELF_REFERENCE + EIB_MEMORY
-            elif split[0] in SPECIAL_REGISTERS_VARIABLES:
-                memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-            t = "[Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE  + VARIABLES_LIST_NAME + ",'" + split[0] + "','" + split[0] + "')-1" + COLON + "Get_Variable_Value(" + SELF_REFERENCE  + name + MEMORY + "," + SELF_REFERENCE  + VARIABLES_LIST_NAME + ",'" + split[0] + "','" + split[0] + "') + " + split[1] + "-1]"
-            line = line + t + SPACE
-        line = line + convert_operator_opposite(tokens[or_index + offset])
-        if (or_index + offset + 2) < len(tokens):
-            if tokens[or_index + offset + 1] not in COBOL_VERB_LIST and tokens[or_index + offset + 1] != PERIOD:
-                line = line + tokens[or_index + offset + 1]
-        writer.write( writer.indent(level + 1) + line)
-    writer.write( COLON + NEWLINE)
-    current_line.loop_modifier.append(SELF_REFERENCE + name + "Memory = Update_Variable(" + SELF_REFERENCE  + name + MEMORY + "," + SELF_REFERENCE  + VARIABLES_LIST_NAME + ",'" \
-        + tokens[by_index + 1] + "','" + tokens[varying_index + 1] + "','" + tokens[varying_index + 1] + SINGLE_QUOTE + CLOSE_PARENS + "[1]" + NEWLINE)
-
-    return
 
 def process_move_verb(tokens, name: str, indent: bool, level: int, writer: CodeWriter):
     do_indent = writer.indent(level)
@@ -2046,10 +1421,3 @@ def is_comparison_operator(operator: str):
 
 def is_boolean_keyword(boolean: str):
     return boolean in COBOL_BOOLEAN_KEYWORDS
-
-def comparison_operator_exists_in_list(list):
-    for operator in COBOL_COMPARISON_OPERATORS:
-        if operator in list:
-            return True
-
-    return False

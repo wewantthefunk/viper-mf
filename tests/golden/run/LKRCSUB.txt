@@ -1,7 +1,7 @@
 
 error encountered:
 Invalid value assigned to numeric datatype: 'arg1'
-<class 'Exception'> LKRCSUB.py 75
+<class 'Exception'> LKRCSUB.py 74
 COBOL Source File:      fixtures/return_code_sub.cbl
 COBOL File Line Number: 0
 [0]

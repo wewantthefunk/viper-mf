@@ -72,9 +72,7 @@ class LKSUBClass:
             self.calling_module = caller
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
-            self.debug_line = '0'
             self.LKSUBMemory = Set_Variable(self.LKSUBMemory,self.variables_list,'LK-A', _arg1,'LK-A',0, self.calling_module)[1]
-            self.debug_line = '0'
             self.LKSUBMemory = Set_Variable(self.LKSUBMemory,self.variables_list,'LK-B', _arg2,'LK-B',0, self.calling_module)[1]
             self.debug_line = '9'
             Display_Variable(self.calling_module, self.LKSUBMemory,self.variables_list,'LKSUB received ','literal',True,False)

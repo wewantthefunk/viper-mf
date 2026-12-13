@@ -14,17 +14,11 @@ class LexicalInfo:
         self.import_statement = []
         self.redefines = ""
         self.redefines_level = "01"
-        self.lambda_functions = []
-        self.loop_modifier = []
         self.cascade_data_type = ""
         self.cascade_init_value = ""
         self.needs_except_block = False
-        self.in_else_block = False
-        self.nested_level = 0
         self.last_known_index = 0
-        self.end_of_search_criteria = False
         self.source_filename = "unknown"
-        self.is_evaluating = False
         self.index_variables = []
         self.sections_list = []
         self.total_copybooks_inserted = 0

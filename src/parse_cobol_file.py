@@ -5,10 +5,9 @@ from cobol_lexicon import (
 )
 from cobol_line_process import (
     process_identification_division_line, process_environment_division_line,
-    process_data_division_line, process_procedure_division_line,
+    process_data_division_line,
     create_index_variables, allocate_variables, init_vars, insert_copybook,
 )
-from cobol_verb_process import process_verb
 from util import (
     LexicalInfo, insert_beginning_of_file,
     move_file, copy_file, parse_line_tokens, pad,
@@ -28,7 +27,7 @@ from cobol_lexicon import (
     ENVIRONMENT_DIVISION_POS, IDENTIFICATION_DIVISION_POS, ID_DIVISION_POS,
     JOB_NAME_MEMBER, JOB_STEP_MEMBER, MAIN_ARG_VARIABLE_PREFIX, MAIN_ERROR_FUNCTION,
     MEMORY, OPEN_PARENS, PROCEDURE_DIVISION_POS, SELF_REFERENCE, SINGLE_QUOTE,
-    USING_KEYWORD, VARIABLES_LIST_NAME, VERB_RESET, DD_NAME_LIST,
+    USING_KEYWORD, VARIABLES_LIST_NAME, DD_NAME_LIST,
     DATA_DIVISION_POS,
 )
 
@@ -182,10 +181,6 @@ def process_line(line: str, current_division: str, name: str, current_line: Lexi
         if result[1] not in current_line.sections_list:
             current_line.sections_list.append(result[1])
         consumed = result[4]
-    elif current_division == COBOL_DIVISIONS[PROCEDURE_DIVISION_POS]:
-        result = process_procedure_division_line(line, name, current_line, next_few_lines, context, writer)
-        current_line.level = result[1]
-        consumed = result[0]
 
     return [current_division, name, current_line, writer, consumed]
 

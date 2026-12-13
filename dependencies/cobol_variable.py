@@ -658,6 +658,7 @@ def Sort_File(var_list, variables_list, name: str, key_fields):
                     var.in_memory_array[x] = sort_key + var.in_memory_array[x]
                 # sort the array
                 var.in_memory_array.sort()
+                var.return_position = 0
                 # strip the prepended key for final output
                 for x in range(0,len(var.in_memory_array)):
                     var.in_memory_array[x] = var.in_memory_array[x][sort_key_len * sort_key_len_mod:]
@@ -666,6 +667,31 @@ def Sort_File(var_list, variables_list, name: str, key_fields):
                 break
 
     return success
+
+def Return_Sort_Record(main_variable_memory, var_list, variables_list, name: str, into_rec = ""):
+    """RETURN: the next record of a sorted work file, into its record (or
+    into_rec). Returns [at_end, memory]."""
+    for var in var_list:
+        if var.name == name:
+            position = getattr(var, "return_position", 0)
+            if position >= len(var.in_memory_array):
+                return [True, main_variable_memory]
+            var.return_position = position + 1
+            record = into_rec if into_rec != EMPTY_STRING else var.record
+            main_variable_memory = Set_Variable(main_variable_memory, variables_list, record, var.in_memory_array[position], record)[1]
+            return [False, main_variable_memory]
+    return [True, main_variable_memory]
+
+def Search_Table_Info(variable_lists, table: str):
+    """SEARCH: [the table's index variable, its OCCURS count]; ['', 0] when
+    the table or its index is unknown."""
+    for var_list in variable_lists:
+        array_var = _find_variable(var_list, table)
+        if array_var != None:
+            if array_var.index_variable == None or array_var.index_variable == EMPTY_STRING:
+                return [EMPTY_STRING, 0]
+            return [array_var.index_variable, array_var.occurs_length]
+    return [EMPTY_STRING, 0]
 
 def Read_File(main_variable_memory, var_list, file_rec_var_list, name: str, into_rec = "", at_end_clause = ""):
     read_result = [False, main_variable_memory]
@@ -733,99 +759,6 @@ def Add_File_Variable(list, name: str, assign: str, organization: str, access: s
     list.append(COBOLFileVariable(name, assign, organization, access, record_key, file_status))
 
     return list
-
-def Search_Variable_Array(main_variable_memory, variable_lists, target, operand1_list, operator_list, operand2_list, is_all_array, not_found_func, self_obj = None, boolean_list = None):
-    if boolean_list == None:
-        boolean_list = []
-    return _search_Variable_Array(main_variable_memory, variable_lists, operand1_list, operator_list, operand2_list, is_all_array, target, not_found_func, self_obj, boolean_list)
-
-def _search_Variable_Array(main_variable_memory, variable_lists, operand1_list: str, operator_list: str, operand2_list, is_all_array, target, not_found_func, self_obj, boolean_list):
-    result = [False, main_variable_memory]
-    found = False
-
-    parent_var = None
-    for var_list in variable_lists:
-        array_var = _find_variable(var_list, target)
-        if array_var != None:
-            parent_var = _find_variable(var_list, array_var.parent)
-            break
-
-    if array_var == None or parent_var == None:
-        return result
-
-    start_at = 0
-
-    for var_list in variable_lists:
-        index_var = _find_variable(var_list, array_var.index_variable)
-        if index_var != None:
-            break
-
-    if index_var == None:
-        return result
-
-    if is_all_array <= 0:
-        start_at = int(Get_Variable_Value(main_variable_memory, variable_lists, index_var.name, index_var.name)) - 1
-        if start_at < 0:
-            start_at = 0
-
-    compare_results = []
-    found = False
-    count = 0
-    
-    for operand1 in operand1_list:
-        operand2 = operand2_list[count]
-        operator = operator_list[count]
-        main_variable_memory = Set_Variable(main_variable_memory, variable_lists, index_var.name, start_at + 1, index_var.name)[1]
-        for x in range(start_at, array_var.occurs_length):
-            if str(operand1).isnumeric():
-                val = operand1
-            else:
-                val = Get_Variable_Value(main_variable_memory, variable_lists, operand1, operand1)
-                if val == EMPTY_STRING:
-                    val = operand1
-
-            if str(operand2).isnumeric():
-                val2 = operand2
-            else:
-                val2 = Get_Variable_Value(main_variable_memory, variable_lists, operand2, operand2)
-                if val2 == EMPTY_STRING:
-                    val2 = operand2
-                    
-            if operator == DOUBLE_EQUALS:
-                found = val == val2
-            elif operator == NOT_EQUALS:
-                found = val != val2
-            elif operator == GREATER_THAN:
-                found = val > val2
-            elif operator == GREATER_THAN_EQUAL:
-                found = val >= val2
-            elif operator == LESS_THAN:
-                found = val < val2
-            elif operator == LESS_THAN_EQUAL:
-                found = val <= val2
-
-            if found:
-                break
-
-            if x + 2 <= array_var.occurs_length:
-                main_variable_memory = Set_Variable(main_variable_memory, variable_lists, index_var.name, x + 2, index_var.name)[1]
-
-        count = count + 1
-        compare_results.append(found)
-
-    eval_string = EMPTY_STRING
-    count = 0
-    for compare_result in compare_results:
-        eval_string = eval_string + str(compare_result) + " == True "
-        if count < len(boolean_list):
-            eval_string = eval_string + SPACE + boolean_list[count].lower() + SPACE
-            count = count + 1
-    
-    found = eval(eval_string)
-
-    result = [found, main_variable_memory]
-
-    return result
 
 def Set_Variable_Address(caller_module, main_variable_memory, variable_lists, name: str, value, parent: str):
     var = None

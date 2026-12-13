@@ -73,7 +73,6 @@ class HELLOW81Class:
             self.calling_module = caller
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
-            self.debug_line = '0'
             self.HELLOW81Memory = Set_Variable(self.HELLOW81Memory,self.variables_list,'TEST-VALUE-ADDRESS', _arg1,'TEST-VALUE-ADDRESS',0, self.calling_module)[1]
             self.debug_line = '17'
             self.HELLOW81Memory = Set_Variable_Address(self.calling_module,self.HELLOW81Memory,self.variables_list,'TEST-VALUE', 'TEST-VALUE-ADDRESS','TEST-VALUE')[1]

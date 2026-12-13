@@ -20,12 +20,10 @@ IF and EVALUATE are emitted here as if / elif / else (conditions are
 translated by the original IF code). A sentence containing NEXT SENTENCE is
 wrapped in try / except NextSentence.
 
-Other statements are, for now, handed to the original verb code (cobol_verb_process):
-the tree is walked and each statement is handed to process_verb as the token
-list the original line-by-line reader produced, block ends included. Where the
-source closed a scope with a period, an END-xxx is supplied, so process_verb
-always sees balanced blocks. Statements move from this bridge to their own
-emitters one at a time.
+PERFORM (every form, VARYING ... AFTER included), GO TO, EXIT, READ, RETURN
+and SEARCH are emitted here too. Statements that contain no other statements
+(MOVE, CALL, SET, ...) are translated by
+cobol_verb_process.translate_simple_statement.
 """
 from dataclasses import dataclass, field
 from typing import List, Optional
@@ -38,6 +36,7 @@ from cobol_lexicon import (
     END_RETURN_KEYWORD, EXEC_KEYWORD, NEWLINE, NOT_KEYWORD, PERIOD,
     PYTHON_TO_COBOL_VERBS, SELF_REFERENCE, SPACE, BASE_LEVEL, MEMORY,
     VARIABLES_LIST_NAME, THRU_KEYWORD, THROUGH_KEYWORD, UNDERSCORE, DASH,
+    COBOL_VERB_MOVE,
 )
 from codegen import CodeWriter
 from string_util import parse_line_tokens
@@ -400,19 +399,7 @@ def parse_procedure(tokens: List[Token]) -> list:
 
 
 # ---------------------------------------------------------------------------
-# Emitting (bridge to the original verb code)
-
-def flatten(statements) -> List[Token]:
-    """The tokens of simple statements, one after another (how the original
-    reader handed AT END phrases to the verb code)."""
-    tokens = []
-    for s in statements:
-        if isinstance(s, Statement):
-            tokens.extend(t for t in s.tokens if t.text != PERIOD)
-        else:
-            raise NotImplementedError("only simple statements in an AT END phrase: " + str(s))
-    return tokens
-
+# Emitting
 
 def paragraph_method(paragraph_name: str) -> str:
     """The Python method for a paragraph: 1000-MAIN -> _1000_MAIN."""
@@ -424,17 +411,15 @@ def perform_call(first: str, last: str) -> str:
     return SELF_REFERENCE + "_run_paragraphs('" + paragraph_method(first) + "', '" + paragraph_method(last) + "')"
 
 
-class BridgeEmitter:
+class ProcedureEmitter:
     def __init__(self, name, context, writer):
-        from cobol_verb_process import process_verb, close_out_evaluate
-        self.process_verb = process_verb
-        self.close_out_evaluate = close_out_evaluate
         self.name = name
         self.context = context
         self.writer = writer
         self.current_line = context.lexical_info
         self.in_paragraph = False
         """False while translating the statements before the first paragraph."""
+        self.search_count = 0
 
     # -- output helpers
     def write(self, level: int, text: str) -> None:
@@ -449,12 +434,10 @@ class BridgeEmitter:
             self.context.last_cmd_display = False
 
     def begin_statement(self, tokens: List[Token], level: int) -> None:
-        """What process_verb does before a statement, for statements emitted here."""
+        """Record the statement's source line (for error reports) and end the
+        line an earlier DISPLAY left open."""
         self.current_line.current_line_number = tokens[0].line
-        if not self.current_line.is_evaluating:
-            self.write(level, SELF_REFERENCE + "debug_line = '" + tokens[0].line + "'")
-        self.close_out_evaluate(tokens[0].text, self.name, level, self.writer, self.context)
-        self.current_line.is_evaluating = self.context.is_evaluating
+        self.write(level, SELF_REFERENCE + "debug_line = '" + tokens[0].line + "'")
         self.flush_display(level)
 
     def condition(self, tokens: List[Token]) -> str:
@@ -472,21 +455,12 @@ class BridgeEmitter:
             return word.lstrip("+")
         return "Get_Variable_Value(" + memory_area_for(self.name, word) + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + word + "','" + word + "')"
 
-    # -- old verb code
-    def call(self, tokens: List[Token], level: int, from_source=True) -> int:
-        """Hand one statement to the original verb code. from_source=False for the
-        END-xxx supplied where a period closed a scope (no line of its own)."""
-        texts = [t.text for t in tokens]
-        if from_source:
-            self.current_line.current_line_number = tokens[0].line
-            if texts[0] != COBOL_VERB_WHEN and not self.current_line.is_evaluating:
-                self.writer.write(self.writer.indent(level) + SELF_REFERENCE + "debug_line = '" + tokens[0].line + "'" + NEWLINE)
-        return self.process_verb(texts, self.name, True, level, self.context.args, self.current_line, [], self.writer, self.context)
-
-    def close(self, end: List[Token], end_word: str, level: int) -> int:
-        if end:
-            return self.call(end, level)
-        return self.call([Token(end_word, EMPTY_STRING)], level, from_source=False)
+    def simple_statement(self, tokens: List[Token], level: int) -> int:
+        """A statement that contains no other statements (MOVE, CALL, ...)."""
+        from cobol_verb_process import translate_simple_statement
+        self.current_line.current_line_number = tokens[0].line
+        self.write(level, SELF_REFERENCE + "debug_line = '" + tokens[0].line + "'")
+        return translate_simple_statement([t.text for t in tokens], self.name, level, self.context.args, self.current_line, self.writer, self.context)
 
     def emit_all(self, nodes, level: int) -> int:
         for node in nodes:
@@ -512,7 +486,6 @@ class BridgeEmitter:
         self.end_section(method)
         self.current_line.paragraph_list.append(method)
         self.current_line.last_known_paragraph = EMPTY_STRING
-        self.current_line.nested_level = 0
         self.write(BASE_LEVEL - 2, "def " + method + "(self):")
         self.write(BASE_LEVEL - 1, "try:")
         self.write(BASE_LEVEL, SELF_REFERENCE + "debug_line = '" + node.tokens[0].line + "'")
@@ -569,8 +542,7 @@ class BridgeEmitter:
         """The Python loop for PERFORM's options (words after the paragraph
         names, or after PERFORM for an inline PERFORM): (head line, condition
         that ends the loop after each pass, or None). The head line is empty
-        for a PERFORM without options. None when the old verb code translates
-        it (VARYING)."""
+        for a PERFORM without options."""
         if not words:
             return ("", None)
         if len(words) == 2 and words[1] == "TIMES":
@@ -588,7 +560,7 @@ class BridgeEmitter:
             if test_after:
                 return ("while True:", condition)
             return ("while not (" + condition + "):", None)
-        return None
+        raise NotImplementedError("PERFORM " + " ".join(words))
 
     def write_loop_end(self, until_after: Optional[str], level: int) -> None:
         """WITH TEST AFTER: the UNTIL condition is checked after each pass."""
@@ -596,7 +568,7 @@ class BridgeEmitter:
             self.write(level, "if " + until_after + ":")
             self.write(level + 1, "break")
 
-    def out_of_line_perform(self, node: Statement, level: int) -> Optional[int]:
+    def out_of_line_perform(self, node: Statement, level: int) -> int:
         tokens = [t for t in node.tokens if t.text != PERIOD]
         words = [t.text for t in tokens]
         first = last = words[1]
@@ -605,18 +577,13 @@ class BridgeEmitter:
             last = words[3]
             rest = 4
         options = words[rest:]
-        loop = self.loop_head(options, tokens, level)
-        if loop is None:
-            if options and options[0] == "VARYING":
-                # the old verb code builds the VARYING loop; the body is the perform
-                self.begin_statement(node.tokens, level)
-                from cobol_verb_process import process_perform_verb, close_out_perform_loop
-                inner = process_perform_verb([COBOL_VERB_PERFORM] + options, self.name, level, self.current_line, [], self.context.args, False, self.writer, self.context)
-                self.write(inner, perform_call(first, last))
-                return close_out_perform_loop(COBOL_VERB_PERFORM_END, self.name, inner, self.current_line, self.writer, self.context)
-            return None
+        if options and options[0] == "VARYING":
+            self.begin_statement(node.tokens, level)
+            varying = tokens[rest:]
+            self.varying_loop(varying, level, lambda inner: self.write(inner, perform_call(first, last)))
+            return level
+        head, until_after = self.loop_head(options, tokens, level)
         self.begin_statement(node.tokens, level)
-        head, until_after = loop
         if head == "":
             self.write(level, perform_call(first, last))
             return level
@@ -625,23 +592,133 @@ class BridgeEmitter:
         self.write_loop_end(until_after, level + 1)
         return level
 
-    def inline_perform(self, node: InlinePerform, level: int) -> Optional[int]:
+    def varying_loop(self, varying: List[Token], level: int, body) -> None:
+        """VARYING x FROM a BY b UNTIL c [AFTER y FROM ... UNTIL ...]...: for
+        each VARYING / AFTER phrase, MOVE a TO x, then while not c: (inner
+        phrases or body(level)), ADD b TO x."""
+        from cobol_verb_process import process_math_verb, process_move_verb
+        phrases = [[]]
+        for t in varying:
+            if t.text == "AFTER" and phrases[-1]:
+                phrases.append([t])
+            else:
+                phrases[-1].append(t)
+
+        def loop(index: int, level: int) -> None:
+            phrase = phrases[index]
+            words = [t.text for t in phrase]
+            variable = words[1]
+            start = words[words.index("FROM") + 1]
+            step = words[words.index("BY") + 1] if "BY" in words else "1"
+            until = words.index("UNTIL")
+            process_move_verb([COBOL_VERB_MOVE, start, "TO", variable], self.name, True, level, self.writer)
+            self.write(level, "while not (" + self.condition(phrase[until + 1:]) + "):")
+            if index + 1 < len(phrases):
+                loop(index + 1, level + 1)
+            else:
+                body(level + 1)
+            process_math_verb(["ADD", step, "TO", variable], self.name, level + 1, self.writer)
+
+        loop(0, level)
+
+    def inline_perform(self, node: InlinePerform, level: int) -> int:
         words = [t.text for t in node.head]
-        loop = self.loop_head(words[1:], node.head, level)
-        if loop is None or loop[0] == "":
-            return None
+        if len(words) > 1 and words[1] == "VARYING":
+            self.begin_statement(node.head, level)
+            self.varying_loop([t for t in node.head[1:] if t.text != PERIOD], level, lambda inner: self.perform_body(node, inner))
+            return level
+        head, until_after = self.loop_head(words[1:], node.head, level)
+        if head == "":
+            raise NotImplementedError("PERFORM " + " ".join(words[1:]))
         self.begin_statement(node.head, level)
-        head, until_after = loop
         self.write(level, head)
-        inner = self.emit_all(node.body, level + 1)
+        self.perform_body(node, level + 1)
+        self.write_loop_end(until_after, level + 1)
+        return level
+
+    def perform_body(self, node: InlinePerform, level: int) -> None:
+        self.emit_all(node.body, level)
         if node.end:
             self.current_line.current_line_number = node.end[0].line
-            if not self.current_line.is_evaluating:
-                self.write(inner, SELF_REFERENCE + "debug_line = '" + node.end[0].line + "'")
-        self.flush_display(inner)
-        if not node.body and not node.end:
-            self.write(inner, "pass")
-        self.write_loop_end(until_after, inner)
+            self.write(level, SELF_REFERENCE + "debug_line = '" + node.end[0].line + "'")
+        elif not node.body:
+            self.write(level, "pass")
+        self.flush_display(level)
+
+    # -- READ, RETURN, SEARCH
+    def at_end_statement(self, node: AtEndStatement, level: int) -> int:
+        """READ / RETURN: the record (or end of file), then the AT END or the
+        NOT AT END statements."""
+        self.begin_statement(node.head, level)
+        words = [t.text for t in node.head if t.text not in (PERIOD, "AT", "END")]
+        file_name = words[1]
+        into = words[words.index("INTO") + 1] if "INTO" in words else EMPTY_STRING
+        memory = SELF_REFERENCE + self.name + MEMORY
+        if words[0] == COBOL_VERB_READ:
+            self.write(level, "read_result = Read_File(" + memory + ",self._FILE_CONTROLVars," + SELF_REFERENCE + VARIABLES_LIST_NAME + ", '" + file_name + "','" + into + "','')")
+        else:
+            self.write(level, "read_result = Return_Sort_Record(" + memory + ",self._FILE_CONTROLVars," + SELF_REFERENCE + VARIABLES_LIST_NAME + ", '" + file_name + "','" + into + "')")
+        self.write(level, memory + " = read_result[1]")
+        if node.at_end or node.not_at_end:
+            self.write(level, "if read_result[0] == True:")
+            self.block(node.at_end, level + 1)
+            if node.not_at_end:
+                self.write(level, "else:")
+                self.block(node.not_at_end, level + 1)
+        return level
+
+    def search_condition(self, tokens: List[Token]) -> str:
+        """A SEARCH WHEN condition. Subscripts written with spaces, like
+        T(I + 1, J), are joined into one word first."""
+        joined = []
+        depth = 0
+        for t in tokens:
+            if depth > 0:
+                joined[-1] = Token(joined[-1].text + t.text, joined[-1].line)
+            else:
+                joined.append(t)
+            depth += t.text.count("(") - t.text.count(")")
+        return self.condition(joined)
+
+    def search_statement(self, node: SearchStatement, level: int) -> int:
+        """SEARCH [ALL] table [VARYING x]: step the table's index (from its
+        current value; from 1 for SEARCH ALL) until a WHEN condition holds, then
+        run that WHEN's statements, or the AT END statements."""
+        self.begin_statement(node.head, level)
+        self.search_count += 1
+        prefix = "_search" + str(self.search_count)
+        words = [t.text for t in node.head if t.text not in (PERIOD, "AT", "END")]
+        is_all = len(words) > 1 and words[1] == "ALL"
+        table = words[2] if is_all else words[1]
+        varying = words[words.index("VARYING") + 1] if "VARYING" in words else None
+        memory = SELF_REFERENCE + self.name + MEMORY
+        variables = SELF_REFERENCE + VARIABLES_LIST_NAME
+        index = "Get_Variable_Value(" + memory + "," + variables + "," + prefix + "_table[0]," + prefix + "_table[0])"
+
+        def set_index(level, value):
+            self.write(level, memory + " = Set_Variable(" + memory + "," + variables + "," + prefix + "_table[0], " + value + "," + prefix + "_table[0])[1]")
+
+        self.write(level, prefix + "_table = Search_Table_Info(" + variables + ", '" + table + "')")
+        if is_all:
+            self.write(level, "if " + prefix + "_table[1] > 0:")
+            set_index(level + 1, "1")
+        self.write(level, prefix + "_when = 0")
+        self.write(level, "while " + prefix + "_when == 0 and " + prefix + "_table[1] > 0 and int(" + index + ") <= " + prefix + "_table[1]:")
+        keyword = "if"
+        for number, when in enumerate(node.whens, start=1):
+            self.write(level + 1, keyword + " " + self.search_condition(when.tokens[1:]) + ":")
+            self.write(level + 2, prefix + "_when = " + str(number))
+            keyword = "elif"
+        self.write(level + 1, "else:" if node.whens else "if True:")
+        set_index(level + 2, "int(" + index + ") + 1")
+        if varying is not None:
+            from cobol_verb_process import process_math_verb
+            process_math_verb(["ADD", "1", "TO", varying], self.name, level + 2, self.writer)
+        self.write(level, "if " + prefix + "_when == 0:")
+        self.block(node.at_end, level + 1)
+        for number, when in enumerate(node.whens, start=1):
+            self.write(level, "elif " + prefix + "_when == " + str(number) + ":")
+            self.block(when.body, level + 1)
         return level
 
     # -- IF and EVALUATE
@@ -757,45 +834,14 @@ class BridgeEmitter:
             if first == "EXIT" and self.exit_statement(node, level):
                 return level
             if first == COBOL_VERB_PERFORM:
-                result = self.out_of_line_perform(node, level)
-                if result is not None:
-                    return result
-            return self.call(node.tokens, level)
+                return self.out_of_line_perform(node, level)
+            return self.simple_statement(node.tokens, level)
         if isinstance(node, InlinePerform):
-            body = node.body
-            head = node.head
-            if body and isinstance(body[0], AtEndStatement) and body[0].head[0].text == COBOL_RETURN_KEYWORD:
-                # PERFORM UNTIL ... RETURN file AT END ...: the verb code builds the
-                # loop and the AT END branch from one token list; NOT AT END
-                # statements follow as the loop body
-                ret = body[0]
-                head = head + ret.head + flatten(ret.at_end)
-                body = ret.not_at_end + body[1:]
-            else:
-                result = self.inline_perform(node, level)
-                if result is not None:
-                    return result
-            level = self.call(head, level)
-            level = self.emit_all(body, level)
-            return self.close(node.end, COBOL_VERB_PERFORM_END, level)
+            return self.inline_perform(node, level)
         if isinstance(node, AtEndStatement):
-            # the verb code handles the AT END phrase itself; NOT AT END
-            # statements are translated after it (unconditionally, as before)
-            level = self.call(node.head + flatten(node.at_end), level)
-            level = self.emit_all(node.not_at_end, level)
-            if node.end:
-                level = self.call(node.end, level)
-            return level
+            return self.at_end_statement(node, level)
         if isinstance(node, SearchStatement):
-            if not node.whens:
-                return self.call(node.head + flatten(node.at_end), level)
-            first = node.whens[0]
-            level = self.call(node.head + flatten(node.at_end) + first.tokens, level)
-            level = self.emit_all(first.body, level)
-            for when in node.whens[1:]:
-                level = self.call(when.tokens, level)
-                level = self.emit_all(when.body, level)
-            return self.close(node.end, END_SEARCH, level)
+            return self.search_statement(node, level)
         raise TypeError("unknown procedure node " + type(node).__name__)
 
 
@@ -804,7 +850,7 @@ def translate_procedure_division(source_lines, name, context, writer) -> int:
     tokens = tokenize_procedure_lines(source_lines)
     nodes = parse_procedure(tokens)
     current_line = context.lexical_info
-    emitter = BridgeEmitter(name, context, writer)
+    emitter = ProcedureEmitter(name, context, writer)
     level = emitter.emit_all(nodes, current_line.level)
     if emitter.in_paragraph:
         emitter.end_section(None)

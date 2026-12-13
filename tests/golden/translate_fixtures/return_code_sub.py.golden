@@ -71,7 +71,6 @@ class LKRCSUBClass:
             self.calling_module = caller
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
-            self.debug_line = '0'
             self.LKRCSUBMemory = Set_Variable(self.LKRCSUBMemory,self.variables_list,'LK-MODE', _arg1,'LK-MODE',0, self.calling_module)[1]
             self.debug_line = '8'
             if Get_Variable_Value(self.LKRCSUBMemory,self.variables_list,'LK-MODE','LK-MODE')  == 1:

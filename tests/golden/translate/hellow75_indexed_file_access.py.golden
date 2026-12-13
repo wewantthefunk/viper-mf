@@ -121,6 +121,7 @@ class HELLOW75Class:
             read_result = Read_File(self.HELLOW75Memory,self._FILE_CONTROLVars,self.variables_list, 'INPUTFILE','','')
             self.HELLOW75Memory = read_result[1]
             if read_result[0] == True:
+                self.debug_line = '59'
                 self.HELLOW75Memory = Set_Variable(self.HELLOW75Memory,self.variables_list,'NO-MORE-RECORDS', 'Y','NO-MORE-RECORDS')[1]
             self.debug_line = '61'
             Display_Variable(self.calling_module, self.HELLOW75Memory,self.variables_list,'               ','literal',True,False)

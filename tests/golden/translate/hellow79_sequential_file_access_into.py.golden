@@ -110,6 +110,7 @@ class HELLOW79Class:
                 read_result = Read_File(self.HELLOW79Memory,self._FILE_CONTROLVars,self.variables_list, 'INPUTFILE','RRB-NUMBER','')
                 self.HELLOW79Memory = read_result[1]
                 if read_result[0] == True:
+                    self.debug_line = '50'
                     self.HELLOW79Memory = Set_Variable(self.HELLOW79Memory,self.variables_list,'NO-MORE-RECORDS', 'Y','NO-MORE-RECORDS')[1]
                 self.debug_line = '52'
                 if Get_Variable_Value(self.HELLOW79Memory,self.variables_list,'NO-MORE-RECORDS','NO-MORE-RECORDS')  == 'N':

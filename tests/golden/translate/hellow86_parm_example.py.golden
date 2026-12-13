@@ -73,7 +73,6 @@ class HELLOW86Class:
             self.calling_module = caller
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
-            self.debug_line = '0'
             self.HELLOW86Memory = Set_Variable(self.HELLOW86Memory,self.variables_list,'LS-PARAMS', _arg1,'LS-PARAMS',0, self.calling_module)[1]
             self.debug_line = '11'
             Display_Variable(self.calling_module, self.HELLOW86Memory,self.variables_list,'expected length : 13','literal',True,False)

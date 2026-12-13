@@ -95,16 +95,20 @@ class HELLOW23Class:
             Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'expected value is value found','literal',True,False)
             self.debug_line = '26'
             Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
-            search_result = Search_Variable_Array(self.HELLOW23Memory,self.variables_list,'TEST-ARRAY',['VALUE-ONE(TS-INDEX)'],['=='],['gh'],0,self._ae1,self,[])
-            self.HELLOW23Memory= search_result[1]
-            is_found = search_result[0]
-            if is_found == False:
-                x = 0
-                self._ae1()
-            else:
+            _search1_table = Search_Table_Info(self.variables_list, 'TEST-ARRAY')
+            _search1_when = 0
+            while _search1_when == 0 and _search1_table[1] > 0 and int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search1_table[0],_search1_table[0])) <= _search1_table[1]:
+                if Get_Variable_Value(self.HELLOW23Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)')  == 'gh':
+                    _search1_when = 1
+                else:
+                    self.HELLOW23Memory = Set_Variable(self.HELLOW23Memory,self.variables_list,_search1_table[0], int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search1_table[0],_search1_table[0])) + 1,_search1_table[0])[1]
+            if _search1_when == 0:
+                self.debug_line = '27'
+                Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'actual value is   not found','literal',True,False)
+                Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
+            elif _search1_when == 1:
                 self.debug_line = '29'
                 Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'actual value is   value found','literal',True,False)
-                self.debug_line = '30'
                 Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '32'
             self.HELLOW23Memory = Set_Variable(self.HELLOW23Memory,self.variables_list,'TS-INDEX', 1,'TS-INDEX')[1]
@@ -112,16 +116,20 @@ class HELLOW23Class:
             Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'expected value is value found','literal',True,False)
             self.debug_line = '35'
             Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
-            search_result = Search_Variable_Array(self.HELLOW23Memory,self.variables_list,'TEST-ARRAY',['gh'],['=='],['VALUE-ONE(TS-INDEX)'],0,self._ae2,self,[])
-            self.HELLOW23Memory= search_result[1]
-            is_found = search_result[0]
-            if is_found == False:
-                x = 0
-                self._ae2()
-            else:
+            _search2_table = Search_Table_Info(self.variables_list, 'TEST-ARRAY')
+            _search2_when = 0
+            while _search2_when == 0 and _search2_table[1] > 0 and int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search2_table[0],_search2_table[0])) <= _search2_table[1]:
+                if 'gh'  == Get_Variable_Value(self.HELLOW23Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)'):
+                    _search2_when = 1
+                else:
+                    self.HELLOW23Memory = Set_Variable(self.HELLOW23Memory,self.variables_list,_search2_table[0], int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search2_table[0],_search2_table[0])) + 1,_search2_table[0])[1]
+            if _search2_when == 0:
+                self.debug_line = '36'
+                Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'actual value is   not found','literal',True,False)
+                Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
+            elif _search2_when == 1:
                 self.debug_line = '38'
                 Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'actual value is   value found','literal',True,False)
-                self.debug_line = '39'
                 Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '41'
             self.HELLOW23Memory = Set_Variable(self.HELLOW23Memory,self.variables_list,'TS-INDEX', 4,'TS-INDEX')[1]
@@ -129,16 +137,20 @@ class HELLOW23Class:
             Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'expected value is value not found','literal',True,False)
             self.debug_line = '44'
             Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
-            search_result = Search_Variable_Array(self.HELLOW23Memory,self.variables_list,'TEST-ARRAY',['VALUE-ONE(TS-INDEX)'],['=='],['ab'],0,self._ae3,self,[])
-            self.HELLOW23Memory= search_result[1]
-            is_found = search_result[0]
-            if is_found == False:
-                x = 0
-                self._ae3()
-            else:
+            _search3_table = Search_Table_Info(self.variables_list, 'TEST-ARRAY')
+            _search3_when = 0
+            while _search3_when == 0 and _search3_table[1] > 0 and int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search3_table[0],_search3_table[0])) <= _search3_table[1]:
+                if Get_Variable_Value(self.HELLOW23Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)')  == 'ab':
+                    _search3_when = 1
+                else:
+                    self.HELLOW23Memory = Set_Variable(self.HELLOW23Memory,self.variables_list,_search3_table[0], int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search3_table[0],_search3_table[0])) + 1,_search3_table[0])[1]
+            if _search3_when == 0:
+                self.debug_line = '45'
+                Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'actual value is   value not found','literal',True,False)
+                Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
+            elif _search3_when == 1:
                 self.debug_line = '47'
                 Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'actual value is   value found','literal',True,False)
-                self.debug_line = '48'
                 Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '50'
             #inform calling module that termination has happened
@@ -147,33 +159,6 @@ class HELLOW23Class:
 
         except Exception as e:
             self._error_handler(e)
-
-    def _ae1(self):
-        try:
-            Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'actual value is   not found','literal',True,False)
-            Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
-            return
-        except Exception as e:
-            self._error_handler(e)
-
-
-    def _ae2(self):
-        try:
-            Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'actual value is   not found','literal',True,False)
-            Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
-            return
-        except Exception as e:
-            self._error_handler(e)
-
-
-    def _ae3(self):
-        try:
-            Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'actual value is   value not found','literal',True,False)
-            Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
-            return
-        except Exception as e:
-            self._error_handler(e)
-
 
     def main(self,caller,*therest):
         try:

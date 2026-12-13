@@ -98,17 +98,20 @@ class HELLOW65Class:
             self.debug_line = '47'
             self.HELLOW65Memory = Set_Variable(self.HELLOW65Memory,self.variables_list,'DAY-WORK', 251,'DAY-WORK')[1]
             self.debug_line = '49'
-            search_result = Search_Variable_Array(self.HELLOW65Memory,self.variables_list,'MONTH-TABLE',['MONTH-INDEX','MT-DAYS-BEFORE(MONTH-INDEX++1,LEAP-INDEX)'],['==','>='],[12,'DAY-WORK'],0,None,self,['OR'])
-            self.HELLOW65Memory= search_result[1]
-            is_found = search_result[0]
-            if is_found == False:
-                x = 0
-            else:
+            _search1_table = Search_Table_Info(self.variables_list, 'MONTH-TABLE')
+            _search1_when = 0
+            while _search1_when == 0 and _search1_table[1] > 0 and int(Get_Variable_Value(self.HELLOW65Memory,self.variables_list,_search1_table[0],_search1_table[0])) <= _search1_table[1]:
+                if Get_Variable_Value(self.HELLOW65Memory,self.variables_list,'MONTH-INDEX','MONTH-INDEX')  == +12  or Get_Variable_Value(self.HELLOW65Memory,self.variables_list,'MT-DAYS-BEFORE(MONTH-INDEX++1,LEAP-INDEX)','MT-DAYS-BEFORE(MONTH-INDEX++1,LEAP-INDEX)')  >= Get_Variable_Value(self.HELLOW65Memory,self.variables_list,'DAY-WORK','DAY-WORK'):
+                    _search1_when = 1
+                else:
+                    self.HELLOW65Memory = Set_Variable(self.HELLOW65Memory,self.variables_list,_search1_table[0], int(Get_Variable_Value(self.HELLOW65Memory,self.variables_list,_search1_table[0],_search1_table[0])) + 1,_search1_table[0])[1]
+            if _search1_when == 0:
+                pass
+            elif _search1_when == 1:
                 self.debug_line = '54'
                 self.HELLOW65Memory = Set_Variable(self.HELLOW65Memory,self.variables_list,'GREG-MM', Get_Variable_Value(self.HELLOW65Memory,self.variables_list,'MONTH-INDEX','MONTH-INDEX'),'GREG-MM')[1]
                 self.debug_line = '56'
                 self.HELLOW65Memory = Set_Variable(self.HELLOW65Memory,self.variables_list,'GREG-DD',str(eval('Get_Variable_Value(self.HELLOW65Memory,self.variables_list,"DAY-WORK","DAY-WORK")-Get_Variable_Value(self.HELLOW65Memory,self.variables_list,"MT-DAYS-BEFORE(MONTH-INDEX,LEAP-INDEX)","MT-DAYS-BEFORE(MONTH-INDEX,LEAP-INDEX)")')),'GREG-DD')[1]
-                self.debug_line = '60'
             self.debug_line = '62'
             Display_Variable(self.calling_module, self.HELLOW65Memory,self.variables_list,'GREG-MM','GREG-MM',False,False)
             Display_Variable(self.calling_module, self.HELLOW65Memory,self.variables_list,'/','literal',True,False)

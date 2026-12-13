@@ -22,12 +22,6 @@ class TranslationContext:
 
         # Verb state (from cobol_verb_process)
         self.last_cmd_display = False
-        self.evaluate_compare = ""
-        self.evaluate_compare_stack: List[tuple] = []
-        self.nested_above_evaluate_compare = ""
-        self.is_evaluating = False
-        self.is_first_when = True
-        self.is_perform_looping = False
 
         # Data division state (from cobol_line_process)
         self.data_division_var_stack: List[str] = []

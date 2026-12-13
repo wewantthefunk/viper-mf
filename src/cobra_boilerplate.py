@@ -11,7 +11,8 @@ from cobol_lexicon import (
 )
 from util import parse_line_tokens
 from cobol_verb_process import using_values_expression
-from cobol_line_process import insert_copybook, process_procedure_division_line
+from cobol_line_process import insert_copybook
+from cobol_verb_process import process_move_verb
 
 
 def emit_class_header(writer, name: str) -> None:
@@ -93,16 +94,13 @@ def emit_procedure_division_preamble(context, division_name: str, line: str) -> 
     for arg in context.args:
         if count > 2:
             arg_count = arg_count + 1
-            process_procedure_division_line("MOVE " + MAIN_ARG_VARIABLE_PREFIX + str(arg_count) + " TO " + arg.replace(COMMA, EMPTY_STRING) + PERIOD, name, current_line, [], context, writer)
+            process_move_verb(["MOVE", MAIN_ARG_VARIABLE_PREFIX + str(arg_count), "TO", arg.replace(COMMA, EMPTY_STRING)], name, True, 3, writer)
         count = count + 1
     current_line.needs_except_block = True
 
 
 def emit_class_footer(context) -> None:
-    """Emit the class footer (lambda helpers, initialize2, fallthrough, retrieve_pointer, main block)."""
-    from cobol_lexicon import VERB_RESET
-    from cobol_verb_process import process_verb
-
+    """Emit the class footer (initialize2, retrieve_pointer, main, the __main__ block)."""
     writer = context.writer
     name = context.program_name
     current_line = context.lexical_info
@@ -114,19 +112,6 @@ def emit_class_footer(context) -> None:
         writer.write(indent(BASE_LEVEL - 1) + "except Exception as e:" + NEWLINE)
         writer.write(indent(BASE_LEVEL) + SELF_REFERENCE + MAIN_ERROR_FUNCTION + OPEN_PARENS + "e" + CLOSE_PARENS + NEWLINE)
 
-    # SEARCH ... AT END helpers: written after the last paragraph's try block is closed
-    lc = 0
-    for lambda_func in current_line.lambda_functions:
-        lc = lc + 1
-        writer.write(NEWLINE)
-        writer.write(indent(BASE_LEVEL - 2) + "def _ae" + str(lc) + "(self):" + NEWLINE)
-        writer.write(indent(BASE_LEVEL - 1) + "try:" + NEWLINE)
-        process_verb(lambda_func, name, True, BASE_LEVEL, context.args, current_line, [], writer, context)
-        process_verb([VERB_RESET], name, True, BASE_LEVEL, [], current_line, [], writer, context)
-        writer.write(indent(BASE_LEVEL) + "return" + NEWLINE)
-        writer.write(indent(BASE_LEVEL - 1) + "except Exception as e:" + NEWLINE)
-        writer.write(indent(BASE_LEVEL) + SELF_REFERENCE + MAIN_ERROR_FUNCTION + OPEN_PARENS + "e" + CLOSE_PARENS + NEWLINE)
-        writer.write(NEWLINE)
 
     # main(): the entry point for callers. Its signature lists the USING items
     # (CALL inspects it); GOBACK anywhere in the program ends up here.
