@@ -127,7 +127,10 @@ class LKSUBClass:
         return Get_Variable_Value(self.LKSUBMemory, self.variables_list, name, name)
 
     def print_out(self, val, end_l):
-        print(val, end=end_l)
+        if self.calling_module is not None and self.calling_module is not self and hasattr(self.calling_module, 'print_out'):
+            self.calling_module.print_out(val, end_l)
+        else:
+            print(val, end=end_l)
         return
 
     def receive_control(self):
@@ -172,8 +175,11 @@ if __name__ == '__main__':
     main_obj = LKSUBClass()
     try:
         result = main_obj.main(main_obj,'arg1','arg2')
+        return_code = main_obj.get_return_code()
     except StopRun as stop:
         result = stop.result
+        return_code = stop.return_code
     print(result)
     Cleanup()
+    sys.exit(min(int(return_code), 255))
 

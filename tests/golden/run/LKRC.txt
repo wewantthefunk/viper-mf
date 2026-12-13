@@ -1,0 +1,2 @@
+LKRC RETURN-CODE 0004
+[exit code 4]

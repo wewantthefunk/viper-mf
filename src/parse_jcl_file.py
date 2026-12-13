@@ -184,19 +184,22 @@ def write_out_step_info(job_name, step_name, program_name, args, target_dir, par
     if parm == EMPTY_STRING:
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "try:\n")
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "step.main(self)\n")
+        append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "rc = step.get_return_code()\n")
     else:
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "var = COBOLVariable('parm-var', 2, 'S9', '', '', 0, 0, '01', 'COMP', 0, 4, '', 0, False)\n")
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "ls = str(" + str(len(parm)) + ").zfill(4)\n")
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "l = convert_to_comp(ls, var)\n")
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "try:\n")
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "step.main(self,str(l) + '" + parm + "')\n")
-    # STOP RUN ends the step's program; the job goes on with the next step
-    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "except StopRun:\n")
-    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "pass\n")
+        append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "rc = step.get_return_code()\n")
+    # STOP RUN ends the step's program (perhaps in a program it CALLed); the
+    # job goes on with the next step. The step's return code is the
+    # RETURN-CODE of the program that stopped the run.
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "except StopRun as stop:\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "rc = stop.return_code\n")
     # write the RETURN-CODE from the called program to the output 
-    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "rc = step.get_return_code()\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "if rc > highest_return_code:\n")
-    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "highest_return_code = step.get_return_code()\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "highest_return_code = rc\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "append_file_data(jes_result_file, '      Return Code: ' + str(rc) + NEWLINE + '--------------------' + NEWLINE + NEWLINE)\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + NEWLINE)
 

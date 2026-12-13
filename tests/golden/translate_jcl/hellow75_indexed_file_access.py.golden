@@ -42,11 +42,11 @@ class HELLOW75JCLClass:
         os.environ['TESTFILE'] = 'test-records-indexed.txt'
         try:
             step.main(self)
-        except StopRun:
-            pass
-        rc = step.get_return_code()
+            rc = step.get_return_code()
+        except StopRun as stop:
+            rc = stop.return_code
         if rc > highest_return_code:
-            highest_return_code = step.get_return_code()
+            highest_return_code = rc
         append_file_data(jes_result_file, '      Return Code: ' + str(rc) + NEWLINE + '--------------------' + NEWLINE + NEWLINE)
         
         if os.path.exists(sysout_file):

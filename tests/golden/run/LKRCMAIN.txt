@@ -1,0 +1,4 @@
+LKRCMAIN after GOBACK, RETURN-CODE 0008
+LKRCMAIN after ADD 1, RETURN-CODE 0009
+LKRCSUB stopping the run
+[exit code 16]

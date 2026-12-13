@@ -96,6 +96,7 @@ class HELLOW39Class:
                 self.calling_module.terminate_on_callback()
                 return
             self.HELLOW39Memory = Retrieve_Comm_Area(self.HELLOW39Memory,self.variables_list,['PASSED-VARIABLE'],'HELLOW38')
+            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', HELLOW38_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
                 for cr in call_result:
                     x = 0
@@ -133,6 +134,7 @@ class HELLOW39Class:
                 self.calling_module.terminate_on_callback()
                 return
             self.HELLOW39Memory = Retrieve_Comm_Area(self.HELLOW39Memory,self.variables_list,['PASSED-VARIABLE'],'HELLOW38')
+            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', HELLOW38_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
                 for cr in call_result:
                     x = 0
@@ -170,6 +172,7 @@ class HELLOW39Class:
                 self.calling_module.terminate_on_callback()
                 return
             self.HELLOW39Memory = Retrieve_Comm_Area(self.HELLOW39Memory,self.variables_list,['PASSED-VARIABLE'],'HELLOW38')
+            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', HELLOW38_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
                 for cr in call_result:
                     x = 0
@@ -207,6 +210,7 @@ class HELLOW39Class:
                 self.calling_module.terminate_on_callback()
                 return
             self.HELLOW39Memory = Retrieve_Comm_Area(self.HELLOW39Memory,self.variables_list,['PASSED-VARIABLE'],'HELLOW38')
+            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', HELLOW38_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
                 for cr in call_result:
                     x = 0
@@ -222,7 +226,7 @@ class HELLOW39Class:
             Display_Variable(self.calling_module, self.HELLOW39Memory,self.variables_list,'','literal',True,True)
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
-            raise StopRun([])
+            raise StopRun([], self.get_return_code())
 
         except Exception as e:
             self._error_handler(e)
@@ -266,7 +270,10 @@ class HELLOW39Class:
         return Get_Variable_Value(self.HELLOW39Memory, self.variables_list, name, name)
 
     def print_out(self, val, end_l):
-        print(val, end=end_l)
+        if self.calling_module is not None and self.calling_module is not self and hasattr(self.calling_module, 'print_out'):
+            self.calling_module.print_out(val, end_l)
+        else:
+            print(val, end=end_l)
         return
 
     def receive_control(self):
@@ -311,7 +318,10 @@ if __name__ == '__main__':
     main_obj = HELLOW39Class()
     try:
         result = main_obj.main(main_obj)
+        return_code = main_obj.get_return_code()
     except StopRun as stop:
         result = stop.result
+        return_code = stop.return_code
     Cleanup()
+    sys.exit(min(int(return_code), 255))
 

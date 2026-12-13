@@ -180,8 +180,13 @@ def emit_class_footer(context) -> None:
     writer.write(indent(BASE_LEVEL - 2) + "def get_value(self, name):" + NEWLINE)
     writer.write(indent(BASE_LEVEL - 1) + "return Get_Variable_Value(" + SELF_REFERENCE + name + MEMORY + ", self.variables_list, name, name)" + NEWLINE)
     writer.write(NEWLINE)
+    # DISPLAYs of programs this one CALLs come here: pass them on to whatever
+    # started this program (a job writes them to SYSOUT), or print them
     writer.write(indent(BASE_LEVEL - 2) + "def print_out(self, val, end_l):" + NEWLINE)
-    writer.write(indent(BASE_LEVEL - 1) + "print(val, end=end_l)" + NEWLINE)
+    writer.write(indent(BASE_LEVEL - 1) + "if self.calling_module is not None and self.calling_module is not self and hasattr(self.calling_module, 'print_out'):" + NEWLINE)
+    writer.write(indent(BASE_LEVEL) + "self.calling_module.print_out(val, end_l)" + NEWLINE)
+    writer.write(indent(BASE_LEVEL - 1) + "else:" + NEWLINE)
+    writer.write(indent(BASE_LEVEL) + "print(val, end=end_l)" + NEWLINE)
     writer.write(indent(BASE_LEVEL - 1) + "return" + NEWLINE)
     writer.write(NEWLINE)
     writer.write(indent(BASE_LEVEL - 2) + "def receive_control(self):" + NEWLINE)
@@ -231,9 +236,13 @@ def emit_class_footer(context) -> None:
         arg_count = arg_count + 1
         writer.write(COMMA + "'arg" + str(arg_count) + SINGLE_QUOTE)
     writer.write(CLOSE_PARENS + NEWLINE)
+    writer.write(writer.indent(2) + "return_code = main_obj.get_return_code()" + NEWLINE)
     writer.write(writer.indent(1) + "except StopRun as stop:" + NEWLINE)
     writer.write(writer.indent(2) + "result = stop.result" + NEWLINE)
+    writer.write(writer.indent(2) + "return_code = stop.return_code" + NEWLINE)
     if len(context.args) > 0:
         writer.write(writer.indent(1) + "print(result)" + NEWLINE)
     writer.write(writer.indent(1) + "Cleanup()" + NEWLINE)
+    # the exit status is the RETURN-CODE (an exit status only holds 0-255)
+    writer.write(writer.indent(1) + "sys.exit(min(int(return_code), 255))" + NEWLINE)
     writer.write(NEWLINE)

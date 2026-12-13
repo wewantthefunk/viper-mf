@@ -136,10 +136,11 @@ class StopRun(BaseException):
     are. Caught by whatever started the run: the program's __main__ block, a JCL
     job step, or Krait. Derives from BaseException so the generated
     `except Exception` handlers let it through. `result` holds the stopping
-    program's USING values."""
-    def __init__(self, result = None):
+    program's USING values, `return_code` its RETURN-CODE."""
+    def __init__(self, result = None, return_code = 0):
         super().__init__()
         self.result = result
+        self.return_code = return_code
 
 class GoBack(BaseException):
     """GOBACK: returns from the current program to its caller (or ends the run

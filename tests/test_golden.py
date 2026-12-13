@@ -8,7 +8,7 @@ These tests catch any change in behavior while the translator is being redesigne
    Test-only fixtures (tests/fixtures/cobol/*.cbl, copybooks in
    tests/fixtures/copybooks/) cover paths the examples don't, and must match
    tests/golden/translate_fixtures/<source-stem>.py.golden.
-2. JCL translation snapshots: every examples/*.jcl is converted by Boa and the
+2. JCL translation snapshots: every examples/*.jcl (and fixture .jcl) is converted by Boa and the
    generated job must match tests/golden/translate_jcl/<source-stem>.py.golden.
 3. Run snapshots: every converted batch program (examples and fixtures) is run
    on its own (no DDs set) and its console output must match
@@ -239,7 +239,7 @@ class GoldenTestBase(unittest.TestCase):
 
     @staticmethod
     def jcl_sources():
-        return sorted(Path("examples").glob("*.jcl"))
+        return sorted(Path("examples").glob("*.jcl")) + sorted(Path("fixtures").glob("*.jcl"))
 
     @classmethod
     def build_converted(cls) -> Path:

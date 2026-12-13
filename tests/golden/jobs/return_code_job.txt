@@ -1,0 +1,36 @@
+### console
+Executing Job: LKRCJOB
+--------------------
+Executing    Step: STEP01
+          Program: LKRC
+      Return Code: 4
+--------------------
+
+LKRC RETURN-CODE 0004
+--------------------
+Executing    Step: STEP02
+          Program: LKRCMAIN
+      Return Code: 16
+--------------------
+
+LKRCMAIN after GOBACK, RETURN-CODE 0008
+LKRCMAIN after ADD 1, RETURN-CODE 0009
+LKRCSUB stopping the run
+--------------------
+Executing    Step: STEP03
+          Program: HELLOWO1
+      Return Code: 0
+--------------------
+
+hello world
+--------------------
+Job Complete
+              Start: <TIME>
+                End: <TIME>
+           Duration: <TIME>
+Highest Return Code: 16
+
+Job Results stored in file: JES2/OUTPUT/LKRCJOB_<TIMESTAMP>
+[exit code 0]
+### files
+=== no files created, changed or deleted

@@ -12,4 +12,4 @@ EOF when reading a line
 <class 'EOFError'> HELLOW52.py 115
 COBOL Source File:      examples/hellow52_accept_statement.cbl
 COBOL File Line Number: 39
-[exit code 0]
+[exit code 12]

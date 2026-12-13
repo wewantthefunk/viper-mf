@@ -5,4 +5,4 @@ unsupported operand type(s) for +: 'NoneType' and 'str'
 <class 'TypeError'> HELLOW75.py 92
 COBOL Source File:      examples/hellow75_indexed_file_access.cbl
 COBOL File Line Number: 42
-[exit code 0]
+[exit code 12]

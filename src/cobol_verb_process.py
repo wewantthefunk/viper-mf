@@ -521,6 +521,16 @@ def process_string_verb(tokens, level: int, name: str, current_line: LexicalInfo
     writer.write( writer.indent(level) + "x = 0" + NEWLINE)
     return
 
+def memory_area_for(name: str, variable: str) -> str:
+    """The memory a variable lives in: the EIB, the special registers
+    (RETURN-CODE, SORT-RETURN) or the program's own memory."""
+    if variable in EIB_VARIABLES:
+        return SELF_REFERENCE + EIB_MEMORY
+    if variable in SPECIAL_REGISTERS_VARIABLES:
+        return SELF_REFERENCE + "SPECIALREGISTERSMemory"
+    return SELF_REFERENCE + name + MEMORY
+
+
 def using_values_expression(name: str, args) -> str:
     """The Python list of the program's PROCEDURE DIVISION USING values, which a
     program hands back to its caller (BY REFERENCE)."""
@@ -554,7 +564,7 @@ def process_exit_verbs(level: int, name: str, tokens, current_line: LexicalInfo,
         writer.write( writer.indent(level) + "raise GoBack()" + NEWLINE)
     elif raises:
         # end the run unit: unwinds every PERFORM and CALL up to whatever started the run
-        writer.write( writer.indent(level) + "raise StopRun(" + using_values_expression(name, args) + CLOSE_PARENS + NEWLINE)
+        writer.write( writer.indent(level) + "raise StopRun(" + using_values_expression(name, args) + ", self.get_return_code())" + NEWLINE)
     else:
         t_level = level
         if current_line.last_known_paragraph != EMPTY_STRING:
@@ -774,7 +784,8 @@ def process_compute_verb(tokens, name: str, indent: bool, level: int, args, curr
         count = count + 1
 
     for x in range(1,equals_pos):
-        writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + " = Set_Variable(" + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[x] + "',str(eval('" + ''.join(tokens[equals_pos:end_len]) + "')),'" + tokens[x] + "')[1]" + NEWLINE) 
+        target_memory = memory_area_for(name, tokens[x])
+        writer.write( writer.indent(level) + target_memory + " = Set_Variable(" + target_memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[x] + "',str(eval('" + ''.join(tokens[equals_pos:end_len]) + "')),'" + tokens[x] + "')[1]" + NEWLINE) 
     
     return
 
@@ -875,6 +886,12 @@ def process_search_verb(tokens, name: str, indent: bool, level: int, args, curre
 
     return
 
+def write_return_code_copy(called_object: str, level: int, writer: CodeWriter):
+    """RETURN-CODE belongs to the run unit: after a CALL the caller has the
+    value the called program left in it."""
+    writer.write( writer.indent(level) + SELF_REFERENCE + "SPECIALREGISTERSMemory = Set_Variable(" + SELF_REFERENCE + "SPECIALREGISTERSMemory," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'RETURN-CODE', " + called_object + ".get_return_code(),'RETURN-CODE')[1]" + NEWLINE)
+
+
 def process_call_verb(tokens, name: str, indent: bool, level: int, args, current_line: LexicalInfo, writer: CodeWriter):
     if tokens[len(tokens) - 1] != PERIOD:
         tokens.append(PERIOD)
@@ -941,6 +958,7 @@ def process_call_verb(tokens, name: str, indent: bool, level: int, args, current
         writer.write( writer.indent(level + 1) + SELF_REFERENCE + "calling_module.terminate_on_callback()" + NEWLINE)
         writer.write( writer.indent(level + 1) + "return" + NEWLINE)
         writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + " = Retrieve_Comm_Area" + OPEN_PARENS + comm_area_args + CLOSE_PARENS + NEWLINE)
+        write_return_code_copy(called_program + "_obj", level, writer)
     else:
         comm_area_args = comm_area_args + CLOSE_BRACKET + COMMA + "module_name"
         memory_area = SELF_REFERENCE + name + MEMORY
@@ -969,6 +987,7 @@ def process_call_verb(tokens, name: str, indent: bool, level: int, args, current
         writer.write( writer.indent(level) + "if self.terminate:" + NEWLINE)
         writer.write( writer.indent(level + 1) + "return" + NEWLINE)
         writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + " = Retrieve_Comm_Area" + OPEN_PARENS + comm_area_args + CLOSE_PARENS + NEWLINE)
+        write_return_code_copy("module_instance", level, writer)
     writer.write( writer.indent(level) + "if call_result != None and str(sig_args) != '()':" + NEWLINE)
     writer.write( writer.indent(level + 1) + "for cr in call_result:" + NEWLINE)
     writer.write( writer.indent(level + 2) + "x = 0" + NEWLINE)
@@ -1841,7 +1860,8 @@ def process_move_verb(tokens, name: str, indent: bool, level: int, writer: CodeW
     if value.startswith(MAIN_ARG_VARIABLE_PREFIX):
         suffix = ",0, self.calling_module"
 
-    writer.write( do_indent + SELF_REFERENCE + name + MEMORY + " = " + set_func_name + SELF_REFERENCE + name + MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + target + "', " + value + ",'" + target + "'" + suffix + ")[1]" + NEWLINE)
+    target_memory = memory_area_for(name, target)
+    writer.write( do_indent + target_memory + " = " + set_func_name + target_memory + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + target + "', " + value + ",'" + target + "'" + suffix + ")[1]" + NEWLINE)
 
     if len(tokens) > 1 + target_offset and tokens[1 + target_offset] != PERIOD and tokens[1 + target_offset] != NEG_ONE and tokens[1 + target_offset] not in COBOL_END_BLOCK_VERBS and tokens[1 + target_offset] not in COBOL_VERB_LIST:
         limit = len(tokens)
@@ -1902,7 +1922,8 @@ def process_display_verb(tokens, name: str, level: int, writer: CodeWriter):
                 if tokens[count + 1] == OF_KEYWORD:
                     t = 'len_' + tokens[count + 2]
                     parent = tokens[count + 2]
-            writer.write( writer.indent(level) + "Display_Variable(self.calling_module, " + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + t + "','" + parent + "'," + str(is_literal) + ",False)" + NEWLINE)
+            display_memory = SELF_REFERENCE + name + MEMORY if parent == LITERAL else memory_area_for(name, parent)
+            writer.write( writer.indent(level) + "Display_Variable(self.calling_module, " + display_memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + t + "','" + parent + "'," + str(is_literal) + ",False)" + NEWLINE)
         count = count + 1
 
     return
@@ -1961,7 +1982,9 @@ def process_math_verb(tokens, name: str, level: int, writer: CodeWriter):
             i = tokens.index(REMAINDER_KEYWORD)
             remainder_var = tokens[i + 1]
 
-    writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + " = Update_Variable(" + SELF_REFERENCE + name + MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + "," + mod + ", '" + target + "', '" + giving + "','" + modifier + "','" + remainder_var + "')[1]" + NEWLINE)
+    # the variable written: the GIVING item, or else the target
+    target_memory = memory_area_for(name, giving if GIVING_KEYWORD in tokens else target)
+    writer.write( writer.indent(level) + target_memory + " = Update_Variable(" + target_memory + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + "," + mod + ", '" + target + "', '" + giving + "','" + modifier + "','" + remainder_var + "')[1]" + NEWLINE)
     
     return
 

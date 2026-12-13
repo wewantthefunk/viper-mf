@@ -5,4 +5,4 @@ Invalid value assigned to numeric datatype: 'arg1'
 COBOL Source File:      fixtures/lookahead_sub.cbl
 COBOL File Line Number: 0
 None
-[exit code 0]
+[exit code 12]

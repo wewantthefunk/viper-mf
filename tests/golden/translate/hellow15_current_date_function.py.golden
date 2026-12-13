@@ -92,7 +92,7 @@ class HELLOW15Class:
             Display_Variable(self.calling_module, self.HELLOW15Memory,self.variables_list,'','literal',True,True)
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
-            raise StopRun([])
+            raise StopRun([], self.get_return_code())
 
         except Exception as e:
             self._error_handler(e)
@@ -136,7 +136,10 @@ class HELLOW15Class:
         return Get_Variable_Value(self.HELLOW15Memory, self.variables_list, name, name)
 
     def print_out(self, val, end_l):
-        print(val, end=end_l)
+        if self.calling_module is not None and self.calling_module is not self and hasattr(self.calling_module, 'print_out'):
+            self.calling_module.print_out(val, end_l)
+        else:
+            print(val, end=end_l)
         return
 
     def receive_control(self):
@@ -181,7 +184,10 @@ if __name__ == '__main__':
     main_obj = HELLOW15Class()
     try:
         result = main_obj.main(main_obj)
+        return_code = main_obj.get_return_code()
     except StopRun as stop:
         result = stop.result
+        return_code = stop.return_code
     Cleanup()
+    sys.exit(min(int(return_code), 255))
 
