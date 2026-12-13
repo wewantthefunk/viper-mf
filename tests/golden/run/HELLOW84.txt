@@ -1,0 +1,3 @@
+TEST
+DATA
+[exit code 0]

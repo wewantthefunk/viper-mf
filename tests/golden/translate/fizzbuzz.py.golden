@@ -1,0 +1,281 @@
+from cobol_variable import *
+import importlib, inspect, os, sys
+# PROGRAM-ID: FIZZBUZZ
+class FIZZBUZZClass:
+    def __init__(self):
+        self.is_batch = True
+        self.call_result = None
+        self.terminate = False
+        self.paragraph_list = []
+        self.last_fallthrough_paragraph = 0
+        self.debug_line = '0'
+        self.error_triggered = False
+        self.calling_module = None
+        self.FIZZBUZZMemory = EMPTY_STRING
+        self.EIBMemory = EMPTY_STRING
+        self.SPECIALREGISTERSMemory = EMPTY_STRING
+        self.variables_list = []
+        self._INTERNALVars = []
+        self.variables_list.append(self._INTERNALVars)
+        self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'MODULE-NAME', 0, 'X', 'MODULE-NAME', '', 0, 0, '', '01')[0]
+        self._INTERNALVars[0].value = 'FIZZBUZZ'
+        self._INTERNALVars[0].address_module = AddressModule(self, 0)
+        self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'CALLING-MODULE-NAME', 0, 'X', 'CALLING-MODULE-NAME', '', 0, 0, '', '01')[0]
+        self._INTERNALVars = Add_Variable(self.SPECIALREGISTERSMemory, self._INTERNALVars, 'SORT-RETURN', 4, '9', 'SORT-RETURN', '', 0, 0, '', '01')[0]
+        self._INTERNALVars = Add_Variable(self.SPECIALREGISTERSMemory, self._INTERNALVars, 'RETURN-CODE', 4, '9', 'RETURN-CODE', '', 0, 0, '', '01')[0]
+        result = Allocate_Memory(self._INTERNALVars,self.SPECIALREGISTERSMemory)
+        self._INTERNALVars = result[0]
+        self.SPECIALREGISTERSMemory = result[1]
+        self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'SORT-RETURN', 0,'SORT-RETURN')[1]
+        self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 0,'RETURN-CODE')[1]
+        self.error_func = None
+        self.calling_module = None
+        self.job_name = EMPTY_STRING
+        self.job_step = EMPTY_STRING
+        self.dd_name_list = []
+        self._DataDivisionVars = []
+        self.variables_list.append(self._DataDivisionVars)
+        self.EIBList = []
+        self.variables_list.append(self.EIBList)
+        self._FILE_CONTROLVars = []
+        initialize()
+        self.initialize2()
+# ENVIRONMENT DIVISION
+# INPUT-OUTPUT SECTION.
+# DATA DIVISION
+# WORKING-STORAGE SECTION.
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'BINARY', 0, 'X','BINARY','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'THE-REMAINDER', 4, 'S9','BINARY','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'THE-QUOTIENT', 4, 'S9','BINARY','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'THE-DIVISOR', 4, 'S9','BINARY','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'FILLER', 0, 'X','FILLER','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'CURRENT-NUMBER', 4, '9','FILLER','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'CURRENT-RESULT', 12, 'X','FILLER','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'FIZZ-OUT', 4, 'X','FILLER','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'BUZZ-OUT', 4, 'X','FILLER','',0,0,'','05','',False,'')[0]
+# LINKAGE SECTION.
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'ARGUMENTS', 0, 'X','ARGUMENTS','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'ARG-LENGTH', 4, 'S9','ARGUMENTS','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'STARTING-NUMBER', 4, '9','ARGUMENTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'ENDING-NUMBER', 4, '9','ARGUMENTS','',0,0,'','05','',False,'')[0]
+        result = Allocate_Memory(self._DataDivisionVars,self.FIZZBUZZMemory)
+        self._DataDivisionVars = result[0]
+        self.FIZZBUZZMemory = result[1]
+        self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'FIZZ-OUT', '____spaces','FIZZ-OUT')[1]
+        self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'BUZZ-OUT', '____spaces','BUZZ-OUT')[1]
+# EIB Fields
+# Inserted Copybook: copybooks/EIB.CPY
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIB-FIELDS', 0, 'X','EIB-FIELDS','',0,0,'','01','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBAID', 1, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBCALEN', 4, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBDATE', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'IEBRCODE', 6, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTASKN', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTIME', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTRMID', 4, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTRNID', 4, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBRESP', 8, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBRESP2', 8, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+
+
+        result = Allocate_Memory(self.EIBList,self.EIBMemory)
+        self.EIBList = result[0]
+        self.EIBMemory = result[1]
+# PROCEDURE DIVISION
+    def main(self,caller,_arg1,*therest):
+        try:
+            self.EIBMemory=Retrieve_EIB_Area(self._INTERNALVars[0].value)
+            self.calling_module = caller
+            self._INTERNALVars[1].value = '&&*'
+            self._INTERNALVars[1].address_module = AddressModule(caller, 0)
+            self.debug_line = '0'
+            self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'ARGUMENTS', _arg1,'ARGUMENTS',0, self.calling_module)[1]
+            self.debug_line = '28'
+            self.default_fallthrough()
+            return [Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ARGUMENTS','ARGUMENTS')]
+
+        except Exception as e:
+            self._error_handler(e)
+    def _0000_MAIN(self, fallthru = False):
+        try:
+            self.debug_line = '30'
+            self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER', Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'STARTING-NUMBER','STARTING-NUMBER'),'CURRENT-NUMBER')[1]
+            while Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER') <= Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ENDING-NUMBER','ENDING-NUMBER'):
+                self.debug_line = '35'
+                self._1000_PROCESS_NUMBER(False)
+                self.debug_line = '36'
+                Display_Variable(self.calling_module, self.FIZZBUZZMemory,self.variables_list,'Result for ','literal',True,False)
+                Display_Variable(self.calling_module, self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER',False,False)
+                Display_Variable(self.calling_module, self.FIZZBUZZMemory,self.variables_list,' is ','literal',True,False)
+                Display_Variable(self.calling_module, self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT',False,False)
+                self.debug_line = '38'
+                Display_Variable(self.calling_module, self.FIZZBUZZMemory,self.variables_list,'','literal',True,True)
+                self.FIZZBUZZMemory = Update_Variable(self.FIZZBUZZMemory,self.variables_list,'1','CURRENT-NUMBER','CURRENT-NUMBER')[1]
+            self.debug_line = '39'
+            if fallthru:
+                self.fallthrough('_0000_MAIN')
+            else:
+                return [Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ARGUMENTS','ARGUMENTS')]
+        except Exception as e:
+            self._error_handler(e)
+            self.debug_line = '42'
+            if fallthru:
+                self.fallthrough('_0000_MAIN')
+            else:
+                return [Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ARGUMENTS','ARGUMENTS')]
+    def _1000_PROCESS_NUMBER(self, fallthru = False):
+        try:
+            self.debug_line = '43'
+            self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', '____spaces','CURRENT-RESULT')[1]
+            self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'FIZZ-OUT', '____spaces','FIZZ-OUT')[1]
+            self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'BUZZ-OUT', '____spaces','BUZZ-OUT')[1]
+            self.debug_line = '44'
+            self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR', 15,'THE-DIVISOR')[1]
+            self.debug_line = '45'
+            self._2000_DIVIDE(False)
+            self.debug_line = '46'
+            if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0 :
+                self.debug_line = '47'
+                self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', "FIZZBUZZ",'CURRENT-RESULT')[1]
+                self.debug_line = '48'
+            self.debug_line = '49'
+            if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT')  == Get_Spaces(Get_Variable_Length(self.variables_list, 'CURRENT-RESULT')) :
+                self.debug_line = '50'
+                self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR', 3,'THE-DIVISOR')[1]
+                self.debug_line = '51'
+                self._2000_DIVIDE(False)
+                self.debug_line = '52'
+                if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0 :
+                    self.debug_line = '53'
+                    self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', "FIZZ",'CURRENT-RESULT')[1]
+                    self.debug_line = '54'
+                self.debug_line = '55'
+            self.debug_line = '56'
+            if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT')  == Get_Spaces(Get_Variable_Length(self.variables_list, 'CURRENT-RESULT')) :
+                self.debug_line = '57'
+                self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR', 5,'THE-DIVISOR')[1]
+                self.debug_line = '58'
+                self._2000_DIVIDE(False)
+                self.debug_line = '59'
+                if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0 :
+                    self.debug_line = '60'
+                    self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', "BUZZ",'CURRENT-RESULT')[1]
+                    self.debug_line = '61'
+                self.debug_line = '62'
+            self.debug_line = '63'
+            if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT')  == Get_Spaces(Get_Variable_Length(self.variables_list, 'CURRENT-RESULT')) :
+                self.debug_line = '64'
+                self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR', 7,'THE-DIVISOR')[1]
+                self.debug_line = '65'
+                self._2000_DIVIDE(False)
+                self.debug_line = '66'
+                if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0 :
+                    self.debug_line = '67'
+                    self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', "BAZ",'CURRENT-RESULT')[1]
+                    self.debug_line = '68'
+                self.debug_line = '69'
+            self.debug_line = '70'
+            if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT')  == Get_Spaces(Get_Variable_Length(self.variables_list, 'CURRENT-RESULT')) :
+                self.debug_line = '71'
+                self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER'),'CURRENT-RESULT')[1]
+                self.debug_line = '72'
+            self.debug_line = '75'
+            if fallthru:
+                self.fallthrough('_1000_PROCESS_NUMBER')
+            else:
+                return [Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ARGUMENTS','ARGUMENTS')]
+
+        except Exception as e:
+            self._error_handler(e)
+    def _2000_DIVIDE(self, fallthru = False):
+        try:
+            self.debug_line = '76'
+            self.FIZZBUZZMemory = Update_Variable(self.FIZZBUZZMemory,self.variables_list,Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER'), 'THE-DIVISOR', 'GIVING','/','THE-REMAINDER')[1]
+            if fallthru:
+                self.fallthrough('_2000_DIVIDE')
+
+        except Exception as e:
+            self._error_handler(e)
+
+    def initialize2(self):
+        self.is_batch = True
+        self.paragraph_list.append('_0000_MAIN')
+        self.paragraph_list.append('_1000_PROCESS_NUMBER')
+        self.paragraph_list.append('_2000_DIVIDE')
+        return
+
+    def default_fallthrough(self):
+        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
+            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
+        return
+
+    def fallthrough(self, name):
+        if self.error_triggered:
+            return
+        count = 0
+        for pl in self.paragraph_list:
+            if pl == name and count + 1 < len(self.paragraph_list):
+                self.last_fallthrough_paragraph = count + 1
+                # jump to the next paragraph
+                exec('self.' + self.paragraph_list[count + 1] + '(True)')
+                break
+            count = count + 1
+        return
+
+    def retrieve_pointer(self, name):
+        return Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,name, name)
+
+    def set_value(self, name, value):
+        self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,name, value, name)[1]
+        return
+
+    def get_value(self, name):
+        return Get_Variable_Value(self.FIZZBUZZMemory, self.variables_list, name, name)
+
+    def print_out(self, val, end_l):
+        print(val, end=end_l)
+        return
+
+    def receive_control(self):
+        pass
+
+    def get_return_code(self):
+        return Get_Variable_Value(self.SPECIALREGISTERSMemory,self.variables_list,"RETURN-CODE", "RETURN-CODE")
+
+    def terminate_on_callback(self):
+        self.terminate = True
+        return
+
+    def get_dd_value(self, value: str):
+        result = 'UNKNOWN'
+        for dd in self.dd_name_list:
+            if len(dd) > 1:
+                if dd[0].strip() == value.strip():
+                    result = dd[1].strip()
+                    break
+        return result
+
+    def process_key(self, keycode: int):
+        return CheckAttentionKey(keycode)
+
+    def _error_handler(self, e):
+        self.error_triggered = True
+        if self.error_func != None:
+            self.error_func()
+        else:
+            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 12,'RETURN-CODE')[1]
+            print('')
+            print('error encountered:')
+            print(e)
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            fname = os.path.split(exc_tb.tb_frame.f_code.co_filename)[1]
+            print(exc_type, fname, exc_tb.tb_lineno)
+            print('COBOL Source File:      examples/fizzbuzz.cbl')
+            print('COBOL File Line Number: ' + self.debug_line)
+        return
+
+if __name__ == '__main__':
+    main_obj = FIZZBUZZClass()
+    print(main_obj.main(main_obj,'arg1'))
+    Cleanup()
+

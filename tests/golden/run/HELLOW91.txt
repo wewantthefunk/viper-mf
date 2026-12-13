@@ -1,0 +1,3 @@
+expected value: XX XX XX
+actual value:   XX XX XX
+[exit code 0]

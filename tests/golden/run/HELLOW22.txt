@@ -1,0 +1,4 @@
+expecting value of 001
+actual value is    001
+actual value is    001
+[exit code 0]

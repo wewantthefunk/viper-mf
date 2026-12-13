@@ -1,0 +1,3 @@
+FILE STATUS ar IS UNKNOWN                                         
+['ar']
+[exit code 0]

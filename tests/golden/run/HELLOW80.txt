@@ -1,0 +1,7 @@
+expected value: test
+actual value:   test      
+expected value: updated 10
+actual value:   updated 10
+expected value: updated 10
+actual value:   updated 10
+[exit code 0]

@@ -1,0 +1,5 @@
+expected message:
+Called module HELLOW18
+actual message:
+Called module HELLOW18
+[exit code 0]

@@ -1,0 +1,9 @@
+expected value 99
+actual value   99
+expected value 99999
+actual value   99999
+expected value -12
+actual value   -12
+expected value -99999
+actual value   -99999
+[exit code 0]

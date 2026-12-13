@@ -1,0 +1,3 @@
+expected value is hello
+actual value is   hello      
+[exit code 0]

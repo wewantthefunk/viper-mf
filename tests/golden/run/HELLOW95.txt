@@ -1,0 +1,6 @@
+A
+B
+hello, world
+they are the same
+A
+[exit code 0]

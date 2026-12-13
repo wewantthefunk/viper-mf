@@ -1,0 +1,2 @@
+Called module HELLOW18
+[exit code 0]

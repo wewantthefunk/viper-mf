@@ -1,0 +1,14 @@
+expected value 0001test record 1
+
+error encountered:
+unsupported operand type(s) for +: 'NoneType' and 'str'
+<class 'TypeError'> HELLOW75.py 92
+COBOL Source File:      examples/hellow75_indexed_file_access.cbl
+COBOL File Line Number: 42
+
+error encountered:
+'NoneType' object has no attribute 'seek'
+<class 'AttributeError'> HELLOW75.py 123
+COBOL Source File:      examples/hellow75_indexed_file_access.cbl
+COBOL File Line Number: 58
+[exit code 0]

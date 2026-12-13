@@ -1,0 +1,10 @@
+expected value is 0003
+actual value is   0003
+expected value is 0012
+actual value is   0012
+expected value is 0008
+actual value is   0008
+expected value is 0007
+actual value is   0007
+actual value is   0007
+[exit code 0]

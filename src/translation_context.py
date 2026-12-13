@@ -36,3 +36,11 @@ class TranslationContext:
         self.data_division_redefines_stack: List[str] = []
         self.data_division_file_record = ""
         self.var_init_list: List[Any] = []
+
+        # Counter for names given to unnamed data items (deterministic output)
+        self.generated_name_count = 0
+
+    def next_generated_name(self) -> str:
+        """Return a unique, deterministic name for an unnamed data item."""
+        self.generated_name_count += 1
+        return "__anon" + str(self.generated_name_count)

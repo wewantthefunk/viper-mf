@@ -1,0 +1,4 @@
+THIS IS A TEST
+Expected output is T78S 8S 0 T4ST
+Actual output is   T78S 8S 0 T4ST
+[exit code 0]

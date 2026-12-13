@@ -1,0 +1,11 @@
+expected value is 02
+actual value is   02
+expected value is 04
+actual value is   04
+expected value is 06
+actual value is   06
+expected value is 24
+actual value is   24
+expected value is 08
+actual value is   08
+[exit code 0]

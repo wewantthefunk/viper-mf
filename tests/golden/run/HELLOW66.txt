@@ -1,0 +1,29 @@
+expected message:
+true
+actual message:
+true
+
+
+expected message:
+evaluate true/true condition successful
+actual message:
+evaluate true/true condition successful
+
+
+expected message:
+evaluate true/false condition successful
+actual message:
+evaluate true/false condition successful
+
+
+expected message:
+evaluate false/false condition successful
+actual message:
+evaluate false/false condition successful
+
+
+expected message:
+evaluate false/true condition successful
+actual message:
+evaluate false/true condition successful
+[exit code 0]

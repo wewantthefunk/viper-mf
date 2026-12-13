@@ -1,0 +1,8 @@
+jumped to 1000-FIRST-PARA
+performed 3000-THIRD-PARA
+error encountered:
+Display_Variable() missing 1 required positional argument: 'is_last'
+<class 'TypeError'> HELLOW93.py 117
+COBOL Source File:      examples/hellow93_go_to_statement_fallthrough.cbl
+COBOL File Line Number: 26
+[exit code 0]

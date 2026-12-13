@@ -1,0 +1,5 @@
+expected value is 3a0A
+actual value is   3a0A
+expected value is b@r_
+actual value is   b@r_
+[exit code 0]

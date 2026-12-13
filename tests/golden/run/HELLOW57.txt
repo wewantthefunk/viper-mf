@@ -1,0 +1,9 @@
+expected value 0063
+actual value   99
+expected value 0001869F
+actual value   99999
+expected value FFF4
+actual value   -12
+expected value FFFE7961
+actual value   -99999
+[exit code 0]

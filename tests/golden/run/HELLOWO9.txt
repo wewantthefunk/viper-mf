@@ -1,0 +1,5 @@
+expected value AND if condition successful
+                OR if condition successful
+AND if condition successful
+OR if condition successful
+[exit code 0]

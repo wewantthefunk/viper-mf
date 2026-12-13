@@ -1,0 +1,4 @@
+expected value is *000*
+actual value is   *000*
+actual value is correct
+[exit code 0]

@@ -1,0 +1,19 @@
+expected value is 00
+actual value is   00
+expected value is 04
+actual value is   04
+-------
+expected value is 08
+actual value is   08
+expected value is 04
+actual value is   04
+-------
+expected value is 04
+actual value is   04
+-------
+expected value is 08
+actual value is   08
+-------
+expected value is 10
+actual value is   10
+[exit code 0]

@@ -359,18 +359,18 @@ def create_variable(line: str, current_line: LexicalInfo, name: str, current_sec
     if len(tokens) < 1:
         return
     if len(tokens) < 2:
-        tokens.append(gen_rand(5))
+        tokens.append(context.next_generated_name())
         if tokens[0] == "01":
             cascade_data_type = EMPTY_STRING
 
     if VALUE_CLAUSE == tokens[1] or OCCURS_CLAUSE == tokens[1]:
-        tokens.insert(1, gen_rand(5))
+        tokens.insert(1, context.next_generated_name())
 
     is_top_redefines = 'False'
     if REDEFINES_KEYWORD in tokens:
         is_top_redefines = 'True'
         if tokens[1] == REDEFINES_KEYWORD:
-            tokens.insert(1, REDEFINES_KEYWORD + gen_rand(4))
+            tokens.insert(1, REDEFINES_KEYWORD + context.next_generated_name())
         current_line.redefines = tokens[tokens.index(REDEFINES_KEYWORD) + 1]
         current_line.redefines_level = tokens[0]
         if current_line.redefines not in context.data_division_redefines_stack:

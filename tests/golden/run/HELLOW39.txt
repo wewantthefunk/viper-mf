@@ -1,0 +1,25 @@
+expected message:
+FILE STATUS 00 IS SUCCESSFUL COMPLETION
+actual message:
+FILE STATUS 00 IS SUCCESSFUL COMPLETION                           
+expecting returned value of 00
+actual returned value is    00
+expected message:
+FILE STATUS 97 IS FILE VERIFIED AT OPEN
+actual message:
+FILE STATUS 97 IS FILE VERIFIED AT OPEN                           
+expecting returned value of 97
+actual returned value is    97
+expected message:
+FILE STATUS 41 IS FILE ALREADY OPEN
+actual message:
+FILE STATUS 41 IS FILE ALREADY OPEN                               
+expecting returned value of 41
+actual returned value is    41
+expected message:
+FILE STATUS 99 IS UNKNOWN
+actual message:
+FILE STATUS 99 IS UNKNOWN                                         
+expecting returned value of 99
+actual returned value is    99
+[exit code 0]

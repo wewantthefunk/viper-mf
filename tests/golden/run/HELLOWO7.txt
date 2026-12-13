@@ -1,0 +1,3 @@
+expected value if condition successful
+if condition successful
+[exit code 0]

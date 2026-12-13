@@ -1,0 +1,5 @@
+expected value is *   *
+actual value is   *   *
+actual value is correct
+actual value is correct
+[exit code 0]

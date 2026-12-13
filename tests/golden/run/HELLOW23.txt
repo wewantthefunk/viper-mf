@@ -1,0 +1,7 @@
+expected value is value found
+actual value is   not found
+expected value is value found
+actual value is   not found
+expected value is value not found
+actual value is   value not found
+[exit code 0]

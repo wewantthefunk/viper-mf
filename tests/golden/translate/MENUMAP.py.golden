@@ -1,0 +1,1354 @@
+from cobol_variable import *
+import importlib, inspect, os, sys
+# PROGRAM-ID: MENUMAP
+class MENUMAPClass:
+    def __init__(self):
+        self.is_batch = True
+        self.call_result = None
+        self.terminate = False
+        self.paragraph_list = []
+        self.last_fallthrough_paragraph = 0
+        self.debug_line = '0'
+        self.error_triggered = False
+        self.calling_module = None
+        self.MENUMAPMemory = EMPTY_STRING
+        self.EIBMemory = EMPTY_STRING
+        self.SPECIALREGISTERSMemory = EMPTY_STRING
+        self.variables_list = []
+        self._INTERNALVars = []
+        self.variables_list.append(self._INTERNALVars)
+        self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'MODULE-NAME', 0, 'X', 'MODULE-NAME', '', 0, 0, '', '01')[0]
+        self._INTERNALVars[0].value = 'MENUMAP'
+        self._INTERNALVars[0].address_module = AddressModule(self, 0)
+        self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'CALLING-MODULE-NAME', 0, 'X', 'CALLING-MODULE-NAME', '', 0, 0, '', '01')[0]
+        self._INTERNALVars = Add_Variable(self.SPECIALREGISTERSMemory, self._INTERNALVars, 'SORT-RETURN', 4, '9', 'SORT-RETURN', '', 0, 0, '', '01')[0]
+        self._INTERNALVars = Add_Variable(self.SPECIALREGISTERSMemory, self._INTERNALVars, 'RETURN-CODE', 4, '9', 'RETURN-CODE', '', 0, 0, '', '01')[0]
+        result = Allocate_Memory(self._INTERNALVars,self.SPECIALREGISTERSMemory)
+        self._INTERNALVars = result[0]
+        self.SPECIALREGISTERSMemory = result[1]
+        self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'SORT-RETURN', 0,'SORT-RETURN')[1]
+        self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 0,'RETURN-CODE')[1]
+        self.error_func = None
+        self.calling_module = None
+        self.job_name = EMPTY_STRING
+        self.job_step = EMPTY_STRING
+        self.dd_name_list = []
+        self._DataDivisionVars = []
+        self.variables_list.append(self._DataDivisionVars)
+        self.EIBList = []
+        self.variables_list.append(self.EIBList)
+        self._FILE_CONTROLVars = []
+        initialize()
+        self.initialize2()
+# ENVIRONMENT DIVISION
+# DATA DIVISION
+# WORKING-STORAGE SECTION.
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'BEGIN-WS', 40, 'X','BEGIN-WS','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'MISC-SWITCHES', 0, 'X','MISC-SWITCHES','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'CICS-ERROR-SW', 3, 'XXX','MISC-SWITCHES','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'CICS-ERROR', 0, 'X','CICS-ERROR-SW','',0,0,'','88','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'CICS-ABEND-ERROR-SW', 3, 'XXX','MISC-SWITCHES','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'CICS-ABEND-ERROR', 0, 'X','CICS-ABEND-ERROR-SW','',0,0,'','88','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'ERROR-SW', 3, 'XXX','MISC-SWITCHES','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'EDIT-OKAY', 0, 'X','ERROR-SW','',0,0,'','88','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'EDIT-NOT-OKAY', 0, 'X','ERROR-SW','',0,0,'','88','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-COM-AREA', 0, 'X','WS-COM-AREA','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-CA-MAP-NO', 1, 'X','WS-COM-AREA','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'FIRST-TIME', 0, 'X','WS-CA-MAP-NO','',0,0,'','88','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-CA-SITE-NO', 2, '9','WS-COM-AREA','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'COMM-AREA-LENGTH', 4, 'S9','COMM-AREA-LENGTH','',0,0,'COMP','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'MISC-WORK-AREA', 0, 'X','MISC-WORK-AREA','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-RETURN-CODE', 8, 'S9','MISC-WORK-AREA','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-END-LOAD', 3, 'S9','MISC-WORK-AREA','',0,0,'COMP-3','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-SYSTEM-ERROR', 80, 'X','MISC-WORK-AREA','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'PREV-SITE-NUM', 2, '9','MISC-WORK-AREA','',0,0,'COMP-3','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-CONTR-NAME', 40, 'X','MISC-WORK-AREA','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'FILLER', 0, 'X','MISC-WORK-AREA','WS-CONTR-NAME',0,0,'','05','',True,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-PF-KEY', 6, 'X','FILLER','WS-CONTR-NAME',0,0,'','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-DISPLAY-NAME', 34, 'X','FILLER','WS-CONTR-NAME',0,0,'','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-SITE-NO-A', 2, 'X','MISC-WORK-AREA','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-SITE-NO', 2, '9','MISC-WORK-AREA','WS-SITE-NO-A',0,0,'','05','',True,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-MNU001OC-RESCOUNT', 8, 'S9','MISC-WORK-AREA','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-CURSOR-POS', 4, 'S9','MISC-WORK-AREA','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-START-TIME', 7, 'S9','MISC-WORK-AREA','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-COMPL-TIME', 7, 'S9','MISC-WORK-AREA','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-SUB-TIME', 7, 'S9','MISC-WORK-AREA','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-CONV-START-DATE-1900', 7, 'S9','MISC-WORK-AREA','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-CONV-COMPL-DATE-1900', 7, 'S9','MISC-WORK-AREA','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-CONV-RESUB-DATE-1900', 7, 'S9','MISC-WORK-AREA','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-WORK-DATES-TIMES', 0, 'X','WS-WORK-DATES-TIMES','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-ASKTIME', 0, 'X','WS-WORK-DATES-TIMES','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TSK-ASKTIME-SEC', 6, 'X','WS-TASK-ASKTIME','',0,0,'','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TSK-ASKTIME-HUND', 3, 'S9','WS-TASK-ASKTIME','',0,0,'COMP-3','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-DATE', 0, 'X','WS-WORK-DATES-TIMES','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-DATE-MM', 2, '9','WS-TASK-DATE','',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'FILLER', 1, 'X','WS-TASK-DATE','',0,0,'','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-DATE-DD', 2, '9','WS-TASK-DATE','',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'FILLER', 1, 'X','WS-TASK-DATE','',0,0,'','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-DATE-YYYY', 4, '9','WS-TASK-DATE','',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-GREG-DATE', 6, '9','WS-WORK-DATES-TIMES','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-WORK-DATE', 7, '9','WS-WORK-DATES-TIMES','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-WORK-DATE-NO', 0, 'X','WS-WORK-DATES-TIMES','WS-WORK-DATE',0,0,'','05','',True,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'FILLER', 1, 'X','WS-WORK-DATE-NO','WS-WORK-DATE',0,0,'','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-WORK-DATE-CENT', 1, '9','WS-WORK-DATE-NO','WS-WORK-DATE',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-WORK-DATE-YEAR', 2, '9','WS-WORK-DATE-NO','WS-WORK-DATE',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-WORK-DATE-DAYS', 3, '9','WS-WORK-DATE-NO','WS-WORK-DATE',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-WORK-TIME', 7, '9','WS-WORK-DATES-TIMES','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-WORK-TIME-NO', 0, 'X','WS-WORK-DATES-TIMES','WS-WORK-TIME',0,0,'','05','',True,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'FILLER', 1, 'X','WS-WORK-TIME-NO','WS-WORK-TIME',0,0,'','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-WORK-TIME-NO-HR', 2, '9','WS-WORK-TIME-NO','WS-WORK-TIME',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-WORK-TIME-NO-MIN', 2, '9','WS-WORK-TIME-NO','WS-WORK-TIME',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-WORK-TIME-NO-SEC', 2, '9','WS-WORK-TIME-NO','WS-WORK-TIME',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-TIME-NO', 0, 'X','WS-WORK-DATES-TIMES','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-TIME-NO-HR', 2, '9','WS-TASK-TIME-NO','',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-TIME-NO-MIN', 2, '9','WS-TASK-TIME-NO','',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-TIME-NO-SEC', 2, '9','WS-TASK-TIME-NO','',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-TIME-NO-NUM', 6, '9','WS-WORK-DATES-TIMES','WS-TASK-TIME-NO',0,0,'COMP','05','',True,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-TIME', 8, 'X','WS-WORK-DATES-TIMES','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-TIME-NUM', 0, 'X','WS-WORK-DATES-TIMES','WS-TASK-TIME',0,0,'','05','',True,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-TIME-HR', 2, '9','WS-TASK-TIME-NUM','WS-TASK-TIME',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'FILLER', 1, 'X','WS-TASK-TIME-NUM','WS-TASK-TIME',0,0,'','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-TIME-MIN', 2, '9','WS-TASK-TIME-NUM','WS-TASK-TIME',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'FILLER', 1, 'X','WS-TASK-TIME-NUM','WS-TASK-TIME',0,0,'','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TASK-TIME-SEC', 2, '9','WS-TASK-TIME-NUM','WS-TASK-TIME',0,0,'COMP','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-CONSTANTS', 0, 'X','WS-CONSTANTS','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-INTERVAL', 7, 'S9','WS-CONSTANTS','',0,0,'COMP-3','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-THIS-TRANS', 4, 'X','WS-CONSTANTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-START-TRANS1', 4, 'X','WS-CONSTANTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-START-TRANS2', 4, 'X','WS-CONSTANTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-START-TRANS3', 4, 'X','WS-CONSTANTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-START-TRANS4', 4, 'X','WS-CONSTANTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-START-TRANS5', 4, 'X','WS-CONSTANTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-TRAN-RUN', 4, 'X','WS-CONSTANTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-MNUCCNTL', 8, 'X','WS-CONSTANTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-PROGRAM-ID', 8, 'X','WS-CONSTANTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-REQID', 8, 'X','WS-CONSTANTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'C-CMNDATCV', 8, 'X','WS-CONSTANTS','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-18TH-CENT', 2, '9','WS-CONSTANTS','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-19TH-CENT', 2, '9','WS-CONSTANTS','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'WS-20TH-CENT', 2, '9','WS-CONSTANTS','',0,0,'COMP','05','',False,'')[0]
+# Inserted Copybook: copybooks/DFHAID.CPY
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHAID', 0, 'X','DFHAID','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHNULL', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHENTER', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHCLEAR', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHCLRP', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPEN', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHOPID', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHMSRE', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHSTRF', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHTRIG', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPA1', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPA2', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPA3', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF1', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF2', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF3', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF4', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF5', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF6', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF7', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF8', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF9', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF10', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF11', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF12', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF13', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF14', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF15', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF16', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF17', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF18', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF19', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF20', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF21', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF22', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF23', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHPF24', 1, 'X','DFHAID','',0,0,'','02','',False,'')[0]
+
+
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'END-WS', 23, 'X','END-WS','',0,0,'','01','',False,'')[0]
+# LINKAGE SECTION.
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'DFHCOMMAREA', 3, 'X','DFHCOMMAREA','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'POINTERS', 0, 'X','POINTERS','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'BLL-CELL-POINTER', 8, 'S9','POINTERS','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'CW020M1-POINTER', 8, 'S9','POINTERS','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'CW020M1-DSECT', 0, 'X','CW020M1-DSECT','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.MENUMAPMemory,self._DataDivisionVars,'CW020M1-RESPONSE', 11, 'X','CW020M1-DSECT','',91,0,'','05','',False,'')[0]
+        result = Allocate_Memory(self._DataDivisionVars,self.MENUMAPMemory)
+        self._DataDivisionVars = result[0]
+        self.MENUMAPMemory = result[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'BEGIN-WS', '**MENUMAP WORKING STORAGE BEGINS HERE** ','BEGIN-WS')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'CICS-ERROR-SW', 'NO','CICS-ERROR-SW')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'CICS-ERROR', 'YES','CICS-ERROR')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'CICS-ABEND-ERROR-SW', 'NO','CICS-ABEND-ERROR-SW')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'CICS-ABEND-ERROR', 'YES','CICS-ABEND-ERROR')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'ERROR-SW', 'YES','ERROR-SW')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'EDIT-OKAY', 'YES','EDIT-OKAY')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'EDIT-NOT-OKAY', 'NO ','EDIT-NOT-OKAY')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'FIRST-TIME', ' ','FIRST-TIME')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'COMM-AREA-LENGTH', 3,'COMM-AREA-LENGTH')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE', 0,'WS-RETURN-CODE')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-END-LOAD', 19,'WS-END-LOAD')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-SYSTEM-ERROR', '____spaces','WS-SYSTEM-ERROR')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'PREV-SITE-NUM', 0,'PREV-SITE-NUM')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-CONTR-NAME', '____spaces','WS-CONTR-NAME')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-SITE-NO-A', 0,'WS-SITE-NO-A')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-MNU001OC-RESCOUNT', 0,'WS-MNU001OC-RESCOUNT')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-CURSOR-POS', -1,'WS-CURSOR-POS')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-START-TIME', 0,'WS-START-TIME')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-COMPL-TIME', 0,'WS-COMPL-TIME')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-SUB-TIME', 0,'WS-SUB-TIME')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-CONV-START-DATE-1900', 0,'WS-CONV-START-DATE-1900')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-CONV-COMPL-DATE-1900', 0,'WS-CONV-COMPL-DATE-1900')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-CONV-RESUB-DATE-1900', 0,'WS-CONV-RESUB-DATE-1900')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'FILLER', '/','FILLER')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'FILLER', '/','FILLER')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-GREG-DATE', 0,'WS-GREG-DATE')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-WORK-DATE', 0,'WS-WORK-DATE')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-WORK-TIME', 0,'WS-WORK-TIME')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-TASK-TIME', '00:00:00','WS-TASK-TIME')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-INTERVAL', 0,'WS-INTERVAL')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-THIS-TRANS', 'MENU','WS-THIS-TRANS')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS1', 'MEN1','WS-START-TRANS1')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS2', 'MEN2','WS-START-TRANS2')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS3', 'MEN3','WS-START-TRANS3')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS4', 'MEN4','WS-START-TRANS4')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS5', 'MEN5','WS-START-TRANS5')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-TRAN-RUN', 'MRUN','WS-TRAN-RUN')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-MNUCCNTL', 'MENCCNTL','WS-MNUCCNTL')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-PROGRAM-ID', 'MENCMENU','WS-PROGRAM-ID')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-REQID', 'MENCCNTL','WS-REQID')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'C-CMNDATCV', 'CMNDATCV','C-CMNDATCV')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-18TH-CENT', 18,'WS-18TH-CENT')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-19TH-CENT', 19,'WS-19TH-CENT')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-20TH-CENT', 20,'WS-20TH-CENT')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHNULL', ' ','DFHNULL')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHENTER', "'",'DFHENTER')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHCLEAR', '_','DFHCLEAR')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHCLRP', '¦','DFHCLRP')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPEN', '=','DFHPEN')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHOPID', 'W','DFHOPID')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHMSRE', 'X','DFHMSRE')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHSTRF', 'h','DFHSTRF')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHTRIG', '"','DFHTRIG')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPA1', '%','DFHPA1')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPA2', '>','DFHPA2')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPA3', ',','DFHPA3')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF1', '1','DFHPF1')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF2', '2','DFHPF2')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF3', '3','DFHPF3')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF4', '4','DFHPF4')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF5', '5','DFHPF5')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF6', '6','DFHPF6')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF7', '7','DFHPF7')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF8', '8','DFHPF8')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF9', '9','DFHPF9')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF10', ':','DFHPF10')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF11', '#','DFHPF11')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF12', '@','DFHPF12')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF13', 'A','DFHPF13')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF14', 'B','DFHPF14')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF15', 'C','DFHPF15')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF16', 'D','DFHPF16')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF17', 'E','DFHPF17')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF18', 'F','DFHPF18')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF19', 'G','DFHPF19')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF20', 'H','DFHPF20')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF21', 'I','DFHPF21')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF22', '¢','DFHPF22')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF23', '','DFHPF23')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF24', '<','DFHPF24')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'END-WS', '**END WORKING STORAGE**','END-WS')[1]
+# EIB Fields
+# Inserted Copybook: copybooks/EIB.CPY
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIB-FIELDS', 0, 'X','EIB-FIELDS','',0,0,'','01','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBAID', 1, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBCALEN', 4, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBDATE', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'IEBRCODE', 6, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTASKN', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTIME', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTRMID', 4, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTRNID', 4, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBRESP', 8, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBRESP2', 8, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+
+
+        result = Allocate_Memory(self.EIBList,self.EIBMemory)
+        self.EIBList = result[0]
+        self.EIBMemory = result[1]
+# PROCEDURE DIVISION
+    def main(self,caller,*therest):
+        try:
+            self.EIBMemory=Retrieve_EIB_Area(self._INTERNALVars[0].value)
+            self.calling_module = caller
+            self._INTERNALVars[1].value = '&&*'
+            self._INTERNALVars[1].address_module = AddressModule(caller, 0)
+            self.debug_line = '160'
+            self._0000_MAIN_LINE(False)
+            self.debug_line = '162'
+            self.default_fallthrough()
+            return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _0000_MAIN_LINE(self, fallthru = False):
+        try:
+            self.debug_line = '164'
+            self._1000_INITIAL_PROCESS_CHECK(False)
+            self._1000_EXIT(False)
+            self.debug_line = '167'
+            self._2000_MAIN_PROCESS(False)
+            self._2000_EXIT(False)
+            self.debug_line = '170'
+            self._6000_TERMINATION_ROUTINE(True)
+            if fallthru:
+                self.fallthrough('_0000_MAIN_LINE')
+            else:
+                return []
+            # not coming back because of GO TO, return statement added above
+            self.debug_line = '175'
+            if fallthru:
+                self.fallthrough('_0000_MAIN_LINE')
+            else:
+                return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _1000_INITIAL_PROCESS_CHECK(self, fallthru = False):
+        try:
+            self.debug_line = '177'
+            if Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBCALEN','EIBCALEN')  > 0 :
+                self.debug_line = '178'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-COM-AREA', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHCOMMAREA','DFHCOMMAREA'),'WS-COM-AREA')[1]
+                self.debug_line = '179'
+            else:
+                self.debug_line = '180'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-COM-AREA', '____spaces','WS-COM-AREA')[1]
+                self.debug_line = '181'
+            self.debug_line = '183'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNUMMNUO', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'LOW-VALUES','LOW-VALUES'),'MNUMMNUO')[1]
+            self.debug_line = '184'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'TERMO', Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTRMID','EIBTRMID'),'TERMO')[1]
+            self.debug_line = '186'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-WORK-TIME', Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTIME','EIBTIME'),'WS-WORK-TIME')[1]
+            self.debug_line = '187'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-WORK-DATE',str(eval('Get_Variable_Value(self.EIBMemory,self.variables_list,"EIBDATE","EIBDATE")+1900000')),'WS-WORK-DATE')[1]
+            self.debug_line = '189'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-TASK-TIME-NO-HR', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-WORK-TIME-NO-HR','WS-WORK-TIME-NO-HR'),'WS-TASK-TIME-NO-HR')[1]
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-TASK-TIME-HR', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-WORK-TIME-NO-HR','WS-WORK-TIME-NO-HR'),'WS-TASK-TIME-HR')[1]
+            self.debug_line = '193'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-TASK-TIME-NO-MIN', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-WORK-TIME-NO-MIN','WS-WORK-TIME-NO-MIN'),'WS-TASK-TIME-NO-MIN')[1]
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-TASK-TIME-MIN', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-WORK-TIME-NO-MIN','WS-WORK-TIME-NO-MIN'),'WS-TASK-TIME-MIN')[1]
+            self.debug_line = '197'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-TASK-TIME-NO-SEC', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-WORK-TIME-NO-SEC','WS-WORK-TIME-NO-SEC'),'WS-TASK-TIME-NO-SEC')[1]
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-TASK-TIME-SEC', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-WORK-TIME-NO-SEC','WS-WORK-TIME-NO-SEC'),'WS-TASK-TIME-SEC')[1]
+            self.debug_line = '201'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'FORMAT-1-YYYYDDD', True,'FORMAT-1-YYYYDDD')[1]
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'FORMAT-2-MMDDYYYY', True,'FORMAT-2-MMDDYYYY')[1]
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'FUNC-CONV-THE-DATE', True,'FUNC-CONV-THE-DATE')[1]
+            self.debug_line = '204'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'W-DATE-1-7', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-WORK-DATE','WS-WORK-DATE'),'W-DATE-1-7')[1]
+            self.debug_line = '206'
+            call_result = None
+            module_name = Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'C-CMNDATCV','C-CMNDATCV')
+            self.EIBMemory = Build_Comm_Area(Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'C-CMNDATCV','C-CMNDATCV'),[Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'W-DATE-AREA','W-DATE-AREA',True)],self.variables_list,self.EIBMemory,Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTERM','EIBTERM'),Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTRANS','EIBTRANS'))
+            module = importlib.import_module(module_name)
+            module_class = getattr(module, module_name + 'Class')
+            module_instance = module_class()
+            sig_args = inspect.signature(module_instance.main)
+            cargs = Translate_Arguments(str(sig_args),[Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'W-DATE-AREA','W-DATE-AREA',True)])
+            if cargs != '':
+                call_result = module_instance.main(self,Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'W-DATE-AREA','W-DATE-AREA',True))
+            else:
+                call_result = module_instance.main(self)
+            if self.terminate:
+                return
+            self.MENUMAPMemory = Retrieve_Comm_Area(self.MENUMAPMemory,self.variables_list,['W-DATE-AREA'],module_name)
+            if call_result != None and str(sig_args) != '()':
+                for cr in call_result:
+                    x = 0
+                    result = Set_Variable(self.MENUMAPMemory,self.variables_list,'W-DATE-AREA', cr ,'W-DATE-AREA')
+                    self.MENUMAPMemory = result[1]
+            self.debug_line = '208'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'CONVERT-RET-GOOD','CONVERT-RET-GOOD') :
+                self.debug_line = '209'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-TASK-DATE-MM', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'W-DATE-2-8','W-DATE-2-8')[1- 1:1 - 1 + 2],'WS-TASK-DATE-MM')[1]
+                self.debug_line = '211'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-TASK-DATE-DD', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'W-DATE-2-8','W-DATE-2-8')[3- 1:3 - 1 + 2],'WS-TASK-DATE-DD')[1]
+                self.debug_line = '213'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-TASK-DATE-YYYY', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'W-DATE-2-8','W-DATE-2-8')[5- 1:5 - 1 + 4],'WS-TASK-DATE-YYYY')[1]
+                self.debug_line = '215'
+            else:
+                self.debug_line = '216'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', 'INVALID DATE CONVERSION ','MESSAGEO')[1]
+                self.debug_line = '218'
+                self._4100_DISPLAY_REFRSH_MAP(False)
+                self._4100_EXIT(False)
+                self.debug_line = '220'
+                self._6000_TERMINATION_ROUTINE(True)
+                if fallthru:
+                    self.fallthrough('_1000_INITIAL_PROCESS_CHECK')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '222'
+# unknown verb ['EXEC', 'CICS', 'ASSIGN', 'APPLID(SYSTEMO)', 'USERID(USERO)', 'END-EXEC', '.']
+                self.debug_line = '225'
+                self.debug_line = '228'
+                if fallthru:
+                    self.fallthrough('_1000_INITIAL_PROCESS_CHECK')
+                else:
+                    return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _00100_EXIT(self, fallthru = False):
+        try:
+            self.debug_line = '229'
+            if fallthru:
+                self.fallthrough('_00100_EXIT')
+            else:
+                return
+        except Exception as e:
+            self._error_handler(e)
+            self.debug_line = '230'
+            if fallthru:
+                self.fallthrough('_00100_EXIT')
+            else:
+                return []
+    def _1000_EXIT(self, fallthru = False):
+        try:
+            self.debug_line = '231'
+            if fallthru:
+                self.fallthrough('_1000_EXIT')
+            else:
+                return
+        except Exception as e:
+            self._error_handler(e)
+            self.debug_line = '236'
+            if fallthru:
+                self.fallthrough('_1000_EXIT')
+            else:
+                return []
+    def _2000_MAIN_PROCESS(self, fallthru = False):
+        try:
+            self.debug_line = '238'
+            if int(Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBCALEN','EIBCALEN'))  > 0:
+                self.debug_line = '239'
+                if Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBAID','EIBAID')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHPF3','DFHPF3')  or Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBAID','EIBAID')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHCLEAR','DFHCLEAR') :
+                    self.debug_line = '241'
+                    self._9900_EXIT_SYSTEM(True)
+                    if fallthru:
+                        self.fallthrough('_2000_MAIN_PROCESS')
+                    else:
+                        return []
+                    # not coming back because of GO TO, return statement added above
+                    self.debug_line = '242'
+                else:
+                    self.debug_line = '243'
+                    self._3000_EDIT_INPUT(True)
+                    if fallthru:
+                        self.fallthrough('_2000_MAIN_PROCESS')
+                    else:
+                        return []
+                    # not coming back because of GO TO, return statement added above
+                    self.debug_line = '244'
+            else:
+                self.debug_line = '245'
+                self._2100_FIRST_TIME(False)
+                self._2100_EXIT(False)
+                self.debug_line = '247'
+                if fallthru:
+                    self.fallthrough('_2000_MAIN_PROCESS')
+                else:
+                    return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _2000_EXIT(self, fallthru = False):
+        try:
+            self.debug_line = '248'
+            if fallthru:
+                self.fallthrough('_2000_EXIT')
+            else:
+                return
+        except Exception as e:
+            self._error_handler(e)
+            self.debug_line = '250'
+            if fallthru:
+                self.fallthrough('_2000_EXIT')
+            else:
+                return []
+    def _2100_FIRST_TIME(self, fallthru = False):
+        try:
+            self.debug_line = '252'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DATEO', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-TASK-DATE','WS-TASK-DATE'),'DATEO')[1]
+            self.debug_line = '253'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'TIMEO', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-TASK-TIME','WS-TASK-TIME'),'TIMEO')[1]
+            self.debug_line = '255'
+            self._4000_DISPLAY_MAP(False)
+            self._4000_EXIT(False)
+            self.debug_line = '258'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-CA-MAP-NO', '1','WS-CA-MAP-NO')[1]
+            self.debug_line = '260'
+            if fallthru:
+                self.fallthrough('_2100_FIRST_TIME')
+            else:
+                return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _2100_EXIT(self, fallthru = False):
+        try:
+            self.debug_line = '261'
+            if fallthru:
+                self.fallthrough('_2100_EXIT')
+            else:
+                return
+        except Exception as e:
+            self._error_handler(e)
+            self.debug_line = '262'
+            if fallthru:
+                self.fallthrough('_2100_EXIT')
+            else:
+                return []
+    def _3000_EDIT_INPUT(self, fallthru = False):
+        try:
+            self.debug_line = '264'
+            self._5000_RECEIVE_MAP(False)
+            self._5000_EXIT(False)
+            self.debug_line = '267'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DATEO', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-TASK-DATE','WS-TASK-DATE'),'DATEO')[1]
+            self.debug_line = '268'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'TIMEO', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-TASK-TIME','WS-TASK-TIME'),'TIMEO')[1]
+            self.debug_line = '270'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTL','SELECTL')  > 0 :
+                self.debug_line = '271'
+                if Check_Value_Numeric(Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI') ) :
+                    self.debug_line = '272'
+                    if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 1 :
+                        self.debug_line = '273'
+                        self._3100_START_TRANS1(True)
+                        if fallthru:
+                            self.fallthrough('_3000_EDIT_INPUT')
+                        else:
+                            return []
+                        # not coming back because of GO TO, return statement added above
+                        self.debug_line = '274'
+                    else:
+                        self.debug_line = '275'
+                        if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 2 :
+                            self.debug_line = '276'
+                            self._3200_START_TRANS2(True)
+                            if fallthru:
+                                self.fallthrough('_3000_EDIT_INPUT')
+                            else:
+                                return []
+                            # not coming back because of GO TO, return statement added above
+                            self.debug_line = '277'
+                        else:
+                            self.debug_line = '278'
+                            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 3 :
+                                self.debug_line = '279'
+                                self._3300_START_TRANS3(True)
+                                if fallthru:
+                                    self.fallthrough('_3000_EDIT_INPUT')
+                                else:
+                                    return []
+                                # not coming back because of GO TO, return statement added above
+                                self.debug_line = '280'
+                            else:
+                                self.debug_line = '281'
+                                if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 4 :
+                                    self.debug_line = '282'
+                                    self._3400_START_TRANS4(True)
+                                    if fallthru:
+                                        self.fallthrough('_3000_EDIT_INPUT')
+                                    else:
+                                        return []
+                                    # not coming back because of GO TO, return statement added above
+                                    self.debug_line = '283'
+                                else:
+                                    self.debug_line = '284'
+                                    if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 5 :
+                                        self.debug_line = '285'
+                                        self._3500_START_TRANS5(True)
+                                        if fallthru:
+                                            self.fallthrough('_3000_EDIT_INPUT')
+                                        else:
+                                            return []
+                                        # not coming back because of GO TO, return statement added above
+                                        self.debug_line = '286'
+                                    else:
+                                        self.debug_line = '287'
+                                        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', 'ENTER A VALID SELECTION ','MESSAGEO')[1]
+                                        self.debug_line = '289'
+                                        self._4100_DISPLAY_REFRSH_MAP(False)
+                                        self._4100_EXIT(False)
+                                        self.debug_line = '291'
+                                        self._6000_TERMINATION_ROUTINE(True)
+                                        if fallthru:
+                                            self.fallthrough('_3000_EDIT_INPUT')
+                                        else:
+                                            return []
+                                        # not coming back because of GO TO, return statement added above
+                                        self.debug_line = '292'
+                                    self.debug_line = '293'
+                                self.debug_line = '294'
+                            self.debug_line = '295'
+                        self.debug_line = '296'
+                    self.debug_line = '297'
+                else:
+                    self.debug_line = '298'
+                    if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 'X' :
+                        self.debug_line = '299'
+                        self._9900_EXIT_SYSTEM(True)
+                        if fallthru:
+                            self.fallthrough('_3000_EDIT_INPUT')
+                        else:
+                            return []
+                        # not coming back because of GO TO, return statement added above
+                        self.debug_line = '300'
+                    else:
+                        self.debug_line = '301'
+                        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', 'ENTER A VALID SELECTION ','MESSAGEO')[1]
+                        self.debug_line = '302'
+                        self._4100_DISPLAY_REFRSH_MAP(False)
+                        self._4100_EXIT(False)
+                        self.debug_line = '304'
+                        self._6000_TERMINATION_ROUTINE(True)
+                        if fallthru:
+                            self.fallthrough('_3000_EDIT_INPUT')
+                        else:
+                            return []
+                        # not coming back because of GO TO, return statement added above
+                        self.debug_line = '305'
+                    self.debug_line = '306'
+                self.debug_line = '307'
+            else:
+                self.debug_line = '308'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', 'PLEASE ENTER SELECTION ','MESSAGEO')[1]
+                self.debug_line = '309'
+                self._4100_DISPLAY_REFRSH_MAP(False)
+                self._4100_EXIT(False)
+                self.debug_line = '311'
+                self._6000_TERMINATION_ROUTINE(True)
+                if fallthru:
+                    self.fallthrough('_3000_EDIT_INPUT')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '312'
+            self.debug_line = '314'
+            if fallthru:
+                self.fallthrough('_3000_EDIT_INPUT')
+            else:
+                return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _3100_START_TRANS1(self, fallthru = False):
+        try:
+            self.debug_line = '316'
+# unknown verb ['EXEC', 'CICS', 'START', 'INTERVAL(WS-INTERVAL)', 'TRANSID(WS-START-TRANS1)', 'TERMID(EIBTRMID)', 'REQID(WS-REQID)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
+            self.debug_line = '323'
+            self.debug_line = '325'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
+                self.debug_line = '326'
+                self._9900_EXIT_SYSTEM(True)
+                if fallthru:
+                    self.fallthrough('_3100_START_TRANS1')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '327'
+            else:
+                self.debug_line = '328'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', ' UNABLE TO START STATUS PROGRAM','MESSAGEO')[1]
+                self.debug_line = '330'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PARA', '03100','MNU020W-ERROR-PARA')[1]
+                self.debug_line = '332'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-LITERAL', 'STR TRAN','MNU020W-ERROR-LITERAL')[1]
+                self.debug_line = '334'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS1','WS-START-TRANS1'),'MNU020W-ERROR-VALUE')[1]
+                self.debug_line = '336'
+                self._9000_ERROR(False)
+                self._9000_EXIT(False)
+                self.debug_line = '338'
+                self._4100_DISPLAY_REFRSH_MAP(False)
+                self._4100_EXIT(False)
+                self.debug_line = '340'
+                self._6000_TERMINATION_ROUTINE(True)
+                if fallthru:
+                    self.fallthrough('_3100_START_TRANS1')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '342'
+                if fallthru:
+                    self.fallthrough('_3100_START_TRANS1')
+                else:
+                    return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _3200_START_TRANS2(self, fallthru = False):
+        try:
+            self.debug_line = '344'
+# unknown verb ['EXEC', 'CICS', 'INQUIRE', 'PROGRAM(WS-MNUCCNTL)', 'RESCOUNT(WS-MNU001OC-RESCOUNT)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
+            self.debug_line = '349'
+            self.debug_line = '351'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-MNU001OC-RESCOUNT','WS-MNU001OC-RESCOUNT')  == 0 :
+                self.debug_line = '352'
+# unknown verb ['EXEC', 'CICS', 'CANCEL', 'TRANSID(WS-TRAN-RUN)', 'REQID(WS-REQID)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)']
+                self.debug_line = '358'
+                self.debug_line = '359'
+                if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
+                    self.debug_line = '360'
+                    self._3200_START_TRANS2(True)
+                    if fallthru:
+                        self.fallthrough('_3200_START_TRANS2')
+                    else:
+                        return []
+                    # not coming back because of GO TO, return statement added above
+                    self.debug_line = '361'
+                else:
+                    self.debug_line = '362'
+                    if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NOTFND)','DFHRESP(NOTFND)') :
+                        self.debug_line = '363'
+                        x = 0
+                        self.debug_line = '364'
+                    else:
+                        self.debug_line = '365'
+                        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PARA', '03200','MNU020W-ERROR-PARA')[1]
+                        self.debug_line = '367'
+                        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-LITERAL', 'CAN TRAN','MNU020W-ERROR-LITERAL')[1]
+                        self.debug_line = '369'
+                        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-TRAN-RUN','WS-TRAN-RUN'),'MNU020W-ERROR-VALUE')[1]
+                        self.debug_line = '371'
+                        self._9000_ERROR(False)
+                        self._9000_EXIT(False)
+                        self.debug_line = '373'
+                        self._4100_DISPLAY_REFRSH_MAP(False)
+                        self._4100_EXIT(False)
+                        self.debug_line = '375'
+                        self._6000_TERMINATION_ROUTINE(True)
+                        if fallthru:
+                            self.fallthrough('_3200_START_TRANS2')
+                        else:
+                            return []
+                        # not coming back because of GO TO, return statement added above
+                        self.debug_line = '376'
+                    self.debug_line = '377'
+                self.debug_line = '378'
+            else:
+                self.debug_line = '379'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', ' MNUCCNTL RUNNING TRY AGAIN IN A FEW SECONDS ','MESSAGEO')[1]
+                self.debug_line = '381'
+                self._4100_DISPLAY_REFRSH_MAP(False)
+                self._4100_EXIT(False)
+                self.debug_line = '383'
+                self._6000_TERMINATION_ROUTINE(True)
+                if fallthru:
+                    self.fallthrough('_3200_START_TRANS2')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '384'
+            self.debug_line = '386'
+# unknown verb ['EXEC', 'CICS', 'START', 'INTERVAL(WS-INTERVAL)', 'TRANSID(WS-START-TRANS2)', 'TERMID(EIBTRMID)', 'REQID(WS-REQID)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
+            self.debug_line = '393'
+            self.debug_line = '395'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
+                self.debug_line = '396'
+                self._9900_EXIT_SYSTEM(True)
+                if fallthru:
+                    self.fallthrough('_3200_START_TRANS2')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '397'
+            else:
+                self.debug_line = '398'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PARA', '03200','MNU020W-ERROR-PARA')[1]
+                self.debug_line = '400'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-LITERAL', 'STR TRAN','MNU020W-ERROR-LITERAL')[1]
+                self.debug_line = '402'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS2','WS-START-TRANS2'),'MNU020W-ERROR-VALUE')[1]
+                self.debug_line = '404'
+                self._9000_ERROR(False)
+                self._9000_EXIT(False)
+                self.debug_line = '406'
+                self._4100_DISPLAY_REFRSH_MAP(False)
+                self._4100_EXIT(False)
+                self.debug_line = '408'
+                self._6000_TERMINATION_ROUTINE(True)
+                if fallthru:
+                    self.fallthrough('_3200_START_TRANS2')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '410'
+                if fallthru:
+                    self.fallthrough('_3200_START_TRANS2')
+                else:
+                    return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _3300_START_TRANS3(self, fallthru = False):
+        try:
+            self.debug_line = '412'
+# unknown verb ['EXEC', 'CICS', 'INQUIRE', 'PROGRAM(WS-MNUCCNTL)', 'RESCOUNT(WS-MNU001OC-RESCOUNT)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
+            self.debug_line = '417'
+            self.debug_line = '419'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-MNU001OC-RESCOUNT','WS-MNU001OC-RESCOUNT')  == 0 :
+                self.debug_line = '420'
+# unknown verb ['EXEC', 'CICS', 'START', 'INTERVAL(WS-INTERVAL)', 'TRANSID(WS-START-TRANS3)', 'TERMID(EIBTRMID)', 'REQID(WS-REQID)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)']
+                self.debug_line = '427'
+                self.debug_line = '428'
+                if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
+                    self.debug_line = '429'
+                    self._9900_EXIT_SYSTEM(True)
+                    if fallthru:
+                        self.fallthrough('_3300_START_TRANS3')
+                    else:
+                        return []
+                    # not coming back because of GO TO, return statement added above
+                    self.debug_line = '430'
+                else:
+                    self.debug_line = '431'
+                    self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PARA', '03200','MNU020W-ERROR-PARA')[1]
+                    self.debug_line = '433'
+                    self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-LITERAL', 'STR TRAN','MNU020W-ERROR-LITERAL')[1]
+                    self.debug_line = '435'
+                    self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS2','WS-START-TRANS2'),'MNU020W-ERROR-VALUE')[1]
+                    self.debug_line = '437'
+                    self._9000_ERROR(False)
+                    self._9000_EXIT(False)
+                    self.debug_line = '439'
+                    self._4100_DISPLAY_REFRSH_MAP(False)
+                    self._4100_EXIT(False)
+                    self.debug_line = '441'
+                    self._6000_TERMINATION_ROUTINE(True)
+                    if fallthru:
+                        self.fallthrough('_3300_START_TRANS3')
+                    else:
+                        return []
+                    # not coming back because of GO TO, return statement added above
+                    self.debug_line = '442'
+            else:
+                self.debug_line = '443'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', ' MNUCCNTL RUNNING TRY AGAIN IN A FEW SECONDS ','MESSAGEO')[1]
+                self.debug_line = '445'
+                self._4100_DISPLAY_REFRSH_MAP(False)
+                self._4100_EXIT(False)
+                self.debug_line = '447'
+                self._6000_TERMINATION_ROUTINE(True)
+                if fallthru:
+                    self.fallthrough('_3300_START_TRANS3')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '449'
+                if fallthru:
+                    self.fallthrough('_3300_START_TRANS3')
+                else:
+                    return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _3400_START_TRANS4(self, fallthru = False):
+        try:
+            self.debug_line = '451'
+# unknown verb ['EXEC', 'CICS', 'START', 'INTERVAL(WS-INTERVAL)', 'TRANSID(WS-START-TRANS4)', 'TERMID(EIBTRMID)', 'REQID(WS-REQID)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
+            self.debug_line = '458'
+            self.debug_line = '460'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
+                self.debug_line = '461'
+                self._9900_EXIT_SYSTEM(True)
+                if fallthru:
+                    self.fallthrough('_3400_START_TRANS4')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '462'
+            else:
+                self.debug_line = '463'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PARA', '03400','MNU020W-ERROR-PARA')[1]
+                self.debug_line = '465'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-LITERAL', 'STR TRAN','MNU020W-ERROR-LITERAL')[1]
+                self.debug_line = '467'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS4','WS-START-TRANS4'),'MNU020W-ERROR-VALUE')[1]
+                self.debug_line = '469'
+                self._9000_ERROR(False)
+                self._9000_EXIT(False)
+                self.debug_line = '471'
+                self._4100_DISPLAY_REFRSH_MAP(False)
+                self._4100_EXIT(False)
+                self.debug_line = '473'
+                self._6000_TERMINATION_ROUTINE(True)
+                if fallthru:
+                    self.fallthrough('_3400_START_TRANS4')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '475'
+                if fallthru:
+                    self.fallthrough('_3400_START_TRANS4')
+                else:
+                    return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _3500_START_TRANS5(self, fallthru = False):
+        try:
+            self.debug_line = '477'
+# unknown verb ['EXEC', 'CICS', 'START', 'INTERVAL(WS-INTERVAL)', 'TRANSID(WS-START-TRANS5)', 'TERMID(EIBTRMID)', 'REQID(WS-REQID)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
+            self.debug_line = '484'
+            self.debug_line = '486'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
+                self.debug_line = '487'
+                self._9900_EXIT_SYSTEM(True)
+                if fallthru:
+                    self.fallthrough('_3500_START_TRANS5')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '488'
+            else:
+                self.debug_line = '489'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', ' UNABLE TO START FPS PROGRAM','MESSAGEO')[1]
+                self.debug_line = '491'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PARA', '03500','MNU020W-ERROR-PARA')[1]
+                self.debug_line = '493'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-LITERAL', 'FPS TRAN','MNU020W-ERROR-LITERAL')[1]
+                self.debug_line = '495'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS5','WS-START-TRANS5'),'MNU020W-ERROR-VALUE')[1]
+                self.debug_line = '497'
+                self._9000_ERROR(False)
+                self._9000_EXIT(False)
+                self.debug_line = '499'
+                self._4100_DISPLAY_REFRSH_MAP(False)
+                self._4100_EXIT(False)
+                self.debug_line = '501'
+                self._6000_TERMINATION_ROUTINE(True)
+                if fallthru:
+                    self.fallthrough('_3500_START_TRANS5')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '503'
+                if fallthru:
+                    self.fallthrough('_3500_START_TRANS5')
+                else:
+                    return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _4000_DISPLAY_MAP(self, fallthru = False):
+        try:
+            self.debug_line = '505'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'SELECTL', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-CURSOR-POS','WS-CURSOR-POS'),'SELECTL')[1]
+            self.debug_line = '507'
+            if self.calling_module != None:
+                result = self.calling_module.build_map(self,'MNUMMNU',Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'MNUMMNUI','MNUMMNUI'),False,False)
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE', result ,'WS-RETURN-CODE')[1]
+            self.debug_line = '514'
+            self.debug_line = '516'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
+                self.debug_line = '517'
+                x = 0
+                self.debug_line = '518'
+            else:
+                self.debug_line = '519'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PARA', '04000','MNU020W-ERROR-PARA')[1]
+                self.debug_line = '521'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-LITERAL', 'SND MAP','MNU020W-ERROR-LITERAL')[1]
+                self.debug_line = '523'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', 'MNUMMNU','MNU020W-ERROR-VALUE')[1]
+                self.debug_line = '525'
+                self._9000_ERROR(False)
+                self._9000_EXIT(False)
+                self.debug_line = '527'
+                self._4700_SEND_SYSTEM_ERROR(False)
+                self._4700_EXIT(False)
+                self.debug_line = '529'
+                self._6000_TERMINATION_ROUTINE(True)
+                if fallthru:
+                    self.fallthrough('_4000_DISPLAY_MAP')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '531'
+                if fallthru:
+                    self.fallthrough('_4000_DISPLAY_MAP')
+                else:
+                    return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _4000_EXIT(self, fallthru = False):
+        try:
+            self.debug_line = '532'
+            if fallthru:
+                self.fallthrough('_4000_EXIT')
+            else:
+                return
+        except Exception as e:
+            self._error_handler(e)
+            self.debug_line = '535'
+            if fallthru:
+                self.fallthrough('_4000_EXIT')
+            else:
+                return []
+    def _4100_DISPLAY_REFRSH_MAP(self, fallthru = False):
+        try:
+            self.debug_line = '537'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'SELECTL', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-CURSOR-POS','WS-CURSOR-POS'),'SELECTL')[1]
+            self.debug_line = '539'
+            if self.calling_module != None:
+                result = self.calling_module.build_map(self,'MNUMMNU',Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'MNUMMNUI','MNUMMNUI'),False,True)
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE', result ,'WS-RETURN-CODE')[1]
+            self.debug_line = '546'
+            self.debug_line = '548'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
+                self.debug_line = '549'
+                x = 0
+                self.debug_line = '550'
+            else:
+                self.debug_line = '551'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PARA', '04100','MNU020W-ERROR-PARA')[1]
+                self.debug_line = '553'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-LITERAL', 'SND MAP','MNU020W-ERROR-LITERAL')[1]
+                self.debug_line = '555'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', 'MNUMMNU','MNU020W-ERROR-VALUE')[1]
+                self.debug_line = '557'
+                self._9000_ERROR(False)
+                self._9000_EXIT(False)
+                self.debug_line = '559'
+                self._4700_SEND_SYSTEM_ERROR(False)
+                self._4700_EXIT(False)
+                self.debug_line = '561'
+                self._6000_TERMINATION_ROUTINE(True)
+                if fallthru:
+                    self.fallthrough('_4100_DISPLAY_REFRSH_MAP')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '563'
+                if fallthru:
+                    self.fallthrough('_4100_DISPLAY_REFRSH_MAP')
+                else:
+                    return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _4100_EXIT(self, fallthru = False):
+        try:
+            self.debug_line = '564'
+            if fallthru:
+                self.fallthrough('_4100_EXIT')
+            else:
+                return
+        except Exception as e:
+            self._error_handler(e)
+            self.debug_line = '566'
+            if fallthru:
+                self.fallthrough('_4100_EXIT')
+            else:
+                return []
+    def _4700_SEND_SYSTEM_ERROR(self, fallthru = False):
+        try:
+            self.debug_line = '568'
+            if self.calling_module != None:
+                result = self.calling_module.build_map(self,'text',Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'MESSAGEO','MESSAGEO'),False,False)
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE', result ,'WS-RETURN-CODE')[1]
+            self.debug_line = '575'
+            self.debug_line = '577'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
+                self.debug_line = '578'
+                x = 0
+                self.debug_line = '579'
+            else:
+                self.debug_line = '580'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PARA', '04700','MNU020W-ERROR-PARA')[1]
+                self.debug_line = '582'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-LITERAL', 'SND TXT','MNU020W-ERROR-LITERAL')[1]
+                self.debug_line = '584'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', 'MNUMMNU','MNU020W-ERROR-VALUE')[1]
+                self.debug_line = '586'
+                self._9000_ERROR(False)
+                self._9000_EXIT(False)
+                self.debug_line = '588'
+                self._9900_EXIT_SYSTEM(True)
+                if fallthru:
+                    self.fallthrough('_4700_SEND_SYSTEM_ERROR')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '590'
+                if fallthru:
+                    self.fallthrough('_4700_SEND_SYSTEM_ERROR')
+                else:
+                    return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _4700_EXIT(self, fallthru = False):
+        try:
+            self.debug_line = '591'
+            if fallthru:
+                self.fallthrough('_4700_EXIT')
+            else:
+                return
+        except Exception as e:
+            self._error_handler(e)
+            self.debug_line = '593'
+            if fallthru:
+                self.fallthrough('_4700_EXIT')
+            else:
+                return []
+    def _5000_RECEIVE_MAP(self, fallthru = False):
+        try:
+            self.debug_line = '595'
+            if self.calling_module != None:
+                self.MENUMAPMemory = Get_All_Variables(self, self.calling_module,self.MENUMAPMemory,self.variables_list,'MNUMMNUI')
+                result = 0
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE', result ,'WS-RETURN-CODE')[1]
+            self.debug_line = '599'
+            self.debug_line = '601'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
+                self.debug_line = '602'
+                x = 0
+                self.debug_line = '603'
+            else:
+                self.debug_line = '604'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PARA', '05000','MNU020W-ERROR-PARA')[1]
+                self.debug_line = '606'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-LITERAL', 'REC MAP','MNU020W-ERROR-LITERAL')[1]
+                self.debug_line = '608'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', 'MNUMMNU','MNU020W-ERROR-VALUE')[1]
+                self.debug_line = '610'
+                self._9000_ERROR(False)
+                self._9000_EXIT(False)
+                self.debug_line = '612'
+                self._4100_DISPLAY_REFRSH_MAP(False)
+                self._4100_EXIT(False)
+                self.debug_line = '614'
+                self._6000_TERMINATION_ROUTINE(True)
+                if fallthru:
+                    self.fallthrough('_5000_RECEIVE_MAP')
+                else:
+                    return []
+                # not coming back because of GO TO, return statement added above
+                self.debug_line = '616'
+                if fallthru:
+                    self.fallthrough('_5000_RECEIVE_MAP')
+                else:
+                    return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _5000_EXIT(self, fallthru = False):
+        try:
+            self.debug_line = '617'
+            if fallthru:
+                self.fallthrough('_5000_EXIT')
+            else:
+                return
+        except Exception as e:
+            self._error_handler(e)
+            self.debug_line = '619'
+            if fallthru:
+                self.fallthrough('_5000_EXIT')
+            else:
+                return []
+    def _6000_TERMINATION_ROUTINE(self, fallthru = False):
+        try:
+            self.debug_line = '621'
+            self.calling_module.receive_control(False, Get_Variable_Value(self.MENUMAPMemory,self.variables_list,WS-THIS-TRANS),WS-THIS-TRANS))
+)
+            sys.exit(0)
+            self.debug_line = '625'
+            self.debug_line = '627'
+            if fallthru:
+                self.fallthrough('_6000_TERMINATION_ROUTINE')
+            else:
+                return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _9000_ERROR(self, fallthru = False):
+        try:
+            self.debug_line = '628'
+# unknown verb ['EXEC', 'CICS', 'LOAD', "PROGRAM('MNUCKXRS')", 'SET(ADDRESS', 'OF', 'CW020M1-DSECT)', 'END-EXEC', '.']
+            self.debug_line = '631'
+            self.debug_line = '633'
+            self.debug_line = '634'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PROGRAM', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-PROGRAM-ID','WS-PROGRAM-ID'),'MNU020W-ERROR-PROGRAM')[1]
+            self.debug_line = '635'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'CW020M1-RESPONSE(MNU020W-RESPONSE-CODE)','CW020M1-RESPONSE(MNU020W-RESPONSE-CODE)'),'MNU020W-ERROR')[1]
+            self.debug_line = '638'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-MESSAGE','MNU020W-ERROR-MESSAGE'),'MESSAGEO')[1]
+            self.debug_line = '641'
+            if fallthru:
+                self.fallthrough('_9000_ERROR')
+            else:
+                return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _9000_EXIT(self, fallthru = False):
+        try:
+            self.debug_line = '642'
+            if fallthru:
+                self.fallthrough('_9000_EXIT')
+            else:
+                return
+        except Exception as e:
+            self._error_handler(e)
+            self.debug_line = '648'
+            if fallthru:
+                self.fallthrough('_9000_EXIT')
+            else:
+                return []
+    def _9900_EXIT_SYSTEM(self, fallthru = False):
+        try:
+            self.debug_line = '649'
+            self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-SYSTEM-ERROR', '____spaces','WS-SYSTEM-ERROR')[1]
+            self.debug_line = '650'
+            if self.calling_module != None:
+                result = self.calling_module.build_map(self,'text',Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'MESSAGEO','MESSAGEO'),False,False)
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE', result ,'WS-RETURN-CODE')[1]
+            self.debug_line = '657'
+            self.debug_line = '659'
+            if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
+                self.debug_line = '660'
+                x = 0
+                self.debug_line = '661'
+            else:
+                self.debug_line = '666'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-PARA', '09900','MNU020W-ERROR-PARA')[1]
+                self.debug_line = '668'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-LITERAL', 'SND TXT','MNU020W-ERROR-LITERAL')[1]
+                self.debug_line = '670'
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', 'MNUMMNU','MNU020W-ERROR-VALUE')[1]
+                self.debug_line = '672'
+            self.debug_line = '674'
+            self.calling_module.receive_control(True)
+            sys.exit(0)
+            self.debug_line = '675'
+            if fallthru:
+                self.fallthrough('_9900_EXIT_SYSTEM')
+
+        except Exception as e:
+            self._error_handler(e)
+
+    def initialize2(self):
+        self.is_batch = False
+        self.paragraph_list.append('_0000_MAIN_LINE')
+        self.paragraph_list.append('_1000_INITIAL_PROCESS_CHECK')
+        self.paragraph_list.append('_00100_EXIT')
+        self.paragraph_list.append('_1000_EXIT')
+        self.paragraph_list.append('_2000_MAIN_PROCESS')
+        self.paragraph_list.append('_2000_EXIT')
+        self.paragraph_list.append('_2100_FIRST_TIME')
+        self.paragraph_list.append('_2100_EXIT')
+        self.paragraph_list.append('_3000_EDIT_INPUT')
+        self.paragraph_list.append('_3100_START_TRANS1')
+        self.paragraph_list.append('_3200_START_TRANS2')
+        self.paragraph_list.append('_3300_START_TRANS3')
+        self.paragraph_list.append('_3400_START_TRANS4')
+        self.paragraph_list.append('_3500_START_TRANS5')
+        self.paragraph_list.append('_4000_DISPLAY_MAP')
+        self.paragraph_list.append('_4000_EXIT')
+        self.paragraph_list.append('_4100_DISPLAY_REFRSH_MAP')
+        self.paragraph_list.append('_4100_EXIT')
+        self.paragraph_list.append('_4700_SEND_SYSTEM_ERROR')
+        self.paragraph_list.append('_4700_EXIT')
+        self.paragraph_list.append('_5000_RECEIVE_MAP')
+        self.paragraph_list.append('_5000_EXIT')
+        self.paragraph_list.append('_6000_TERMINATION_ROUTINE')
+        self.paragraph_list.append('_9000_ERROR')
+        self.paragraph_list.append('_9000_EXIT')
+        self.paragraph_list.append('_9900_EXIT_SYSTEM')
+        return
+
+    def default_fallthrough(self):
+        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
+            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
+        return
+
+    def fallthrough(self, name):
+        if self.error_triggered:
+            return
+        count = 0
+        for pl in self.paragraph_list:
+            if pl == name and count + 1 < len(self.paragraph_list):
+                self.last_fallthrough_paragraph = count + 1
+                # jump to the next paragraph
+                exec('self.' + self.paragraph_list[count + 1] + '(True)')
+                break
+            count = count + 1
+        return
+
+    def retrieve_pointer(self, name):
+        return Get_Variable_Value(self.MENUMAPMemory,self.variables_list,name, name)
+
+    def set_value(self, name, value):
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,name, value, name)[1]
+        return
+
+    def get_value(self, name):
+        return Get_Variable_Value(self.MENUMAPMemory, self.variables_list, name, name)
+
+    def print_out(self, val, end_l):
+        print(val, end=end_l)
+        return
+
+    def receive_control(self):
+        pass
+
+    def get_return_code(self):
+        return Get_Variable_Value(self.SPECIALREGISTERSMemory,self.variables_list,"RETURN-CODE", "RETURN-CODE")
+
+    def terminate_on_callback(self):
+        self.terminate = True
+        return
+
+    def get_dd_value(self, value: str):
+        result = 'UNKNOWN'
+        for dd in self.dd_name_list:
+            if len(dd) > 1:
+                if dd[0].strip() == value.strip():
+                    result = dd[1].strip()
+                    break
+        return result
+
+    def process_key(self, keycode: int):
+        return CheckAttentionKey(keycode)
+
+    def _error_handler(self, e):
+        self.error_triggered = True
+        if self.error_func != None:
+            self.error_func()
+        else:
+            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 12,'RETURN-CODE')[1]
+            print('')
+            print('error encountered:')
+            print(e)
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            fname = os.path.split(exc_tb.tb_frame.f_code.co_filename)[1]
+            print(exc_type, fname, exc_tb.tb_lineno)
+            print('COBOL Source File:      examples/MENUMAP.cbl')
+            print('COBOL File Line Number: ' + self.debug_line)
+        return
+
+if __name__ == '__main__':
+    main_obj = MENUMAPClass()
+    main_obj.main(main_obj)
+    Cleanup()
+

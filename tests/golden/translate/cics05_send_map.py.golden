@@ -1,0 +1,278 @@
+from cobol_variable import *
+import importlib, inspect, os, sys
+# PROGRAM-ID: CICS05
+class CICS05Class:
+    def __init__(self):
+        self.is_batch = True
+        self.call_result = None
+        self.terminate = False
+        self.paragraph_list = []
+        self.last_fallthrough_paragraph = 0
+        self.debug_line = '0'
+        self.error_triggered = False
+        self.calling_module = None
+        self.CICS05Memory = EMPTY_STRING
+        self.EIBMemory = EMPTY_STRING
+        self.SPECIALREGISTERSMemory = EMPTY_STRING
+        self.variables_list = []
+        self._INTERNALVars = []
+        self.variables_list.append(self._INTERNALVars)
+        self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'MODULE-NAME', 0, 'X', 'MODULE-NAME', '', 0, 0, '', '01')[0]
+        self._INTERNALVars[0].value = 'CICS05'
+        self._INTERNALVars[0].address_module = AddressModule(self, 0)
+        self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'CALLING-MODULE-NAME', 0, 'X', 'CALLING-MODULE-NAME', '', 0, 0, '', '01')[0]
+        self._INTERNALVars = Add_Variable(self.SPECIALREGISTERSMemory, self._INTERNALVars, 'SORT-RETURN', 4, '9', 'SORT-RETURN', '', 0, 0, '', '01')[0]
+        self._INTERNALVars = Add_Variable(self.SPECIALREGISTERSMemory, self._INTERNALVars, 'RETURN-CODE', 4, '9', 'RETURN-CODE', '', 0, 0, '', '01')[0]
+        result = Allocate_Memory(self._INTERNALVars,self.SPECIALREGISTERSMemory)
+        self._INTERNALVars = result[0]
+        self.SPECIALREGISTERSMemory = result[1]
+        self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'SORT-RETURN', 0,'SORT-RETURN')[1]
+        self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 0,'RETURN-CODE')[1]
+        self.error_func = None
+        self.calling_module = None
+        self.job_name = EMPTY_STRING
+        self.job_step = EMPTY_STRING
+        self.dd_name_list = []
+        self._DataDivisionVars = []
+        self.variables_list.append(self._DataDivisionVars)
+        self.EIBList = []
+        self.variables_list.append(self.EIBList)
+        self._FILE_CONTROLVars = []
+        initialize()
+        self.initialize2()
+# DATA DIVISION
+# WORKING-STORAGE SECTION.
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'TEST-DATA', 10, 'X','TEST-DATA','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'TEST-AREA', 200, 'X','TEST-AREA','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'FIRST-TIME', 1, 'X','FIRST-TIME','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'W-RESPONSE-CODE', 8, 'S9','W-RESPONSE-CODE','',0,0,'COMP','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'TERM-ID', 4, 'X','TERM-ID','',0,0,'','01','',False,'')[0]
+# Inserted Copybook: copybooks/RECVMAP.CPY
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'RECVMAPM', 0, 'X','RECVMAPM','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'RECVMAPI', 0, 'X','RECVMAPM','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'LBL1I', 17, 'X','RECVMAPI','',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'LBL1F', 4, 'S9','RECVMAPI','',0,0,'COMP','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'LBL1L', 4, 'S9','RECVMAPI','',0,0,'COMP','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'NAMEI', 10, 'X','RECVMAPI','',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'NAMEF', 4, 'S9','RECVMAPI','',0,0,'COMP','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'NAMEL', 4, 'S9','RECVMAPI','',0,0,'COMP','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'RECVMAPO', 0, 'X','RECVMAPM','RECVMAPI',0,0,'','02','',True,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'LBL1O', 17, 'X','RECVMAPO','RECVMAPI',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'LBL1F-FILLER', 2, 'X','RECVMAPO','RECVMAPI',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'LBL1L-FILLER', 2, 'X','RECVMAPO','RECVMAPI',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'NAMEO', 10, 'X','RECVMAPO','RECVMAPI',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'NAMEF-FILLER', 2, 'X','RECVMAPO','RECVMAPI',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'NAMEL-FILLER', 2, 'X','RECVMAPO','RECVMAPI',0,0,'','03','',False,'')[0]
+
+
+# Inserted Copybook: copybooks/HELLOMAP.CPY
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HELLOMAPM', 0, 'X','HELLOMAPM','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HELLOMAPI', 0, 'X','HELLOMAPM','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL1I', 7, 'X','HELLOMAPI','',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL1F', 4, 'S9','HELLOMAPI','',0,0,'COMP','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL1L', 4, 'S9','HELLOMAPI','',0,0,'COMP','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL2I', 10, 'X','HELLOMAPI','',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL2F', 4, 'S9','HELLOMAPI','',0,0,'COMP','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL2L', 4, 'S9','HELLOMAPI','',0,0,'COMP','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HELLOMAPO', 0, 'X','HELLOMAPM','HELLOMAPI',0,0,'','02','',True,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL1O', 7, 'X','HELLOMAPO','HELLOMAPI',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL1F-FILLER', 2, 'X','HELLOMAPO','HELLOMAPI',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL1L-FILLER', 2, 'X','HELLOMAPO','HELLOMAPI',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL2O', 10, 'X','HELLOMAPO','HELLOMAPI',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL2F-FILLER', 2, 'X','HELLOMAPO','HELLOMAPI',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.CICS05Memory,self._DataDivisionVars,'HLBL2L-FILLER', 2, 'X','HELLOMAPO','HELLOMAPI',0,0,'','03','',False,'')[0]
+
+
+        result = Allocate_Memory(self._DataDivisionVars,self.CICS05Memory)
+        self._DataDivisionVars = result[0]
+        self.CICS05Memory = result[1]
+        self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'FIRST-TIME', 'Y','FIRST-TIME')[1]
+        self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'LBL1I', 'Enter your name: ','LBL1I')[1]
+        self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'LBL1F', 17,'LBL1F')[1]
+        self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'NAMEI', '____spaces','NAMEI')[1]
+        self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'NAMEF', 10,'NAMEF')[1]
+        self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'HLBL1I', 'hello, ','HLBL1I')[1]
+        self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'HLBL1F', 7,'HLBL1F')[1]
+        self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'HLBL2I', '____spaces','HLBL2I')[1]
+        self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'HLBL2F', 10,'HLBL2F')[1]
+# EIB Fields
+# Inserted Copybook: copybooks/EIB.CPY
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIB-FIELDS', 0, 'X','EIB-FIELDS','',0,0,'','01','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBAID', 1, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBCALEN', 4, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBDATE', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'IEBRCODE', 6, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTASKN', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTIME', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTRMID', 4, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTRNID', 4, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBRESP', 8, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBRESP2', 8, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+
+
+        result = Allocate_Memory(self.EIBList,self.EIBMemory)
+        self.EIBList = result[0]
+        self.EIBMemory = result[1]
+# PROCEDURE DIVISION
+    def main(self,caller,*therest):
+        try:
+            self.EIBMemory=Retrieve_EIB_Area(self._INTERNALVars[0].value)
+            self.calling_module = caller
+            self._INTERNALVars[1].value = '&&*'
+            self._INTERNALVars[1].address_module = AddressModule(caller, 0)
+            self.debug_line = '23'
+            self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'TERM-ID', Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTRMID','EIBTRMID'),'TERM-ID')[1]
+            self.debug_line = '25'
+            r = self.calling_module.readq('CICS05Q',1 - 1)
+            self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'TERM-ID',r[0],'TERM-ID')[1]
+            self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE',r[1],'W-RESPONSE-CODE')[1]
+            self.debug_line = '31'
+            self.debug_line = '33'
+            if int(Get_Variable_Value(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE','W-RESPONSE-CODE'))  == 0:
+                self.debug_line = '34'
+                self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'FIRST-TIME', 'N','FIRST-TIME')[1]
+                self.debug_line = '35'
+            self.debug_line = '37'
+            if Get_Variable_Value(self.CICS05Memory,self.variables_list,'FIRST-TIME','FIRST-TIME')  == 'Y' :
+                self.debug_line = '38'
+                if self.calling_module != None:
+                    result = self.calling_module.build_map(self,'RECVMAP','',False,False)
+                    self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE', result ,'W-RESPONSE-CODE')[1]
+                self.debug_line = '40'
+                self.debug_line = '41'
+                r = self.calling_module.writeq('CICS05Q',Get_Variable_Value(self.CICS05Memory,self.variables_list,'TERM-ID','TERM-ID'))
+                self.debug_line = '44'
+                self.debug_line = '46'
+                self._RETURN_CONTROL(False)
+                self.debug_line = '47'
+            else:
+                self.debug_line = '48'
+                self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'FIRST-TIME', 'N','FIRST-TIME')[1]
+                self.debug_line = '49'
+                if self.calling_module != None:
+                    self.CICS05Memory = Get_All_Variables(self, self.calling_module,self.CICS05Memory,self.variables_list,'RECVMAPI')
+                    result = 0
+                    self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE', result ,'W-RESPONSE-CODE')[1]
+                    self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'TEST-AREA', Get_Variable_Value(self.CICS05Memory,self.variables_list,'RECVMAPI','RECVMAPI') ,'TEST-AREA')[1]
+                self.debug_line = '52'
+                self.debug_line = '54'
+                self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'HLBL2I', Get_Variable_Value(self.CICS05Memory,self.variables_list,'NAMEO','NAMEO'),'HLBL2I')[1]
+                self.debug_line = '56'
+                if self.calling_module != None:
+                    result = self.calling_module.build_map(self,'HELLOMAP','',False,False)
+                    self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE', result ,'W-RESPONSE-CODE')[1]
+                self.debug_line = '58'
+                self.debug_line = '60'
+                self._RETURN_TO_CICS(False)
+                self.debug_line = '61'
+            self.debug_line = '63'
+            self.default_fallthrough()
+            return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _RETURN_CONTROL(self, fallthru = False):
+        try:
+            self.debug_line = '64'
+            self.calling_module.receive_control(False, 'CICS05')
+            sys.exit(0)
+            self.debug_line = '69'
+            if fallthru:
+                self.fallthrough('_RETURN_CONTROL')
+            else:
+                return []
+
+        except Exception as e:
+            self._error_handler(e)
+    def _RETURN_TO_CICS(self, fallthru = False):
+        try:
+            self.debug_line = '71'
+            self.calling_module.receive_control(True)
+            sys.exit(0)
+            if fallthru:
+                self.fallthrough('_RETURN_TO_CICS')
+
+        except Exception as e:
+            self._error_handler(e)
+
+    def initialize2(self):
+        self.is_batch = False
+        self.paragraph_list.append('_RETURN_CONTROL')
+        self.paragraph_list.append('_RETURN_TO_CICS')
+        return
+
+    def default_fallthrough(self):
+        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
+            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
+        return
+
+    def fallthrough(self, name):
+        if self.error_triggered:
+            return
+        count = 0
+        for pl in self.paragraph_list:
+            if pl == name and count + 1 < len(self.paragraph_list):
+                self.last_fallthrough_paragraph = count + 1
+                # jump to the next paragraph
+                exec('self.' + self.paragraph_list[count + 1] + '(True)')
+                break
+            count = count + 1
+        return
+
+    def retrieve_pointer(self, name):
+        return Get_Variable_Value(self.CICS05Memory,self.variables_list,name, name)
+
+    def set_value(self, name, value):
+        self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,name, value, name)[1]
+        return
+
+    def get_value(self, name):
+        return Get_Variable_Value(self.CICS05Memory, self.variables_list, name, name)
+
+    def print_out(self, val, end_l):
+        print(val, end=end_l)
+        return
+
+    def receive_control(self):
+        pass
+
+    def get_return_code(self):
+        return Get_Variable_Value(self.SPECIALREGISTERSMemory,self.variables_list,"RETURN-CODE", "RETURN-CODE")
+
+    def terminate_on_callback(self):
+        self.terminate = True
+        return
+
+    def get_dd_value(self, value: str):
+        result = 'UNKNOWN'
+        for dd in self.dd_name_list:
+            if len(dd) > 1:
+                if dd[0].strip() == value.strip():
+                    result = dd[1].strip()
+                    break
+        return result
+
+    def process_key(self, keycode: int):
+        return CheckAttentionKey(keycode)
+
+    def _error_handler(self, e):
+        self.error_triggered = True
+        if self.error_func != None:
+            self.error_func()
+        else:
+            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 12,'RETURN-CODE')[1]
+            print('')
+            print('error encountered:')
+            print(e)
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            fname = os.path.split(exc_tb.tb_frame.f_code.co_filename)[1]
+            print(exc_type, fname, exc_tb.tb_lineno)
+            print('COBOL Source File:      examples/cics05_send_map.cbl')
+            print('COBOL File Line Number: ' + self.debug_line)
+        return
+
+if __name__ == '__main__':
+    main_obj = CICS05Class()
+    main_obj.main(main_obj)
+    Cleanup()
+

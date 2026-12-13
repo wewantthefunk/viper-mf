@@ -1,0 +1,15 @@
+expected value YYDDD
+actual value   26347
+expected value YYYYDDD
+actual value   2026347
+expected value YYMMDD
+actual value   261213
+expected value YYYYMMDD
+actual value   20261213
+[input value]: 
+error encountered:
+EOF when reading a line
+<class 'EOFError'> HELLOW52.py 115
+COBOL Source File:      examples/hellow52_accept_statement.cbl
+COBOL File Line Number: 39
+[exit code 0]

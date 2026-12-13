@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<WORKDIR>/converted/COMPL002.py", line 1, in <module>
+    from COMPL001 import *
+SyntaxError: source code string cannot contain null bytes
+[exit code 1]

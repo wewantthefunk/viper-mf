@@ -177,6 +177,16 @@ python -m unittest discover -s tests -p "test_*.py" -v
 
 If you have pytest installed: `pytest tests/ -v`
 
+#### Golden snapshots
+
+`tests/test_golden.py` converts every example and compares the generated Python byte-for-byte against `tests/golden/translate/`. It also runs every converted batch program and compares its console output against `tests/golden/run/`. The run snapshots record current behavior, including examples that currently end in an error, so any change in behavior shows up as a failure. A few programs are not run (CICS programs, and those whose output depends on the date or random values); see `RUN_EXCLUDED` in the test.
+
+After an intended change, regenerate the snapshots and review them with `git diff tests/golden`:
+
+```bash
+VIPER_UPDATE_GOLDEN=1 python -m unittest tests.test_golden
+```
+
 ## Challenges
 
 * Hierarchical variable structure of COBOL. Some variables aren't real variables, they are concatenations of other (sub) variables. This presented a challenge.

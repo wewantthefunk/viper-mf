@@ -1,0 +1,7 @@
+expected value: 005
+actual value:   005
+0000000001
+0000000002
+0000000003
+0000000004
+[exit code 0]

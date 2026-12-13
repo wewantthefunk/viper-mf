@@ -1,0 +1,3 @@
+Called module HELLOW20 arg1    *
+['HELLOW20']
+[exit code 0]

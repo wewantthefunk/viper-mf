@@ -1,0 +1,10 @@
+expected value is ab
+actual value is   ab
+expected value hi
+actual value   hi
+next line should be blank
+  
+next line should be blank
+
+
+[exit code 0]

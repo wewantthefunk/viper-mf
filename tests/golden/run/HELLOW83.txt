@@ -1,0 +1,7 @@
+
+error encountered:
+'NoneType' object has no attribute 'readline'
+<class 'AttributeError'> HELLOW83.py 106
+COBOL Source File:      examples/hellow83_sort_2.cbl
+COBOL File Line Number: 47
+[exit code 0]

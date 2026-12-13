@@ -1,0 +1,2 @@
+expected return is OR if condition successful
+[exit code 0]

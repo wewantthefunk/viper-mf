@@ -1,0 +1,7 @@
+
+error encountered:
+Invalid value assigned to numeric datatype: '_hex_F0F0F0F8F0'
+<class 'Exception'> HEXTEST.py 84
+COBOL Source File:      examples/hex_test.cbl
+COBOL File Line Number: 20
+[exit code 0]

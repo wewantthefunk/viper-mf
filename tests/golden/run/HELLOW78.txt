@@ -1,0 +1,5 @@
+expected message:
+Called module HELLOW37 content *
+actual message:
+Called module HELLOW37 content *
+[exit code 0]

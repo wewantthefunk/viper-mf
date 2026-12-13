@@ -1,0 +1,5 @@
+expected value hello world
+actual value   hello world
+expected value hello world 2
+actual value   hello world 2
+[exit code 0]

@@ -1,0 +1,3 @@
+file status should be 35
+it is actually        35
+[exit code 0]

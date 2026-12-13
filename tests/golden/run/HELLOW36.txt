@@ -1,0 +1,5 @@
+expected message:
+Called module HELLOW37 default *
+actual message:
+Called module HELLOW37 default *
+[exit code 0]

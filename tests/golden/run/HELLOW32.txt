@@ -1,0 +1,5 @@
+expected value is 00
+actual value is   00
+expected value is 01
+actual value is   01
+[exit code 0]

@@ -1,0 +1,3 @@
+Called module HELLOW37 arg1    *
+['HELLOW37']
+[exit code 0]
