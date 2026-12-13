@@ -94,7 +94,6 @@ class CICS02Class:
                     x = 0
                     result = Set_Variable(self.CICS02Memory,self.variables_list,'TEST-DATA', cr ,'TEST-DATA')
                     self.CICS02Memory = result[1]
-            self.debug_line = '17'
             self.debug_line = '19'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()

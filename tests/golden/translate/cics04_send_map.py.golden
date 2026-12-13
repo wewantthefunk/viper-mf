@@ -102,11 +102,9 @@ class CICS04Class:
             if self.calling_module != None:
                 result = self.calling_module.build_map(self,Get_Variable_Value(self.CICS04Memory,self.variables_list,'TEST-DATA','TEST-DATA'),'',False,False)
                 self.CICS04Memory = Set_Variable(self.CICS04Memory,self.variables_list,'W-RESPONSE', result ,'W-RESPONSE')[1]
-            self.debug_line = '23'
             self.debug_line = '25'
             self.calling_module.receive_control(True)
             sys.exit(0)
-            self.debug_line = '26'
 
         except Exception as e:
             self._error_handler(e)

@@ -1,6 +1,11 @@
 """
 Statement assembly: deciding which source lines make up one COBOL statement.
 
+The PROCEDURE DIVISION no longer uses assemble_procedure_statement: it is
+parsed as a whole by cobol_procedure.py. It is kept, with
+process_procedure_division_line, until the old code is removed (step 5 of
+the redesign).
+
 Each function takes the statement's first line and the lines that follow it, and
 reports how many of the following lines belong to the statement (`consumed`).
 The caller moves its LineReader past them.

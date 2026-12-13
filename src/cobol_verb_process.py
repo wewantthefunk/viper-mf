@@ -1547,6 +1547,11 @@ def process_if_verb(tokens, name: str, level: int, is_elif: bool, current_line: 
 
     return level + 1
 
+def _is_numeric_literal(token: str) -> bool:
+    """3, -3, 3.5: a number, not a variable name."""
+    return token.lstrip(MINUS_SIGN).replace(PERIOD, EMPTY_STRING, 1).isdigit()
+
+
 def process_perform_verb(tokens, name: str, level: int, current_line: LexicalInfo, next_few_lines, args, fallthrough=False, writer: CodeWriter = None, context: TranslationContext = None):
     if VARYING_KEYWORD in tokens:
         context.is_perform_looping = True
@@ -1583,6 +1588,8 @@ def process_perform_verb(tokens, name: str, level: int, current_line: LexicalInf
                 operand2 = tokens[4]
                 if tokens[4].startswith(PLUS_SIGN):
                     operand2 = tokens[4].replace(PLUS_SIGN, EMPTY_STRING)
+                elif _is_numeric_literal(tokens[4]):
+                    operand2 = tokens[4]
                 elif tokens[4].startswith(SINGLE_QUOTE) == False and tokens[4] != ZERO_KEYWORD:
                     memory_area = SELF_REFERENCE + name + MEMORY
                     if tokens[4] in EIB_VARIABLES:
@@ -1626,6 +1633,8 @@ def build_perform_while_statement(level: int, name: str, tokens, operand2_locati
         operand2 = tokens[operand2_location]
         if tokens[operand2_location].startswith(PLUS_SIGN):
             operand2 = tokens[operand2_location].replace(PLUS_SIGN, EMPTY_STRING)
+        elif _is_numeric_literal(tokens[operand2_location]):
+            operand2 = tokens[operand2_location]
         elif tokens[operand2_location].startswith(SINGLE_QUOTE) == False and tokens[operand2_location] != ZERO_KEYWORD:
             memory_area = SELF_REFERENCE + name + MEMORY
             if tokens[operand2_location] in EIB_VARIABLES:

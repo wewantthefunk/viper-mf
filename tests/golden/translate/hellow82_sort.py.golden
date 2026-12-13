@@ -214,13 +214,11 @@ class HELLOW82Class:
                 work_counter = work_counter + 1
                 if work_counter >= len(work_array):
                     self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'END-OF-SORT', True,'END-OF-SORT')[1]
-                self.debug_line = '96'
                 self.debug_line = '97'
                 Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'SORT-RECORD-1','SORT-RECORD-1',False,False)
                 self.debug_line = '98'
                 Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'','literal',True,True)
                 self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'COUNTER', 1,'COUNTER')[1]
-                self.debug_line = '99'
                 self.debug_line = '100'
             self.debug_line = '104'
             if fallthru:

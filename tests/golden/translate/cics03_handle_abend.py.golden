@@ -75,7 +75,6 @@ class CICS03Class:
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '15'
             self.error_func=self._9990_ABEND_INTERCEPT
-            self.debug_line = '17'
             self.debug_line = '19'
             Display_Variable(self.calling_module, self.CICS03Memory,self.variables_list,'expected message:','literal',True,False)
             self.debug_line = '20'

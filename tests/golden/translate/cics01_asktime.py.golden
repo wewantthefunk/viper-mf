@@ -75,11 +75,9 @@ class CICS01Class:
             self.EIBMemory = Set_Variable(self.EIBMemory,self.variables_list,'EIBTIME',get_current_time(),'EIBTIME')[1]
             self.EIBMemory = Set_Variable(self.EIBMemory,self.variables_list,'EIBDATE',format_date_cyyddd(),'EIBDATE')[1]
             self.EIBMemory = Set_Variable(self.EIBMemory,self.variables_list,'WS-ABSTIME',milliseconds_since_1900(),'WS-ABSTIME')[1]
-            self.debug_line = '14'
             self.debug_line = '16'
             self.EIBMemory = Set_Variable(self.EIBMemory,self.variables_list,'EIBTIME',get_current_time(),'EIBTIME')[1]
             self.EIBMemory = Set_Variable(self.EIBMemory,self.variables_list,'EIBDATE',format_date_cyyddd(),'EIBDATE')[1]
-            self.debug_line = '17'
             self.debug_line = '19'
             Display_Variable(self.calling_module, self.CICS01Memory,self.variables_list,'WS-ABSTIME','WS-ABSTIME',False,False)
             self.debug_line = '21'

@@ -87,7 +87,6 @@ class CICS06Class:
             self.debug_line = '18'
             self.calling_module.receive_control(True)
             sys.exit(0)
-            self.debug_line = '19'
             if fallthru:
                 self.fallthrough('_999_EXIT')
 

@@ -1,0 +1,10 @@
+ok 1 after a period-ended IF
+ok 2 inner ELSE
+ok 3 after nested IF
+ok 4 one-line IF
+ok 5 one-line IF ELSE
+ok 6 IF inside WHEN
+ok 7 after a period-ended EVALUATE
+ok 8 inline PERFORM pass 2
+ok 9 WS-N is 7: 7
+[exit code 0]

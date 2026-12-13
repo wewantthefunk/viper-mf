@@ -80,7 +80,6 @@ class CICS07Class:
             r = self.calling_module.readq(Get_Variable_Value(self.CICS07Memory,self.variables_list,'QUEUE-NAME','QUEUE-NAME'),1 - 1)
             self.CICS07Memory = Set_Variable(self.CICS07Memory,self.variables_list,'TEST-DATA',r[0],'TEST-DATA')[1]
             self.CICS07Memory = Set_Variable(self.CICS07Memory,self.variables_list,'W-RESPONSE-CODE',r[1],'W-RESPONSE-CODE')[1]
-            self.debug_line = '24'
             self.debug_line = '26'
             Display_Variable(self.calling_module, self.CICS07Memory,self.variables_list,'expected value: 44','literal',True,False)
             self.debug_line = '27'

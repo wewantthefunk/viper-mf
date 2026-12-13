@@ -15,6 +15,7 @@ from util import (
 )
 from cobol_util import prep_source
 from cobol_source import LineReader, to_source_lines
+from cobol_procedure import translate_procedure_division
 from codegen import CodeWriter
 from translation_context import TranslationContext
 from cobra_boilerplate import emit_class_header, emit_class_footer, emit_procedure_division_preamble
@@ -54,6 +55,7 @@ def parse_cobol_file(file: str, target_dir: str, dep_dir=EMPTY_STRING):
         source_line = reader.current()
         if source_line.number is not None:
             current_line.current_line_number = source_line.number
+        previous_division = current_division
         result = parse_line(source_line.text, current_division, name, first_time, current_line, reader.following_raw(), writer, context)
         current_division = result[1]
         name = result[2]
@@ -65,6 +67,16 @@ def parse_cobol_file(file: str, target_dir: str, dep_dir=EMPTY_STRING):
         context.lexical_info = current_line
         context.writer = writer
         if current_division == ABEND:
+            break
+        if current_division == COBOL_DIVISIONS[PROCEDURE_DIVISION_POS] and previous_division != current_division:
+            # the PROCEDURE DIVISION header has been handled: the rest of the
+            # source is the procedure division body, translated as a whole
+            reader.advance(1 + consumed)
+            body = []
+            while not reader.at_end():
+                body.append(reader.current())
+                reader.advance(1)
+            current_line.level = translate_procedure_division(body, name, context, writer)
             break
         # Move past this line and the following lines its statement used. The line
         # number is that of the last line passed over, as it was when lines were skipped.

@@ -126,7 +126,6 @@ class CICS05Class:
             r = self.calling_module.readq('CICS05Q',1 - 1)
             self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'TERM-ID',r[0],'TERM-ID')[1]
             self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE',r[1],'W-RESPONSE-CODE')[1]
-            self.debug_line = '31'
             self.debug_line = '33'
             if int(Get_Variable_Value(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE','W-RESPONSE-CODE'))  == 0:
                 self.debug_line = '34'
@@ -138,10 +137,8 @@ class CICS05Class:
                 if self.calling_module != None:
                     result = self.calling_module.build_map(self,'RECVMAP','',False,False)
                     self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE', result ,'W-RESPONSE-CODE')[1]
-                self.debug_line = '40'
                 self.debug_line = '41'
                 r = self.calling_module.writeq('CICS05Q',Get_Variable_Value(self.CICS05Memory,self.variables_list,'TERM-ID','TERM-ID'))
-                self.debug_line = '44'
                 self.debug_line = '46'
                 self._RETURN_CONTROL(False)
                 self.debug_line = '47'
@@ -154,14 +151,12 @@ class CICS05Class:
                     result = 0
                     self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE', result ,'W-RESPONSE-CODE')[1]
                     self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'TEST-AREA', Get_Variable_Value(self.CICS05Memory,self.variables_list,'RECVMAPI','RECVMAPI') ,'TEST-AREA')[1]
-                self.debug_line = '52'
                 self.debug_line = '54'
                 self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'HLBL2I', Get_Variable_Value(self.CICS05Memory,self.variables_list,'NAMEO','NAMEO'),'HLBL2I')[1]
                 self.debug_line = '56'
                 if self.calling_module != None:
                     result = self.calling_module.build_map(self,'HELLOMAP','',False,False)
                     self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE', result ,'W-RESPONSE-CODE')[1]
-                self.debug_line = '58'
                 self.debug_line = '60'
                 self._RETURN_TO_CICS(False)
                 self.debug_line = '61'
