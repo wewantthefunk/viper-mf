@@ -1,0 +1,23 @@
+### console
+Executing Job: HELLOW86
+--------------------
+Executing    Step: STEP1
+          Program: HELLOW86
+      Return Code: 0
+--------------------
+
+expected length : 13
+expected data   : Hello, World!
+Parameter length: 13
+Parameter data  : Hello, World!                                                                                       
+--------------------
+Job Complete
+              Start: <TIME>
+                End: <TIME>
+           Duration: <TIME>
+Highest Return Code: 0
+
+Job Results stored in file: JES2/OUTPUT/HELLOW86_<TIMESTAMP>
+[exit code 0]
+### files
+=== no files created, changed or deleted

@@ -1,0 +1,20 @@
+### console
+Executing Job: HELLOWO1
+--------------------
+Executing    Step: STEP01
+          Program: HELLOWO1
+      Return Code: 0
+--------------------
+
+hello world
+--------------------
+Job Complete
+              Start: <TIME>
+                End: <TIME>
+           Duration: <TIME>
+Highest Return Code: 0
+
+Job Results stored in file: JES2/OUTPUT/HELLOWO1_<TIMESTAMP>
+[exit code 0]
+### files
+=== no files created, changed or deleted

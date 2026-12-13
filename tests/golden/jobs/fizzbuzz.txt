@@ -1,0 +1,36 @@
+### console
+Executing Job: FIZZBUZZ
+--------------------
+Executing    Step: STEP1
+          Program: FIZZBUZZ
+      Return Code: 0
+--------------------
+
+Result for 0001 is 1           
+Result for 0002 is 2           
+Result for 0003 is FIZZ        
+Result for 0004 is 4           
+Result for 0005 is BUZZ        
+Result for 0006 is FIZZ        
+Result for 0007 is BAZ         
+Result for 0008 is 8           
+Result for 0009 is FIZZ        
+Result for 0010 is BUZZ        
+Result for 0011 is 11          
+Result for 0012 is FIZZ        
+Result for 0013 is 13          
+Result for 0014 is BAZ         
+Result for 0015 is FIZZBUZZ    
+Result for 0016 is 16          
+Result for 0017 is 17          
+--------------------
+Job Complete
+              Start: <TIME>
+                End: <TIME>
+           Duration: <TIME>
+Highest Return Code: 0
+
+Job Results stored in file: JES2/OUTPUT/FIZZBUZZ_<TIMESTAMP>
+[exit code 0]
+### files
+=== no files created, changed or deleted

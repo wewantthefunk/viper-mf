@@ -1,0 +1,31 @@
+### console
+Executing Job: HELLOW83
+--------------------
+Executing    Step: DELETESTEP
+          Program: IDCAMS
+IDC3009I ** VSAM CATALOG RETURN CODE IS 8 - REASON CODE IS IGG0CLEG-42
+IDC0551I ** ENTRY TEST.OUTPUT.FILES.SORTED(HELLOW83)
+IDC0001I FUNCTION COMPLETED, HIGHEST CONDITION CODE WAS 8
+      Return Code: 8
+--------------------
+Executing    Step: STEP01
+          Program: HELLOW83
+      Return Code: 0
+--------------------
+
+--------------------
+Job Complete
+              Start: <TIME>
+                End: <TIME>
+           Duration: <TIME>
+Highest Return Code: 8
+
+Job Results stored in file: JES2/OUTPUT/HELLOW83_<TIMESTAMP>
+[exit code 0]
+### files
+=== created: TEST/OUTPUT/FILES/SORTED/HELLOW83
+A22Atest record 5 
+XX57test record 1 
+ZY55test record 4 
+ZY61test record 3 
+7A42test record 2 

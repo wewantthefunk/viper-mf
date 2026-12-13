@@ -1,0 +1,99 @@
+from HELLOW83 import *
+# JOB NAME: HELLOW83
+from cobol_variable import *
+from datetime import datetime
+import sys, os
+class HELLOW83JCLClass:
+    def __init__(self):
+        self.is_batch = True
+        self.jes_out_file = ''
+        
+    def print_out(self, val, end_l):
+        append_file_data(self.jes_out_file + '.SYSOUT', val + end_l)
+        return
+
+    def terminate_on_callback(self):
+        return
+
+    def process_key(self, keycode: int):
+        if keycode == 27 or keycode == 13 or (keycode >= 110 and keycode <= 123):
+            return True
+        return False
+
+    def main(self, caller_module):
+        start_time = datetime.now()
+        highest_return_code = 0
+        Path("JES2/OUTPUT/").mkdir(parents=True, exist_ok=True)
+        jes_result_file = 'JES2/OUTPUT/HELLOW83_' + datetime.strftime(start_time, '%d-%b-%Y-%H-%M-%S')
+        self.jes_out_file = jes_result_file
+        append_file_data(jes_result_file, 'Executing Job: HELLOW83' + NEWLINE)
+
+# STEP: DELETESTEP
+#  PGM: IDCAMS
+        append_file_data(jes_result_file, '--------------------' + NEWLINE)
+        append_file_data(jes_result_file, 'Executing    Step: DELETESTEP' + NEWLINE)
+        append_file_data(jes_result_file, '          Program: IDCAMS' + NEWLINE)
+        if os.path.exists('TEST/OUTPUT/FILES/SORTED/HELLOW83'):
+            os.remove('TEST/OUTPUT/FILES/SORTED/HELLOW83')
+            rc = 0
+        else:
+            rc = 8
+            append_file_data(jes_result_file, 'IDC3009I ** VSAM CATALOG RETURN CODE IS 8 - REASON CODE IS IGG0CLEG-42' + NEWLINE)
+            append_file_data(jes_result_file, 'IDC0551I ** ENTRY TEST.OUTPUT.FILES.SORTED(HELLOW83)' + NEWLINE)
+            append_file_data(jes_result_file, 'IDC0001I FUNCTION COMPLETED, HIGHEST CONDITION CODE WAS 8' + NEWLINE)
+        append_file_data(jes_result_file, '      Return Code: ' + str(rc) + NEWLINE)
+        if rc > highest_return_code:
+            highest_return_code = rc
+
+# STEP: STEP01
+#  PGM: HELLOW83
+        append_file_data(jes_result_file, '--------------------' + NEWLINE)
+        append_file_data(jes_result_file, 'Executing    Step: STEP01' + NEWLINE)
+        append_file_data(jes_result_file, '          Program: HELLOW83' + NEWLINE)
+        step = HELLOW83Class()
+        step.job_name = 'HELLOW83'
+        step.job_step = 'STEP01'
+        sysout_file = jes_result_file + ".SYSOUT"
+        sysout_start = os.path.getsize(sysout_file) if os.path.exists(sysout_file) else 0
+        Path("DATA/INPUT/FILES/").mkdir(parents=True, exist_ok=True)
+        step.dd_name_list.append(['WORKFILE','DATA/INPUT/FILES/SORTTEST'])
+        os.environ['WORKFILE'] = 'DATA/INPUT/FILES/SORTTEST'
+        Path("TEST/OUTPUT/FILES/SORTED/").mkdir(parents=True, exist_ok=True)
+        step.dd_name_list.append(['OUTPUTFILE','TEST/OUTPUT/FILES/SORTED/HELLOW83'])
+        os.environ['OUTPUTFILE'] = 'TEST/OUTPUT/FILES/SORTED/HELLOW83'
+        step.main(self)
+        rc = step.get_return_code()
+        if rc > highest_return_code:
+            highest_return_code = step.get_return_code()
+        append_file_data(jes_result_file, '      Return Code: ' + str(rc) + NEWLINE + '--------------------' + NEWLINE + NEWLINE)
+        
+        Path("DATA/INPUT/FILES/").mkdir(parents=True, exist_ok=True)
+        Path("TEST/OUTPUT/FILES/SORTED/").mkdir(parents=True, exist_ok=True)
+        if os.path.exists(sysout_file):
+            with open(sysout_file, mode="rb") as file:
+                file.seek(sysout_start)
+                for line in file:
+                    line = str(line, encoding="utf-8")
+                    append_file_data(jes_result_file, line if line.endswith(NEWLINE) else line + NEWLINE)
+        if os.path.exists(sysout_file):
+            with open(sysout_file, mode="rb") as file:
+                file.seek(sysout_start)
+                for line in file:
+                    line = str(line, encoding="utf-8")
+                    append_file_data(jes_result_file, line if line.endswith(NEWLINE) else line + NEWLINE)
+        os.unsetenv('WORKFILE')
+        os.unsetenv('OUTPUTFILE')
+
+        Cleanup()
+        end_time = datetime.now()
+        append_file_data(jes_result_file, '--------------------' + NEWLINE)
+        append_file_data(jes_result_file, 'Job Complete' + NEWLINE)
+        append_file_data(jes_result_file, '              Start: {}'.format(start_time) + NEWLINE)
+        append_file_data(jes_result_file, '                End: {}'.format(end_time) + NEWLINE)
+        append_file_data(jes_result_file, '           Duration: {}'.format(end_time - start_time) + NEWLINE)
+        append_file_data(jes_result_file, 'Highest Return Code: ' + str(highest_return_code) + NEWLINE)
+        cat_file(jes_result_file)
+        print('Job Results stored in file: ' + jes_result_file)
+if __name__ == '__main__':
+    main_obj = HELLOW83JCLClass()
+    main_obj.main(main_obj)

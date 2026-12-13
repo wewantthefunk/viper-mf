@@ -1,0 +1,25 @@
+### console
+Executing Job: HELLOW12
+--------------------
+Executing    Step: STEP01
+          Program: HELLOW12
+      Return Code: 0
+--------------------
+
+expected value test record 1
+               test record 2
+               test record 3
+test record 1
+test record 2
+test record 3
+--------------------
+Job Complete
+              Start: <TIME>
+                End: <TIME>
+           Duration: <TIME>
+Highest Return Code: 0
+
+Job Results stored in file: JES2/OUTPUT/HELLOW12_<TIMESTAMP>
+[exit code 0]
+### files
+=== no files created, changed or deleted

@@ -1,0 +1,69 @@
+from FIZZBUZZ import *
+# JOB NAME: FIZZBUZZ
+from cobol_variable import *
+from datetime import datetime
+import sys, os
+class FIZZBUZZJCLClass:
+    def __init__(self):
+        self.is_batch = True
+        self.jes_out_file = ''
+        
+    def print_out(self, val, end_l):
+        append_file_data(self.jes_out_file + '.SYSOUT', val + end_l)
+        return
+
+    def terminate_on_callback(self):
+        return
+
+    def process_key(self, keycode: int):
+        if keycode == 27 or keycode == 13 or (keycode >= 110 and keycode <= 123):
+            return True
+        return False
+
+    def main(self, caller_module):
+        start_time = datetime.now()
+        highest_return_code = 0
+        Path("JES2/OUTPUT/").mkdir(parents=True, exist_ok=True)
+        jes_result_file = 'JES2/OUTPUT/FIZZBUZZ_' + datetime.strftime(start_time, '%d-%b-%Y-%H-%M-%S')
+        self.jes_out_file = jes_result_file
+        append_file_data(jes_result_file, 'Executing Job: FIZZBUZZ' + NEWLINE)
+
+# STEP: STEP1
+#  PGM: FIZZBUZZ
+        append_file_data(jes_result_file, '--------------------' + NEWLINE)
+        append_file_data(jes_result_file, 'Executing    Step: STEP1' + NEWLINE)
+        append_file_data(jes_result_file, '          Program: FIZZBUZZ' + NEWLINE)
+        step = FIZZBUZZClass()
+        step.job_name = 'FIZZBUZZ'
+        step.job_step = 'STEP1'
+        sysout_file = jes_result_file + ".SYSOUT"
+        sysout_start = os.path.getsize(sysout_file) if os.path.exists(sysout_file) else 0
+        var = COBOLVariable('parm-var', 2, 'S9', '', '', 0, 0, '01', 'COMP', 0, 4, '', 0, False)
+        ls = str(8).zfill(4)
+        l = convert_to_comp(ls, var)
+        step.main(self,str(l) + '00010017')
+        rc = step.get_return_code()
+        if rc > highest_return_code:
+            highest_return_code = step.get_return_code()
+        append_file_data(jes_result_file, '      Return Code: ' + str(rc) + NEWLINE + '--------------------' + NEWLINE + NEWLINE)
+        
+        if os.path.exists(sysout_file):
+            with open(sysout_file, mode="rb") as file:
+                file.seek(sysout_start)
+                for line in file:
+                    line = str(line, encoding="utf-8")
+                    append_file_data(jes_result_file, line if line.endswith(NEWLINE) else line + NEWLINE)
+
+        Cleanup()
+        end_time = datetime.now()
+        append_file_data(jes_result_file, '--------------------' + NEWLINE)
+        append_file_data(jes_result_file, 'Job Complete' + NEWLINE)
+        append_file_data(jes_result_file, '              Start: {}'.format(start_time) + NEWLINE)
+        append_file_data(jes_result_file, '                End: {}'.format(end_time) + NEWLINE)
+        append_file_data(jes_result_file, '           Duration: {}'.format(end_time - start_time) + NEWLINE)
+        append_file_data(jes_result_file, 'Highest Return Code: ' + str(highest_return_code) + NEWLINE)
+        cat_file(jes_result_file)
+        print('Job Results stored in file: ' + jes_result_file)
+if __name__ == '__main__':
+    main_obj = FIZZBUZZJCLClass()
+    main_obj.main(main_obj)

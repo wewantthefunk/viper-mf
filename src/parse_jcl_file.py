@@ -154,6 +154,9 @@ def write_out_step_info(job_name, step_name, program_name, args, target_dir, par
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "step = " + program_name + "Class()" + NEWLINE)
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "step.job_name = '" + job_name + "'\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "step.job_step = '" + step_name + "'\n")
+    # The .SYSOUT file is shared by all steps of the job: remember where this step's output starts
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + 'sysout_file = jes_result_file + ".SYSOUT"\n')
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "sysout_start = os.path.getsize(sysout_file) if os.path.exists(sysout_file) else 0\n")
 
     for arg in args:
         a = arg.split(DD_ARG_DELIMITER)
@@ -200,10 +203,13 @@ def write_out_step_info(job_name, step_name, program_name, args, target_dir, par
         dsn_index = check_for_dsn(a)
         disp_index = check_for_disp(a)
         if "SYSOUT=*" in a:
-            append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + 'with open(jes_result_file + ".SYSOUT", mode="rb") as file:\n')
-            append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "for line in file:\n")
-            append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 4) + 'line = str(line, encoding="utf-8")\n')
-            append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 4) + "append_file_data(jes_result_file, line + NEWLINE)\n")
+            # copy only what this step wrote to SYSOUT (it may have written nothing)
+            append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "if os.path.exists(sysout_file):\n")
+            append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + 'with open(sysout_file, mode="rb") as file:\n')
+            append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 4) + "file.seek(sysout_start)\n")
+            append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 4) + "for line in file:\n")
+            append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 5) + 'line = str(line, encoding="utf-8")\n')
+            append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 5) + "append_file_data(jes_result_file, line if line.endswith(NEWLINE) else line + NEWLINE)\n")
         if dsn_index > -1:
             split = a[dsn_index].split(EQUALS)
             split1 = split[1].split(COMMA)

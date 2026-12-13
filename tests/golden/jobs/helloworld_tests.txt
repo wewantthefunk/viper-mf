@@ -1,0 +1,44 @@
+### console
+Executing Job: HELLOWOR
+--------------------
+Executing    Step: STEP01
+          Program: HELLOWO1
+      Return Code: 0
+--------------------
+
+hello world
+--------------------
+Executing    Step: STEP02
+          Program: HELLOWO2
+      Return Code: 0
+--------------------
+
+expected value hello world
+actual value   hello world
+--------------------
+Executing    Step: STEP03
+          Program: HELLOWO3
+      Return Code: 0
+--------------------
+
+expected value hello world
+actual value   hello world
+--------------------
+Executing    Step: STEP04
+          Program: HELLOWO4
+      Return Code: 0
+--------------------
+
+expected value hello world
+actual value   hello world
+--------------------
+Job Complete
+              Start: <TIME>
+                End: <TIME>
+           Duration: <TIME>
+Highest Return Code: 0
+
+Job Results stored in file: JES2/OUTPUT/HELLOWOR_<TIMESTAMP>
+[exit code 0]
+### files
+=== no files created, changed or deleted

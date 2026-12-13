@@ -179,7 +179,13 @@ If you have pytest installed: `pytest tests/ -v`
 
 #### Golden snapshots
 
-`tests/test_golden.py` converts every example and compares the generated Python byte-for-byte against `tests/golden/translate/`. It also runs every converted batch program and compares its console output against `tests/golden/run/`. The run snapshots record current behavior, including examples that currently end in an error, so any change in behavior shows up as a failure. A few programs are not run (CICS programs, and those whose output depends on the date or random values); see `RUN_EXCLUDED` in the test.
+`tests/test_golden.py` guards against unintended changes in behavior:
+
+* **Translation:** every example `.cbl` is converted and compared byte-for-byte against `tests/golden/translate/`, and every example `.jcl` converted by Boa against `tests/golden/translate_jcl/`.
+* **Programs:** every converted batch program is run on its own (no DDs set) and its console output compared against `tests/golden/run/`.
+* **Jobs:** every converted JCL job is run as `strike.sh <JOB>_jcl` would run it, in a fresh copy of the workspace. Its console output (including the JES log) and every file it creates, changes or deletes are compared against `tests/golden/jobs/`.
+
+The run and job snapshots record current behavior, including examples that currently end in an error, so any change in behavior shows up as a failure. To keep runs repeatable, Python's random generator is seeded (for RANDSTR and FUNCTION RANDOM), the environment is minimal, and temporary paths and JES timestamps are masked. CICS programs and HELLOW15 (current date) are not run; see `RUN_EXCLUDED` in the test.
 
 After an intended change, regenerate the snapshots and review them with `git diff tests/golden`:
 
