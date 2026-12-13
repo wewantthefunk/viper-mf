@@ -4,5 +4,5 @@ error encountered:
 <class 'AttributeError'> HELLOW81.py 77
 COBOL Source File:      examples/hellow81_address_received.cbl
 COBOL File Line Number: 0
-None
+['']
 [exit code 12]

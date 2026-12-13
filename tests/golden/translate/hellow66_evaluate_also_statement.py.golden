@@ -102,8 +102,7 @@ class HELLOW66Class:
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'evaluate true/true condition successful','literal',True,False)
             self.debug_line = '30'
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)
-            self._100_PERFORM_EVALUATE(False)
-            self._100_EXIT(False)
+            self._run_paragraphs('_100_PERFORM_EVALUATE', '_100_EXIT')
             self.debug_line = '32'
             self.HELLOW66Memory = Set_Variable(self.HELLOW66Memory,self.variables_list,'TS-INDEX', 4,'TS-INDEX')[1]
             self.debug_line = '33'
@@ -118,8 +117,7 @@ class HELLOW66Class:
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'evaluate true/false condition successful','literal',True,False)
             self.debug_line = '38'
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)
-            self._100_PERFORM_EVALUATE(False)
-            self._100_EXIT(False)
+            self._run_paragraphs('_100_PERFORM_EVALUATE', '_100_EXIT')
             self.debug_line = '40'
             self.HELLOW66Memory = Set_Variable(self.HELLOW66Memory,self.variables_list,'TS-INDEX', 4,'TS-INDEX')[1]
             self.debug_line = '41'
@@ -134,8 +132,7 @@ class HELLOW66Class:
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'evaluate false/false condition successful','literal',True,False)
             self.debug_line = '46'
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)
-            self._100_PERFORM_EVALUATE(False)
-            self._100_EXIT(False)
+            self._run_paragraphs('_100_PERFORM_EVALUATE', '_100_EXIT')
             self.debug_line = '48'
             self.HELLOW66Memory = Set_Variable(self.HELLOW66Memory,self.variables_list,'TS-INDEX', 3,'TS-INDEX')[1]
             self.debug_line = '49'
@@ -150,20 +147,19 @@ class HELLOW66Class:
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'evaluate false/true condition successful','literal',True,False)
             self.debug_line = '54'
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)
-            self._100_PERFORM_EVALUATE(False)
-            self._100_EXIT(False)
+            self._run_paragraphs('_100_PERFORM_EVALUATE', '_100_EXIT')
             self.debug_line = '56'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
             raise StopRun([], self.get_return_code())
-            self.debug_line = '58'
-            self.default_fallthrough()
-            return []
-
         except Exception as e:
             self._error_handler(e)
-    def _100_PERFORM_EVALUATE(self, fallthru = False):
+            return
+        return self._run_paragraphs('_100_PERFORM_EVALUATE', None)
+
+    def _100_PERFORM_EVALUATE(self):
         try:
+            self.debug_line = '58'
             self.debug_line = '60'
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'actual message:','literal',True,False)
             self.debug_line = '61'
@@ -181,31 +177,24 @@ class HELLOW66Class:
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'evaluate false/true condition successful','literal',True,False)
                 self.debug_line = '74'
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)
-            self.debug_line = '76'
-            if fallthru:
-                self.fallthrough('_100_PERFORM_EVALUATE')
-            else:
-                return []
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _100_EXIT(self, fallthru = False):
+    def _100_EXIT(self):
         try:
+            self.debug_line = '76'
             self.debug_line = '77'
-            if fallthru:
-                self.fallthrough('_100_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            if fallthru:
-                self.fallthrough('_100_EXIT')
+
 
     def main(self,caller,*therest):
         try:
-            return self._procedure_division(caller,*therest)
+            self._procedure_division(caller,*therest)
         except GoBack:
-            return []
+            pass
+        return []
 
     def initialize2(self):
         self.is_batch = True
@@ -213,23 +202,19 @@ class HELLOW66Class:
         self.paragraph_list.append('_100_EXIT')
         return
 
-    def default_fallthrough(self):
-        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
-            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
-        return
-
-    def fallthrough(self, name):
-        if self.error_triggered:
-            return
-        count = 0
-        for pl in self.paragraph_list:
-            if pl == name and count + 1 < len(self.paragraph_list):
-                self.last_fallthrough_paragraph = count + 1
-                # jump to the next paragraph
-                exec('self.' + self.paragraph_list[count + 1] + '(True)')
-                break
-            count = count + 1
-        return
+    def _run_paragraphs(self, first, last):
+        index = self.paragraph_list.index(first)
+        while index < len(self.paragraph_list):
+            paragraph = self.paragraph_list[index]
+            target = getattr(self, paragraph)()
+            if self.error_triggered:
+                return
+            if target is not None:
+                index = self.paragraph_list.index(target)
+            elif paragraph == last:
+                return
+            else:
+                index = index + 1
 
     def retrieve_pointer(self, name):
         return Get_Variable_Value(self.HELLOW66Memory,self.variables_list,name, name)

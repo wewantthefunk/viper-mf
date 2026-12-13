@@ -1,0 +1,10 @@
+1 before the first paragraph
+2 in 1000-CHECK
+3 in 1000-EXIT
+4 back from PERFORM THRU
+5 WS-N after PERFORM UNTIL is 3: 3
+6 WS-N after 2 TIMES is 5: 5
+7 WS-N after TEST AFTER is 6: 6
+8 in 4000-B
+9 fell through into 4000-C
+[exit code 0]

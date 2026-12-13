@@ -95,8 +95,7 @@ class HELLOW75Class:
                 self.debug_line = '45'
                 self.HELLOW75Memory = Set_Variable(self.HELLOW75Memory,self.variables_list,'NO-MORE-RECORDS', 'N','NO-MORE-RECORDS')[1]
                 self.debug_line = '46'
-                self._0000_READ_FILE(False)
-                self._0000_READ_FILE_EXIT(False)
+                self._run_paragraphs('_0000_READ_FILE', '_0000_READ_FILE_EXIT')
                 self.debug_line = '47'
             else:
                 self.debug_line = '48'
@@ -110,14 +109,14 @@ class HELLOW75Class:
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
             raise StopRun([], self.get_return_code())
-            self.debug_line = '55'
-            self.default_fallthrough()
-            return []
-
         except Exception as e:
             self._error_handler(e)
-    def _0000_READ_FILE(self, fallthru = False):
+            return
+        return self._run_paragraphs('_0000_READ_FILE', None)
+
+    def _0000_READ_FILE(self):
         try:
+            self.debug_line = '55'
             self.debug_line = '56'
             self.HELLOW75Memory = Set_Variable(self.HELLOW75Memory,self.variables_list,'SEARCH-KEY', '0001','SEARCH-KEY')[1]
             self.debug_line = '58'
@@ -128,32 +127,25 @@ class HELLOW75Class:
             self.debug_line = '61'
             Display_Variable(self.calling_module, self.HELLOW75Memory,self.variables_list,'               ','literal',True,False)
             Display_Variable(self.calling_module, self.HELLOW75Memory,self.variables_list,'TEST-REC','TEST-REC',False,False)
-            self.debug_line = '63'
             Display_Variable(self.calling_module, self.HELLOW75Memory,self.variables_list,'','literal',True,True)
-            if fallthru:
-                self.fallthrough('_0000_READ_FILE')
-            else:
-                return []
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _0000_READ_FILE_EXIT(self, fallthru = False):
+    def _0000_READ_FILE_EXIT(self):
         try:
+            self.debug_line = '63'
             self.debug_line = '64'
-            if fallthru:
-                self.fallthrough('_0000_READ_FILE_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            if fallthru:
-                self.fallthrough('_0000_READ_FILE_EXIT')
+
 
     def main(self,caller,*therest):
         try:
-            return self._procedure_division(caller,*therest)
+            self._procedure_division(caller,*therest)
         except GoBack:
-            return []
+            pass
+        return []
 
     def initialize2(self):
         self.is_batch = True
@@ -161,23 +153,19 @@ class HELLOW75Class:
         self.paragraph_list.append('_0000_READ_FILE_EXIT')
         return
 
-    def default_fallthrough(self):
-        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
-            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
-        return
-
-    def fallthrough(self, name):
-        if self.error_triggered:
-            return
-        count = 0
-        for pl in self.paragraph_list:
-            if pl == name and count + 1 < len(self.paragraph_list):
-                self.last_fallthrough_paragraph = count + 1
-                # jump to the next paragraph
-                exec('self.' + self.paragraph_list[count + 1] + '(True)')
-                break
-            count = count + 1
-        return
+    def _run_paragraphs(self, first, last):
+        index = self.paragraph_list.index(first)
+        while index < len(self.paragraph_list):
+            paragraph = self.paragraph_list[index]
+            target = getattr(self, paragraph)()
+            if self.error_triggered:
+                return
+            if target is not None:
+                index = self.paragraph_list.index(target)
+            elif paragraph == last:
+                return
+            else:
+                index = index + 1
 
     def retrieve_pointer(self, name):
         return Get_Variable_Value(self.HELLOW75Memory,self.variables_list,name, name)

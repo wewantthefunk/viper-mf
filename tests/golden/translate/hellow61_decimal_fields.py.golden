@@ -131,31 +131,28 @@ class HELLOW61Class:
 
     def main(self,caller,*therest):
         try:
-            return self._procedure_division(caller,*therest)
+            self._procedure_division(caller,*therest)
         except GoBack:
-            return []
+            pass
+        return []
 
     def initialize2(self):
         self.is_batch = True
         return
 
-    def default_fallthrough(self):
-        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
-            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
-        return
-
-    def fallthrough(self, name):
-        if self.error_triggered:
-            return
-        count = 0
-        for pl in self.paragraph_list:
-            if pl == name and count + 1 < len(self.paragraph_list):
-                self.last_fallthrough_paragraph = count + 1
-                # jump to the next paragraph
-                exec('self.' + self.paragraph_list[count + 1] + '(True)')
-                break
-            count = count + 1
-        return
+    def _run_paragraphs(self, first, last):
+        index = self.paragraph_list.index(first)
+        while index < len(self.paragraph_list):
+            paragraph = self.paragraph_list[index]
+            target = getattr(self, paragraph)()
+            if self.error_triggered:
+                return
+            if target is not None:
+                index = self.paragraph_list.index(target)
+            elif paragraph == last:
+                return
+            else:
+                index = index + 1
 
     def retrieve_pointer(self, name):
         return Get_Variable_Value(self.HELLOW61Memory,self.variables_list,name, name)

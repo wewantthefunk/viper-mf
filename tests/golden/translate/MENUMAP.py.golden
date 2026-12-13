@@ -286,38 +286,27 @@ class MENUMAPClass:
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '160'
-            self._0000_MAIN_LINE(False)
+            self._run_paragraphs('_0000_MAIN_LINE', '_0000_MAIN_LINE')
+        except Exception as e:
+            self._error_handler(e)
+            return
+        return self._run_paragraphs('_0000_MAIN_LINE', None)
+
+    def _0000_MAIN_LINE(self):
+        try:
             self.debug_line = '162'
-            self.default_fallthrough()
-            return []
-
-        except Exception as e:
-            self._error_handler(e)
-    def _0000_MAIN_LINE(self, fallthru = False):
-        try:
             self.debug_line = '164'
-            self._1000_INITIAL_PROCESS_CHECK(False)
-            self._1000_EXIT(False)
+            self._run_paragraphs('_1000_INITIAL_PROCESS_CHECK', '_1000_EXIT')
             self.debug_line = '167'
-            self._2000_MAIN_PROCESS(False)
-            self._2000_EXIT(False)
+            self._run_paragraphs('_2000_MAIN_PROCESS', '_2000_EXIT')
             self.debug_line = '170'
-            self._6000_TERMINATION_ROUTINE(True)
-            if fallthru:
-                self.fallthrough('_0000_MAIN_LINE')
-            else:
-                return []
-            # not coming back because of GO TO, return statement added above
-            self.debug_line = '175'
-            if fallthru:
-                self.fallthrough('_0000_MAIN_LINE')
-            else:
-                return []
-
+            return '_6000_TERMINATION_ROUTINE'
         except Exception as e:
             self._error_handler(e)
-    def _1000_INITIAL_PROCESS_CHECK(self, fallthru = False):
+
+    def _1000_INITIAL_PROCESS_CHECK(self):
         try:
+            self.debug_line = '175'
             self.debug_line = '177'
             if Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBCALEN','EIBCALEN')  > 0 :
                 self.debug_line = '178'
@@ -385,140 +374,85 @@ class MENUMAPClass:
                 self.debug_line = '216'
                 self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', 'INVALID DATE CONVERSION ','MESSAGEO')[1]
                 self.debug_line = '218'
-                self._4100_DISPLAY_REFRSH_MAP(False)
-                self._4100_EXIT(False)
+                self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
                 self.debug_line = '220'
-                self._6000_TERMINATION_ROUTINE(True)
-                if fallthru:
-                    self.fallthrough('_1000_INITIAL_PROCESS_CHECK')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
+                return '_6000_TERMINATION_ROUTINE'
             self.debug_line = '222'
 # unknown verb ['EXEC', 'CICS', 'ASSIGN', 'APPLID(SYSTEMO)', 'USERID(USERO)', 'END-EXEC', '.']
-            self.debug_line = '228'
-            if fallthru:
-                self.fallthrough('_1000_INITIAL_PROCESS_CHECK')
-            else:
-                return []
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _00100_EXIT(self, fallthru = False):
+    def _00100_EXIT(self):
         try:
+            self.debug_line = '228'
             self.debug_line = '229'
-            if fallthru:
-                self.fallthrough('_00100_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
+
+    def _1000_EXIT(self):
+        try:
             self.debug_line = '230'
-            if fallthru:
-                self.fallthrough('_00100_EXIT')
-            else:
-                return []
-    def _1000_EXIT(self, fallthru = False):
-        try:
             self.debug_line = '231'
-            if fallthru:
-                self.fallthrough('_1000_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            self.debug_line = '236'
-            if fallthru:
-                self.fallthrough('_1000_EXIT')
-            else:
-                return []
-    def _2000_MAIN_PROCESS(self, fallthru = False):
+
+    def _2000_MAIN_PROCESS(self):
         try:
+            self.debug_line = '236'
             self.debug_line = '238'
             if int(Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBCALEN','EIBCALEN'))  > 0:
                 self.debug_line = '239'
                 if Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBAID','EIBAID')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHPF3','DFHPF3')  or Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBAID','EIBAID')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHCLEAR','DFHCLEAR') :
                     self.debug_line = '241'
-                    self._9900_EXIT_SYSTEM(True)
-                    if fallthru:
-                        self.fallthrough('_2000_MAIN_PROCESS')
-                    else:
-                        return []
-                    # not coming back because of GO TO, return statement added above
+                    return '_9900_EXIT_SYSTEM'
                     self.debug_line = '242'
                 else:
                     self.debug_line = '243'
-                    self._3000_EDIT_INPUT(True)
-                    if fallthru:
-                        self.fallthrough('_2000_MAIN_PROCESS')
-                    else:
-                        return []
-                    # not coming back because of GO TO, return statement added above
+                    return '_3000_EDIT_INPUT'
                 self.debug_line = '244'
             else:
                 self.debug_line = '245'
-                self._2100_FIRST_TIME(False)
-                self._2100_EXIT(False)
-            self.debug_line = '247'
-            if fallthru:
-                self.fallthrough('_2000_MAIN_PROCESS')
-            else:
-                return []
+                self._run_paragraphs('_2100_FIRST_TIME', '_2100_EXIT')
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _2000_EXIT(self, fallthru = False):
+    def _2000_EXIT(self):
         try:
+            self.debug_line = '247'
             self.debug_line = '248'
-            if fallthru:
-                self.fallthrough('_2000_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            self.debug_line = '250'
-            if fallthru:
-                self.fallthrough('_2000_EXIT')
-            else:
-                return []
-    def _2100_FIRST_TIME(self, fallthru = False):
+
+    def _2100_FIRST_TIME(self):
         try:
+            self.debug_line = '250'
             self.debug_line = '252'
             self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DATEO', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-TASK-DATE','WS-TASK-DATE'),'DATEO')[1]
             self.debug_line = '253'
             self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'TIMEO', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-TASK-TIME','WS-TASK-TIME'),'TIMEO')[1]
             self.debug_line = '255'
-            self._4000_DISPLAY_MAP(False)
-            self._4000_EXIT(False)
+            self._run_paragraphs('_4000_DISPLAY_MAP', '_4000_EXIT')
             self.debug_line = '258'
             self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-CA-MAP-NO', '1','WS-CA-MAP-NO')[1]
-            self.debug_line = '260'
-            if fallthru:
-                self.fallthrough('_2100_FIRST_TIME')
-            else:
-                return []
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _2100_EXIT(self, fallthru = False):
+    def _2100_EXIT(self):
         try:
+            self.debug_line = '260'
             self.debug_line = '261'
-            if fallthru:
-                self.fallthrough('_2100_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            self.debug_line = '262'
-            if fallthru:
-                self.fallthrough('_2100_EXIT')
-            else:
-                return []
-    def _3000_EDIT_INPUT(self, fallthru = False):
+
+    def _3000_EDIT_INPUT(self):
         try:
+            self.debug_line = '262'
             self.debug_line = '264'
-            self._5000_RECEIVE_MAP(False)
-            self._5000_EXIT(False)
+            self._run_paragraphs('_5000_RECEIVE_MAP', '_5000_EXIT')
             self.debug_line = '267'
             self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DATEO', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-TASK-DATE','WS-TASK-DATE'),'DATEO')[1]
             self.debug_line = '268'
@@ -530,70 +464,39 @@ class MENUMAPClass:
                     self.debug_line = '272'
                     if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 1 :
                         self.debug_line = '273'
-                        self._3100_START_TRANS1(True)
-                        if fallthru:
-                            self.fallthrough('_3000_EDIT_INPUT')
-                        else:
-                            return []
-                        # not coming back because of GO TO, return statement added above
+                        return '_3100_START_TRANS1'
                         self.debug_line = '274'
                     else:
                         self.debug_line = '275'
                         if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 2 :
                             self.debug_line = '276'
-                            self._3200_START_TRANS2(True)
-                            if fallthru:
-                                self.fallthrough('_3000_EDIT_INPUT')
-                            else:
-                                return []
-                            # not coming back because of GO TO, return statement added above
+                            return '_3200_START_TRANS2'
                             self.debug_line = '277'
                         else:
                             self.debug_line = '278'
                             if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 3 :
                                 self.debug_line = '279'
-                                self._3300_START_TRANS3(True)
-                                if fallthru:
-                                    self.fallthrough('_3000_EDIT_INPUT')
-                                else:
-                                    return []
-                                # not coming back because of GO TO, return statement added above
+                                return '_3300_START_TRANS3'
                                 self.debug_line = '280'
                             else:
                                 self.debug_line = '281'
                                 if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 4 :
                                     self.debug_line = '282'
-                                    self._3400_START_TRANS4(True)
-                                    if fallthru:
-                                        self.fallthrough('_3000_EDIT_INPUT')
-                                    else:
-                                        return []
-                                    # not coming back because of GO TO, return statement added above
+                                    return '_3400_START_TRANS4'
                                     self.debug_line = '283'
                                 else:
                                     self.debug_line = '284'
                                     if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 5 :
                                         self.debug_line = '285'
-                                        self._3500_START_TRANS5(True)
-                                        if fallthru:
-                                            self.fallthrough('_3000_EDIT_INPUT')
-                                        else:
-                                            return []
-                                        # not coming back because of GO TO, return statement added above
+                                        return '_3500_START_TRANS5'
                                         self.debug_line = '286'
                                     else:
                                         self.debug_line = '287'
                                         self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', 'ENTER A VALID SELECTION ','MESSAGEO')[1]
                                         self.debug_line = '289'
-                                        self._4100_DISPLAY_REFRSH_MAP(False)
-                                        self._4100_EXIT(False)
+                                        self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
                                         self.debug_line = '291'
-                                        self._6000_TERMINATION_ROUTINE(True)
-                                        if fallthru:
-                                            self.fallthrough('_3000_EDIT_INPUT')
-                                        else:
-                                            return []
-                                        # not coming back because of GO TO, return statement added above
+                                        return '_6000_TERMINATION_ROUTINE'
                                         self.debug_line = '292'
                                     self.debug_line = '293'
                                 self.debug_line = '294'
@@ -604,26 +507,15 @@ class MENUMAPClass:
                     self.debug_line = '298'
                     if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'SELECTI','SELECTI')  == 'X' :
                         self.debug_line = '299'
-                        self._9900_EXIT_SYSTEM(True)
-                        if fallthru:
-                            self.fallthrough('_3000_EDIT_INPUT')
-                        else:
-                            return []
-                        # not coming back because of GO TO, return statement added above
+                        return '_9900_EXIT_SYSTEM'
                         self.debug_line = '300'
                     else:
                         self.debug_line = '301'
                         self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', 'ENTER A VALID SELECTION ','MESSAGEO')[1]
                         self.debug_line = '302'
-                        self._4100_DISPLAY_REFRSH_MAP(False)
-                        self._4100_EXIT(False)
+                        self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
                         self.debug_line = '304'
-                        self._6000_TERMINATION_ROUTINE(True)
-                        if fallthru:
-                            self.fallthrough('_3000_EDIT_INPUT')
-                        else:
-                            return []
-                        # not coming back because of GO TO, return statement added above
+                        return '_6000_TERMINATION_ROUTINE'
                         self.debug_line = '305'
                     self.debug_line = '306'
                 self.debug_line = '307'
@@ -631,37 +523,22 @@ class MENUMAPClass:
                 self.debug_line = '308'
                 self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', 'PLEASE ENTER SELECTION ','MESSAGEO')[1]
                 self.debug_line = '309'
-                self._4100_DISPLAY_REFRSH_MAP(False)
-                self._4100_EXIT(False)
+                self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
                 self.debug_line = '311'
-                self._6000_TERMINATION_ROUTINE(True)
-                if fallthru:
-                    self.fallthrough('_3000_EDIT_INPUT')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
+                return '_6000_TERMINATION_ROUTINE'
                 self.debug_line = '312'
-            self.debug_line = '314'
-            if fallthru:
-                self.fallthrough('_3000_EDIT_INPUT')
-            else:
-                return []
-
         except Exception as e:
             self._error_handler(e)
-    def _3100_START_TRANS1(self, fallthru = False):
+
+    def _3100_START_TRANS1(self):
         try:
+            self.debug_line = '314'
             self.debug_line = '316'
 # unknown verb ['EXEC', 'CICS', 'START', 'INTERVAL(WS-INTERVAL)', 'TRANSID(WS-START-TRANS1)', 'TERMID(EIBTRMID)', 'REQID(WS-REQID)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
             self.debug_line = '325'
             if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
                 self.debug_line = '326'
-                self._9900_EXIT_SYSTEM(True)
-                if fallthru:
-                    self.fallthrough('_3100_START_TRANS1')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
+                return '_9900_EXIT_SYSTEM'
                 self.debug_line = '327'
             else:
                 self.debug_line = '328'
@@ -673,28 +550,17 @@ class MENUMAPClass:
             self.debug_line = '334'
             self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS1','WS-START-TRANS1'),'MNU020W-ERROR-VALUE')[1]
             self.debug_line = '336'
-            self._9000_ERROR(False)
-            self._9000_EXIT(False)
+            self._run_paragraphs('_9000_ERROR', '_9000_EXIT')
             self.debug_line = '338'
-            self._4100_DISPLAY_REFRSH_MAP(False)
-            self._4100_EXIT(False)
+            self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
             self.debug_line = '340'
-            self._6000_TERMINATION_ROUTINE(True)
-            if fallthru:
-                self.fallthrough('_3100_START_TRANS1')
-            else:
-                return []
-            # not coming back because of GO TO, return statement added above
-            self.debug_line = '342'
-            if fallthru:
-                self.fallthrough('_3100_START_TRANS1')
-            else:
-                return []
-
+            return '_6000_TERMINATION_ROUTINE'
         except Exception as e:
             self._error_handler(e)
-    def _3200_START_TRANS2(self, fallthru = False):
+
+    def _3200_START_TRANS2(self):
         try:
+            self.debug_line = '342'
             self.debug_line = '344'
 # unknown verb ['EXEC', 'CICS', 'INQUIRE', 'PROGRAM(WS-MNUCCNTL)', 'RESCOUNT(WS-MNU001OC-RESCOUNT)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
             self.debug_line = '351'
@@ -704,12 +570,7 @@ class MENUMAPClass:
                 self.debug_line = '359'
                 if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
                     self.debug_line = '360'
-                    self._3200_START_TRANS2(True)
-                    if fallthru:
-                        self.fallthrough('_3200_START_TRANS2')
-                    else:
-                        return []
-                    # not coming back because of GO TO, return statement added above
+                    return '_3200_START_TRANS2'
                     self.debug_line = '361'
                 else:
                     self.debug_line = '362'
@@ -725,18 +586,11 @@ class MENUMAPClass:
                         self.debug_line = '369'
                         self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-TRAN-RUN','WS-TRAN-RUN'),'MNU020W-ERROR-VALUE')[1]
                         self.debug_line = '371'
-                        self._9000_ERROR(False)
-                        self._9000_EXIT(False)
+                        self._run_paragraphs('_9000_ERROR', '_9000_EXIT')
                         self.debug_line = '373'
-                        self._4100_DISPLAY_REFRSH_MAP(False)
-                        self._4100_EXIT(False)
+                        self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
                         self.debug_line = '375'
-                        self._6000_TERMINATION_ROUTINE(True)
-                        if fallthru:
-                            self.fallthrough('_3200_START_TRANS2')
-                        else:
-                            return []
-                        # not coming back because of GO TO, return statement added above
+                        return '_6000_TERMINATION_ROUTINE'
                         self.debug_line = '376'
                     self.debug_line = '377'
                 self.debug_line = '378'
@@ -744,27 +598,16 @@ class MENUMAPClass:
                 self.debug_line = '379'
                 self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', ' MNUCCNTL RUNNING TRY AGAIN IN A FEW SECONDS ','MESSAGEO')[1]
                 self.debug_line = '381'
-                self._4100_DISPLAY_REFRSH_MAP(False)
-                self._4100_EXIT(False)
+                self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
                 self.debug_line = '383'
-                self._6000_TERMINATION_ROUTINE(True)
-                if fallthru:
-                    self.fallthrough('_3200_START_TRANS2')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
+                return '_6000_TERMINATION_ROUTINE'
                 self.debug_line = '384'
             self.debug_line = '386'
 # unknown verb ['EXEC', 'CICS', 'START', 'INTERVAL(WS-INTERVAL)', 'TRANSID(WS-START-TRANS2)', 'TERMID(EIBTRMID)', 'REQID(WS-REQID)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
             self.debug_line = '395'
             if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
                 self.debug_line = '396'
-                self._9900_EXIT_SYSTEM(True)
-                if fallthru:
-                    self.fallthrough('_3200_START_TRANS2')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
+                return '_9900_EXIT_SYSTEM'
                 self.debug_line = '397'
             else:
                 self.debug_line = '398'
@@ -774,28 +617,17 @@ class MENUMAPClass:
                 self.debug_line = '402'
                 self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS2','WS-START-TRANS2'),'MNU020W-ERROR-VALUE')[1]
                 self.debug_line = '404'
-                self._9000_ERROR(False)
-                self._9000_EXIT(False)
+                self._run_paragraphs('_9000_ERROR', '_9000_EXIT')
                 self.debug_line = '406'
-                self._4100_DISPLAY_REFRSH_MAP(False)
-                self._4100_EXIT(False)
+                self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
                 self.debug_line = '408'
-                self._6000_TERMINATION_ROUTINE(True)
-                if fallthru:
-                    self.fallthrough('_3200_START_TRANS2')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
-            self.debug_line = '410'
-            if fallthru:
-                self.fallthrough('_3200_START_TRANS2')
-            else:
-                return []
-
+                return '_6000_TERMINATION_ROUTINE'
         except Exception as e:
             self._error_handler(e)
-    def _3300_START_TRANS3(self, fallthru = False):
+
+    def _3300_START_TRANS3(self):
         try:
+            self.debug_line = '410'
             self.debug_line = '412'
 # unknown verb ['EXEC', 'CICS', 'INQUIRE', 'PROGRAM(WS-MNUCCNTL)', 'RESCOUNT(WS-MNU001OC-RESCOUNT)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
             self.debug_line = '419'
@@ -805,12 +637,7 @@ class MENUMAPClass:
                 self.debug_line = '428'
                 if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
                     self.debug_line = '429'
-                    self._9900_EXIT_SYSTEM(True)
-                    if fallthru:
-                        self.fallthrough('_3300_START_TRANS3')
-                    else:
-                        return []
-                    # not coming back because of GO TO, return statement added above
+                    return '_9900_EXIT_SYSTEM'
                     self.debug_line = '430'
                 else:
                     self.debug_line = '431'
@@ -820,53 +647,31 @@ class MENUMAPClass:
                     self.debug_line = '435'
                     self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS2','WS-START-TRANS2'),'MNU020W-ERROR-VALUE')[1]
                     self.debug_line = '437'
-                    self._9000_ERROR(False)
-                    self._9000_EXIT(False)
+                    self._run_paragraphs('_9000_ERROR', '_9000_EXIT')
                     self.debug_line = '439'
-                    self._4100_DISPLAY_REFRSH_MAP(False)
-                    self._4100_EXIT(False)
+                    self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
                     self.debug_line = '441'
-                    self._6000_TERMINATION_ROUTINE(True)
-                    if fallthru:
-                        self.fallthrough('_3300_START_TRANS3')
-                    else:
-                        return []
-                    # not coming back because of GO TO, return statement added above
+                    return '_6000_TERMINATION_ROUTINE'
                 self.debug_line = '442'
             else:
                 self.debug_line = '443'
                 self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', ' MNUCCNTL RUNNING TRY AGAIN IN A FEW SECONDS ','MESSAGEO')[1]
                 self.debug_line = '445'
-                self._4100_DISPLAY_REFRSH_MAP(False)
-                self._4100_EXIT(False)
+                self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
                 self.debug_line = '447'
-                self._6000_TERMINATION_ROUTINE(True)
-                if fallthru:
-                    self.fallthrough('_3300_START_TRANS3')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
-            self.debug_line = '449'
-            if fallthru:
-                self.fallthrough('_3300_START_TRANS3')
-            else:
-                return []
-
+                return '_6000_TERMINATION_ROUTINE'
         except Exception as e:
             self._error_handler(e)
-    def _3400_START_TRANS4(self, fallthru = False):
+
+    def _3400_START_TRANS4(self):
         try:
+            self.debug_line = '449'
             self.debug_line = '451'
 # unknown verb ['EXEC', 'CICS', 'START', 'INTERVAL(WS-INTERVAL)', 'TRANSID(WS-START-TRANS4)', 'TERMID(EIBTRMID)', 'REQID(WS-REQID)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
             self.debug_line = '460'
             if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
                 self.debug_line = '461'
-                self._9900_EXIT_SYSTEM(True)
-                if fallthru:
-                    self.fallthrough('_3400_START_TRANS4')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
+                return '_9900_EXIT_SYSTEM'
                 self.debug_line = '462'
             else:
                 self.debug_line = '463'
@@ -876,39 +681,23 @@ class MENUMAPClass:
                 self.debug_line = '467'
                 self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS4','WS-START-TRANS4'),'MNU020W-ERROR-VALUE')[1]
                 self.debug_line = '469'
-                self._9000_ERROR(False)
-                self._9000_EXIT(False)
+                self._run_paragraphs('_9000_ERROR', '_9000_EXIT')
                 self.debug_line = '471'
-                self._4100_DISPLAY_REFRSH_MAP(False)
-                self._4100_EXIT(False)
+                self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
                 self.debug_line = '473'
-                self._6000_TERMINATION_ROUTINE(True)
-                if fallthru:
-                    self.fallthrough('_3400_START_TRANS4')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
-            self.debug_line = '475'
-            if fallthru:
-                self.fallthrough('_3400_START_TRANS4')
-            else:
-                return []
-
+                return '_6000_TERMINATION_ROUTINE'
         except Exception as e:
             self._error_handler(e)
-    def _3500_START_TRANS5(self, fallthru = False):
+
+    def _3500_START_TRANS5(self):
         try:
+            self.debug_line = '475'
             self.debug_line = '477'
 # unknown verb ['EXEC', 'CICS', 'START', 'INTERVAL(WS-INTERVAL)', 'TRANSID(WS-START-TRANS5)', 'TERMID(EIBTRMID)', 'REQID(WS-REQID)', 'NOHANDLE', 'RESP(WS-RETURN-CODE)', 'END-EXEC', '.']
             self.debug_line = '486'
             if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-RETURN-CODE','WS-RETURN-CODE')  == Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHRESP(NORMAL)','DFHRESP(NORMAL)') :
                 self.debug_line = '487'
-                self._9900_EXIT_SYSTEM(True)
-                if fallthru:
-                    self.fallthrough('_3500_START_TRANS5')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
+                return '_9900_EXIT_SYSTEM'
                 self.debug_line = '488'
             else:
                 self.debug_line = '489'
@@ -920,28 +709,17 @@ class MENUMAPClass:
             self.debug_line = '495'
             self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-START-TRANS5','WS-START-TRANS5'),'MNU020W-ERROR-VALUE')[1]
             self.debug_line = '497'
-            self._9000_ERROR(False)
-            self._9000_EXIT(False)
+            self._run_paragraphs('_9000_ERROR', '_9000_EXIT')
             self.debug_line = '499'
-            self._4100_DISPLAY_REFRSH_MAP(False)
-            self._4100_EXIT(False)
+            self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
             self.debug_line = '501'
-            self._6000_TERMINATION_ROUTINE(True)
-            if fallthru:
-                self.fallthrough('_3500_START_TRANS5')
-            else:
-                return []
-            # not coming back because of GO TO, return statement added above
-            self.debug_line = '503'
-            if fallthru:
-                self.fallthrough('_3500_START_TRANS5')
-            else:
-                return []
-
+            return '_6000_TERMINATION_ROUTINE'
         except Exception as e:
             self._error_handler(e)
-    def _4000_DISPLAY_MAP(self, fallthru = False):
+
+    def _4000_DISPLAY_MAP(self):
         try:
+            self.debug_line = '503'
             self.debug_line = '505'
             self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'SELECTL', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-CURSOR-POS','WS-CURSOR-POS'),'SELECTL')[1]
             self.debug_line = '507'
@@ -961,42 +739,25 @@ class MENUMAPClass:
                 self.debug_line = '523'
                 self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', 'MNUMMNU','MNU020W-ERROR-VALUE')[1]
                 self.debug_line = '525'
-                self._9000_ERROR(False)
-                self._9000_EXIT(False)
+                self._run_paragraphs('_9000_ERROR', '_9000_EXIT')
                 self.debug_line = '527'
-                self._4700_SEND_SYSTEM_ERROR(False)
-                self._4700_EXIT(False)
+                self._run_paragraphs('_4700_SEND_SYSTEM_ERROR', '_4700_EXIT')
                 self.debug_line = '529'
-                self._6000_TERMINATION_ROUTINE(True)
-                if fallthru:
-                    self.fallthrough('_4000_DISPLAY_MAP')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
-            self.debug_line = '531'
-            if fallthru:
-                self.fallthrough('_4000_DISPLAY_MAP')
-            else:
-                return []
+                return '_6000_TERMINATION_ROUTINE'
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _4000_EXIT(self, fallthru = False):
+    def _4000_EXIT(self):
         try:
+            self.debug_line = '531'
             self.debug_line = '532'
-            if fallthru:
-                self.fallthrough('_4000_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            self.debug_line = '535'
-            if fallthru:
-                self.fallthrough('_4000_EXIT')
-            else:
-                return []
-    def _4100_DISPLAY_REFRSH_MAP(self, fallthru = False):
+
+    def _4100_DISPLAY_REFRSH_MAP(self):
         try:
+            self.debug_line = '535'
             self.debug_line = '537'
             self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'SELECTL', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-CURSOR-POS','WS-CURSOR-POS'),'SELECTL')[1]
             self.debug_line = '539'
@@ -1016,42 +777,25 @@ class MENUMAPClass:
                 self.debug_line = '555'
                 self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', 'MNUMMNU','MNU020W-ERROR-VALUE')[1]
                 self.debug_line = '557'
-                self._9000_ERROR(False)
-                self._9000_EXIT(False)
+                self._run_paragraphs('_9000_ERROR', '_9000_EXIT')
                 self.debug_line = '559'
-                self._4700_SEND_SYSTEM_ERROR(False)
-                self._4700_EXIT(False)
+                self._run_paragraphs('_4700_SEND_SYSTEM_ERROR', '_4700_EXIT')
                 self.debug_line = '561'
-                self._6000_TERMINATION_ROUTINE(True)
-                if fallthru:
-                    self.fallthrough('_4100_DISPLAY_REFRSH_MAP')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
-            self.debug_line = '563'
-            if fallthru:
-                self.fallthrough('_4100_DISPLAY_REFRSH_MAP')
-            else:
-                return []
+                return '_6000_TERMINATION_ROUTINE'
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _4100_EXIT(self, fallthru = False):
+    def _4100_EXIT(self):
         try:
+            self.debug_line = '563'
             self.debug_line = '564'
-            if fallthru:
-                self.fallthrough('_4100_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            self.debug_line = '566'
-            if fallthru:
-                self.fallthrough('_4100_EXIT')
-            else:
-                return []
-    def _4700_SEND_SYSTEM_ERROR(self, fallthru = False):
+
+    def _4700_SEND_SYSTEM_ERROR(self):
         try:
+            self.debug_line = '566'
             self.debug_line = '568'
             if self.calling_module != None:
                 result = self.calling_module.build_map(self,'text',Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'MESSAGEO','MESSAGEO'),False,False)
@@ -1069,39 +813,23 @@ class MENUMAPClass:
                 self.debug_line = '584'
                 self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', 'MNUMMNU','MNU020W-ERROR-VALUE')[1]
                 self.debug_line = '586'
-                self._9000_ERROR(False)
-                self._9000_EXIT(False)
+                self._run_paragraphs('_9000_ERROR', '_9000_EXIT')
                 self.debug_line = '588'
-                self._9900_EXIT_SYSTEM(True)
-                if fallthru:
-                    self.fallthrough('_4700_SEND_SYSTEM_ERROR')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
-            self.debug_line = '590'
-            if fallthru:
-                self.fallthrough('_4700_SEND_SYSTEM_ERROR')
-            else:
-                return []
+                return '_9900_EXIT_SYSTEM'
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _4700_EXIT(self, fallthru = False):
+    def _4700_EXIT(self):
         try:
+            self.debug_line = '590'
             self.debug_line = '591'
-            if fallthru:
-                self.fallthrough('_4700_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            self.debug_line = '593'
-            if fallthru:
-                self.fallthrough('_4700_EXIT')
-            else:
-                return []
-    def _5000_RECEIVE_MAP(self, fallthru = False):
+
+    def _5000_RECEIVE_MAP(self):
         try:
+            self.debug_line = '593'
             self.debug_line = '595'
             if self.calling_module != None:
                 self.MENUMAPMemory = Get_All_Variables(self, self.calling_module,self.MENUMAPMemory,self.variables_list,'MNUMMNUI')
@@ -1120,56 +848,35 @@ class MENUMAPClass:
                 self.debug_line = '608'
                 self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-VALUE', 'MNUMMNU','MNU020W-ERROR-VALUE')[1]
                 self.debug_line = '610'
-                self._9000_ERROR(False)
-                self._9000_EXIT(False)
+                self._run_paragraphs('_9000_ERROR', '_9000_EXIT')
                 self.debug_line = '612'
-                self._4100_DISPLAY_REFRSH_MAP(False)
-                self._4100_EXIT(False)
+                self._run_paragraphs('_4100_DISPLAY_REFRSH_MAP', '_4100_EXIT')
                 self.debug_line = '614'
-                self._6000_TERMINATION_ROUTINE(True)
-                if fallthru:
-                    self.fallthrough('_5000_RECEIVE_MAP')
-                else:
-                    return []
-                # not coming back because of GO TO, return statement added above
-            self.debug_line = '616'
-            if fallthru:
-                self.fallthrough('_5000_RECEIVE_MAP')
-            else:
-                return []
+                return '_6000_TERMINATION_ROUTINE'
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _5000_EXIT(self, fallthru = False):
+    def _5000_EXIT(self):
         try:
+            self.debug_line = '616'
             self.debug_line = '617'
-            if fallthru:
-                self.fallthrough('_5000_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            self.debug_line = '619'
-            if fallthru:
-                self.fallthrough('_5000_EXIT')
-            else:
-                return []
-    def _6000_TERMINATION_ROUTINE(self, fallthru = False):
+
+    def _6000_TERMINATION_ROUTINE(self):
         try:
+            self.debug_line = '619'
             self.debug_line = '621'
             self.calling_module.receive_control(False, Get_Variable_Value(self.MENUMAPMemory,self.variables_list,WS-THIS-TRANS),WS-THIS-TRANS))
 )
             sys.exit(0)
-            self.debug_line = '627'
-            if fallthru:
-                self.fallthrough('_6000_TERMINATION_ROUTINE')
-            else:
-                return []
-
         except Exception as e:
             self._error_handler(e)
-    def _9000_ERROR(self, fallthru = False):
+
+    def _9000_ERROR(self):
         try:
+            self.debug_line = '627'
             self.debug_line = '628'
 # unknown verb ['EXEC', 'CICS', 'LOAD', "PROGRAM('MNUCKXRS')", 'SET(ADDRESS', 'OF', 'CW020M1-DSECT)', 'END-EXEC', '.']
             self.debug_line = '633'
@@ -1179,30 +886,20 @@ class MENUMAPClass:
             self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'CW020M1-RESPONSE(MNU020W-RESPONSE-CODE)','CW020M1-RESPONSE(MNU020W-RESPONSE-CODE)'),'MNU020W-ERROR')[1]
             self.debug_line = '638'
             self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'MESSAGEO', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'MNU020W-ERROR-MESSAGE','MNU020W-ERROR-MESSAGE'),'MESSAGEO')[1]
-            self.debug_line = '641'
-            if fallthru:
-                self.fallthrough('_9000_ERROR')
-            else:
-                return []
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _9000_EXIT(self, fallthru = False):
+    def _9000_EXIT(self):
         try:
+            self.debug_line = '641'
             self.debug_line = '642'
-            if fallthru:
-                self.fallthrough('_9000_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            self.debug_line = '648'
-            if fallthru:
-                self.fallthrough('_9000_EXIT')
-            else:
-                return []
-    def _9900_EXIT_SYSTEM(self, fallthru = False):
+
+    def _9900_EXIT_SYSTEM(self):
         try:
+            self.debug_line = '648'
             self.debug_line = '649'
             self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-SYSTEM-ERROR', '____spaces','WS-SYSTEM-ERROR')[1]
             self.debug_line = '650'
@@ -1225,17 +922,16 @@ class MENUMAPClass:
             self.debug_line = '674'
             self.calling_module.receive_control(True)
             sys.exit(0)
-            if fallthru:
-                self.fallthrough('_9900_EXIT_SYSTEM')
-
         except Exception as e:
             self._error_handler(e)
 
+
     def main(self,caller,*therest):
         try:
-            return self._procedure_division(caller,*therest)
+            self._procedure_division(caller,*therest)
         except GoBack:
-            return []
+            pass
+        return []
 
     def initialize2(self):
         self.is_batch = False
@@ -1267,23 +963,19 @@ class MENUMAPClass:
         self.paragraph_list.append('_9900_EXIT_SYSTEM')
         return
 
-    def default_fallthrough(self):
-        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
-            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
-        return
-
-    def fallthrough(self, name):
-        if self.error_triggered:
-            return
-        count = 0
-        for pl in self.paragraph_list:
-            if pl == name and count + 1 < len(self.paragraph_list):
-                self.last_fallthrough_paragraph = count + 1
-                # jump to the next paragraph
-                exec('self.' + self.paragraph_list[count + 1] + '(True)')
-                break
-            count = count + 1
-        return
+    def _run_paragraphs(self, first, last):
+        index = self.paragraph_list.index(first)
+        while index < len(self.paragraph_list):
+            paragraph = self.paragraph_list[index]
+            target = getattr(self, paragraph)()
+            if self.error_triggered:
+                return
+            if target is not None:
+                index = self.paragraph_list.index(target)
+            elif paragraph == last:
+                return
+            else:
+                index = index + 1
 
     def retrieve_pointer(self, name):
         return Get_Variable_Value(self.MENUMAPMemory,self.variables_list,name, name)

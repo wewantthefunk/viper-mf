@@ -90,19 +90,19 @@ class FIZZBUZZClass:
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '0'
             self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'ARGUMENTS', _arg1,'ARGUMENTS',0, self.calling_module)[1]
-            self.debug_line = '28'
-            self.default_fallthrough()
-            return [Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ARGUMENTS','ARGUMENTS')]
-
         except Exception as e:
             self._error_handler(e)
-    def _0000_MAIN(self, fallthru = False):
+            return
+        return self._run_paragraphs('_0000_MAIN', None)
+
+    def _0000_MAIN(self):
         try:
+            self.debug_line = '28'
             self.debug_line = '30'
             self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER', Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'STARTING-NUMBER','STARTING-NUMBER'),'CURRENT-NUMBER')[1]
             while Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER') <= Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ENDING-NUMBER','ENDING-NUMBER'):
                 self.debug_line = '35'
-                self._1000_PROCESS_NUMBER(False)
+                self._run_paragraphs('_1000_PROCESS_NUMBER', '_1000_PROCESS_NUMBER')
                 self.debug_line = '36'
                 Display_Variable(self.calling_module, self.FIZZBUZZMemory,self.variables_list,'Result for ','literal',True,False)
                 Display_Variable(self.calling_module, self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER',False,False)
@@ -113,16 +113,12 @@ class FIZZBUZZClass:
                 self.FIZZBUZZMemory = Update_Variable(self.FIZZBUZZMemory,self.variables_list,'1','CURRENT-NUMBER','CURRENT-NUMBER')[1]
             self.debug_line = '39'
             raise GoBack()
-            self.debug_line = '42'
-            if fallthru:
-                self.fallthrough('_0000_MAIN')
-            else:
-                return [Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ARGUMENTS','ARGUMENTS')]
-
         except Exception as e:
             self._error_handler(e)
-    def _1000_PROCESS_NUMBER(self, fallthru = False):
+
+    def _1000_PROCESS_NUMBER(self):
         try:
+            self.debug_line = '42'
             self.debug_line = '43'
             self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', '____spaces','CURRENT-RESULT')[1]
             self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'FIZZ-OUT', '____spaces','FIZZ-OUT')[1]
@@ -130,7 +126,7 @@ class FIZZBUZZClass:
             self.debug_line = '44'
             self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR', 15,'THE-DIVISOR')[1]
             self.debug_line = '45'
-            self._2000_DIVIDE(False)
+            self._run_paragraphs('_2000_DIVIDE', '_2000_DIVIDE')
             self.debug_line = '46'
             if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0 :
                 self.debug_line = '47'
@@ -141,7 +137,7 @@ class FIZZBUZZClass:
                 self.debug_line = '50'
                 self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR', 3,'THE-DIVISOR')[1]
                 self.debug_line = '51'
-                self._2000_DIVIDE(False)
+                self._run_paragraphs('_2000_DIVIDE', '_2000_DIVIDE')
                 self.debug_line = '52'
                 if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0 :
                     self.debug_line = '53'
@@ -153,7 +149,7 @@ class FIZZBUZZClass:
                 self.debug_line = '57'
                 self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR', 5,'THE-DIVISOR')[1]
                 self.debug_line = '58'
-                self._2000_DIVIDE(False)
+                self._run_paragraphs('_2000_DIVIDE', '_2000_DIVIDE')
                 self.debug_line = '59'
                 if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0 :
                     self.debug_line = '60'
@@ -165,7 +161,7 @@ class FIZZBUZZClass:
                 self.debug_line = '64'
                 self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR', 7,'THE-DIVISOR')[1]
                 self.debug_line = '65'
-                self._2000_DIVIDE(False)
+                self._run_paragraphs('_2000_DIVIDE', '_2000_DIVIDE')
                 self.debug_line = '66'
                 if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0 :
                     self.debug_line = '67'
@@ -177,29 +173,24 @@ class FIZZBUZZClass:
                 self.debug_line = '71'
                 self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER'),'CURRENT-RESULT')[1]
                 self.debug_line = '72'
-            self.debug_line = '75'
-            if fallthru:
-                self.fallthrough('_1000_PROCESS_NUMBER')
-            else:
-                return [Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ARGUMENTS','ARGUMENTS')]
-
         except Exception as e:
             self._error_handler(e)
-    def _2000_DIVIDE(self, fallthru = False):
+
+    def _2000_DIVIDE(self):
         try:
+            self.debug_line = '75'
             self.debug_line = '76'
             self.FIZZBUZZMemory = Update_Variable(self.FIZZBUZZMemory,self.variables_list,Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER'), 'THE-DIVISOR', 'GIVING','/','THE-REMAINDER')[1]
-            if fallthru:
-                self.fallthrough('_2000_DIVIDE')
-
         except Exception as e:
             self._error_handler(e)
+
 
     def main(self,caller,_arg1,*therest):
         try:
-            return self._procedure_division(caller,_arg1,*therest)
+            self._procedure_division(caller,_arg1,*therest)
         except GoBack:
-            return [Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ARGUMENTS','ARGUMENTS')]
+            pass
+        return [Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ARGUMENTS','ARGUMENTS')]
 
     def initialize2(self):
         self.is_batch = True
@@ -208,23 +199,19 @@ class FIZZBUZZClass:
         self.paragraph_list.append('_2000_DIVIDE')
         return
 
-    def default_fallthrough(self):
-        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
-            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
-        return
-
-    def fallthrough(self, name):
-        if self.error_triggered:
-            return
-        count = 0
-        for pl in self.paragraph_list:
-            if pl == name and count + 1 < len(self.paragraph_list):
-                self.last_fallthrough_paragraph = count + 1
-                # jump to the next paragraph
-                exec('self.' + self.paragraph_list[count + 1] + '(True)')
-                break
-            count = count + 1
-        return
+    def _run_paragraphs(self, first, last):
+        index = self.paragraph_list.index(first)
+        while index < len(self.paragraph_list):
+            paragraph = self.paragraph_list[index]
+            target = getattr(self, paragraph)()
+            if self.error_triggered:
+                return
+            if target is not None:
+                index = self.paragraph_list.index(target)
+            elif paragraph == last:
+                return
+            else:
+                index = index + 1
 
     def retrieve_pointer(self, name):
         return Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,name, name)

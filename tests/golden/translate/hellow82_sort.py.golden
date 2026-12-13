@@ -94,25 +94,23 @@ class HELLOW82Class:
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '41'
-            self._100_SORT_INPUT(False)
-            self._100_EXIT(False)
+            self._run_paragraphs('_100_SORT_INPUT', '_100_EXIT')
             # sort the records
             key_fields = ['SORT-KEY','SORT-SUB-KEY']
             Sort_File(self._FILE_CONTROLVars,self.variables_list,'SORT-WORK-1',key_fields)
-            self._200_SORT_OUTPUT(False)
-            self._200_EXIT(False)
+            self._run_paragraphs('_200_SORT_OUTPUT', '_200_EXIT')
             self.debug_line = '46'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
             raise StopRun([], self.get_return_code())
-            self.debug_line = '48'
-            self.default_fallthrough()
-            return []
-
         except Exception as e:
             self._error_handler(e)
-    def _100_SORT_INPUT(self, fallthru = False):
+            return
+        return self._run_paragraphs('_100_SORT_INPUT', None)
+
+    def _100_SORT_INPUT(self):
         try:
+            self.debug_line = '48'
             self.debug_line = '50'
             Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'sort input','literal',True,False)
             self.debug_line = '52'
@@ -178,30 +176,20 @@ class HELLOW82Class:
                 Append_Data_To_File(self._FILE_CONTROLVars, 'SORT-RECORD-1', Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'SORT-RECORD-1','SORT-RECORD-1'))
                 self.debug_line = '75'
                 self.HELLOW82Memory = Update_Variable(self.HELLOW82Memory,self.variables_list,'1','COUNTER','COUNTER')[1]
-            self.debug_line = '84'
-            if fallthru:
-                self.fallthrough('_100_SORT_INPUT')
-            else:
-                return []
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _100_EXIT(self, fallthru = False):
+    def _100_EXIT(self):
         try:
+            self.debug_line = '84'
             self.debug_line = '86'
-            if fallthru:
-                self.fallthrough('_100_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            self.debug_line = '88'
-            if fallthru:
-                self.fallthrough('_100_EXIT')
-            else:
-                return []
-    def _200_SORT_OUTPUT(self, fallthru = False):
+
+    def _200_SORT_OUTPUT(self):
         try:
+            self.debug_line = '88'
             self.debug_line = '90'
             Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'sort output','literal',True,False)
             self.debug_line = '92'
@@ -220,31 +208,24 @@ class HELLOW82Class:
                 Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'','literal',True,True)
                 self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'COUNTER', 1,'COUNTER')[1]
                 self.debug_line = '100'
-            self.debug_line = '104'
-            if fallthru:
-                self.fallthrough('_200_SORT_OUTPUT')
-            else:
-                return []
+        except Exception as e:
+            self._error_handler(e)
 
-        except Exception as e:
-            self._error_handler(e)
-    def _200_EXIT(self, fallthru = False):
+    def _200_EXIT(self):
         try:
+            self.debug_line = '104'
             self.debug_line = '106'
-            if fallthru:
-                self.fallthrough('_200_EXIT')
-            else:
-                return
+            pass
         except Exception as e:
             self._error_handler(e)
-            if fallthru:
-                self.fallthrough('_200_EXIT')
+
 
     def main(self,caller,*therest):
         try:
-            return self._procedure_division(caller,*therest)
+            self._procedure_division(caller,*therest)
         except GoBack:
-            return []
+            pass
+        return []
 
     def initialize2(self):
         self.is_batch = True
@@ -254,23 +235,19 @@ class HELLOW82Class:
         self.paragraph_list.append('_200_EXIT')
         return
 
-    def default_fallthrough(self):
-        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
-            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
-        return
-
-    def fallthrough(self, name):
-        if self.error_triggered:
-            return
-        count = 0
-        for pl in self.paragraph_list:
-            if pl == name and count + 1 < len(self.paragraph_list):
-                self.last_fallthrough_paragraph = count + 1
-                # jump to the next paragraph
-                exec('self.' + self.paragraph_list[count + 1] + '(True)')
-                break
-            count = count + 1
-        return
+    def _run_paragraphs(self, first, last):
+        index = self.paragraph_list.index(first)
+        while index < len(self.paragraph_list):
+            paragraph = self.paragraph_list[index]
+            target = getattr(self, paragraph)()
+            if self.error_triggered:
+                return
+            if target is not None:
+                index = self.paragraph_list.index(target)
+            elif paragraph == last:
+                return
+            else:
+                index = index + 1
 
     def retrieve_pointer(self, name):
         return Get_Variable_Value(self.HELLOW82Memory,self.variables_list,name, name)

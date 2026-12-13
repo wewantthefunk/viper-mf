@@ -73,14 +73,14 @@ class LKGBCALLClass:
             self.calling_module = caller
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
-            self.debug_line = '8'
-            self.default_fallthrough()
-            return []
-
         except Exception as e:
             self._error_handler(e)
-    def _0000_MAIN(self, fallthru = False):
+            return
+        return self._run_paragraphs('_0000_MAIN', None)
+
+    def _0000_MAIN(self):
         try:
+            self.debug_line = '8'
             self.debug_line = '9'
             self.LKGBCALLMemory = Set_Variable(self.LKGBCALLMemory,self.variables_list,'WS-N', 1,'WS-N')[1]
             self.debug_line = '10'
@@ -136,40 +136,35 @@ class LKGBCALLClass:
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
             raise StopRun([], self.get_return_code())
-            if fallthru:
-                self.fallthrough('_0000_MAIN')
-
         except Exception as e:
             self._error_handler(e)
 
+
     def main(self,caller,*therest):
         try:
-            return self._procedure_division(caller,*therest)
+            self._procedure_division(caller,*therest)
         except GoBack:
-            return []
+            pass
+        return []
 
     def initialize2(self):
         self.is_batch = True
         self.paragraph_list.append('_0000_MAIN')
         return
 
-    def default_fallthrough(self):
-        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
-            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
-        return
-
-    def fallthrough(self, name):
-        if self.error_triggered:
-            return
-        count = 0
-        for pl in self.paragraph_list:
-            if pl == name and count + 1 < len(self.paragraph_list):
-                self.last_fallthrough_paragraph = count + 1
-                # jump to the next paragraph
-                exec('self.' + self.paragraph_list[count + 1] + '(True)')
-                break
-            count = count + 1
-        return
+    def _run_paragraphs(self, first, last):
+        index = self.paragraph_list.index(first)
+        while index < len(self.paragraph_list):
+            paragraph = self.paragraph_list[index]
+            target = getattr(self, paragraph)()
+            if self.error_triggered:
+                return
+            if target is not None:
+                index = self.paragraph_list.index(target)
+            elif paragraph == last:
+                return
+            else:
+                index = index + 1
 
     def retrieve_pointer(self, name):
         return Get_Variable_Value(self.LKGBCALLMemory,self.variables_list,name, name)

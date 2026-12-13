@@ -124,9 +124,9 @@ def process_verb(tokens, name: str, indent: bool, level: int, args, current_line
     elif verb == COBOL_VERB_PERFORM:
         level = process_perform_verb(tokens, name, level, current_line, next_few_lines, args, False, writer, context)
     elif verb == COBOL_VERB_GO:
-        level = process_perform_verb([COBOL_VERB_PERFORM, tokens[2], PERIOD], name, level, current_line, next_few_lines, args, True, writer, context)
-        process_exit_verbs(level, name, [COBOL_VERB_GOBACK], current_line, args, True, writer)
-        writer.write( writer.indent(level) + "# not coming back because of GO TO, return statement added above" + NEWLINE)
+        # GO TO is translated by cobol_procedure; this is only reached from
+        # generated helpers (SEARCH ... AT END), where it ends the helper
+        writer.write( writer.indent(level) + "return '" + UNDERSCORE + tokens[2].replace(PERIOD, EMPTY_STRING).replace(DASH, UNDERSCORE) + "'" + NEWLINE)
     elif verb == COBOL_VERB_IF:
         if current_line.in_else_block:
             current_line.nested_level = current_line.nested_level - 1
@@ -246,7 +246,8 @@ def process_verb(tokens, name: str, indent: bool, level: int, args, current_line
             if token.startswith(LABEL_KEYWORD):
                 s = token.split(OPEN_PARENS)
 
-                writer.write( writer.indent(level) + SELF_REFERENCE + CLASS_ERROR_FUNCTION_MEMBER + EQUALS + SELF_REFERENCE + UNDERSCORE + format(s[1].replace(CLOSE_PARENS, EMPTY_STRING)) + NEWLINE)
+                # an abend continues the program at the label, as a GO TO would
+                writer.write( writer.indent(level) + SELF_REFERENCE + CLASS_ERROR_FUNCTION_MEMBER + EQUALS + "lambda: " + SELF_REFERENCE + "_run_paragraphs('" + UNDERSCORE + format(s[1].replace(CLOSE_PARENS, EMPTY_STRING)) + "', None)" + NEWLINE)
     elif verb == CICS_VERB_SEND:
         process_send_map(tokens, level, name, writer)
     elif verb == CICS_VERB_RECEIVE:
@@ -1558,11 +1559,9 @@ def process_perform_verb(tokens, name: str, level: int, current_line: LexicalInf
         process_varying_loop(tokens, name, level, current_line, writer, context)
         level = level + 1
     elif len(tokens) == 3 or THROUGH_KEYWORD in tokens or THRU_KEYWORD in tokens:
-        func_name = UNDERSCORE + tokens[1].replace(PERIOD, EMPTY_STRING).replace(DASH, UNDERSCORE)
-        writer.write( writer.indent(level) + SELF_REFERENCE + func_name + OPEN_PARENS + str(fallthrough) + CLOSE_PARENS + NEWLINE)
-        if THROUGH_KEYWORD in tokens or THRU_KEYWORD in tokens:
-            func_name = UNDERSCORE + tokens[3].replace(PERIOD, EMPTY_STRING).replace(DASH, UNDERSCORE)
-            writer.write( writer.indent(level) + SELF_REFERENCE + func_name + OPEN_PARENS + str(fallthrough) + CLOSE_PARENS + NEWLINE)
+        from cobol_procedure import perform_call
+        last = tokens[3] if THROUGH_KEYWORD in tokens or THRU_KEYWORD in tokens else tokens[1]
+        writer.write( writer.indent(level) + perform_call(tokens[1], last) + NEWLINE)
     elif COBOL_RETURN_KEYWORD in tokens:
         if tokens[len(tokens) - 1] != PERIOD:
             tokens.append(PERIOD)
@@ -1580,8 +1579,8 @@ def process_perform_verb(tokens, name: str, level: int, current_line: LexicalInf
             end_index_2 = tokens.index(NOT_KEYWORD, end_index)
         process_verb(tokens[end_index + 1: end_index_2], name, True, level + 1, args, current_line, [], writer, context)
     elif len(tokens) == 2:
-        func_name = UNDERSCORE + tokens[1].replace(PERIOD, EMPTY_STRING).replace(DASH, UNDERSCORE)
-        writer.write( writer.indent(level) + SELF_REFERENCE + func_name + OPEN_PARENS + str(fallthrough) + CLOSE_PARENS + NEWLINE)
+        from cobol_procedure import perform_call
+        writer.write( writer.indent(level) + perform_call(tokens[1], tokens[1]) + NEWLINE)
     else:
         if tokens[1] == UNTIL_KEYWORD:
             if len(tokens) > 4:
@@ -1623,8 +1622,8 @@ def process_perform_verb(tokens, name: str, level: int, current_line: LexicalInf
                     + COLON + NEWLINE)
                 level = level + 1  
         else:
-            func_name = UNDERSCORE + tokens[1].replace(PERIOD, EMPTY_STRING).replace(DASH, UNDERSCORE)
-            writer.write( writer.indent(level) + SELF_REFERENCE + func_name + OPEN_PARENS + str(fallthrough) + CLOSE_PARENS + NEWLINE)            
+            from cobol_procedure import perform_call
+            writer.write( writer.indent(level) + perform_call(tokens[1], tokens[1]) + NEWLINE)
 
     return level
 

@@ -73,59 +73,48 @@ class HELLOW93Class:
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '12'
-            self._1000_FIRST_PARA(True)
-            return []
-            # not coming back because of GO TO, return statement added above
-            self.debug_line = '14'
-            self.default_fallthrough()
-            return []
-
+            return self._run_paragraphs('_1000_FIRST_PARA', None)
         except Exception as e:
             self._error_handler(e)
-    def _1000_FIRST_PARA(self, fallthru = False):
+            return
+        return self._run_paragraphs('_1000_FIRST_PARA', None)
+
+    def _1000_FIRST_PARA(self):
         try:
+            self.debug_line = '14'
             self.debug_line = '16'
             Display_Variable(self.calling_module, self.HELLOW93Memory,self.variables_list,'jumped to 1000-FIRST-PARA','literal',True,False)
             self.debug_line = '18'
             Display_Variable(self.calling_module, self.HELLOW93Memory,self.variables_list,'','literal',True,True)
-            self._3000_THIRD_PARA(False)
-            self.debug_line = '20'
-            if fallthru:
-                self.fallthrough('_1000_FIRST_PARA')
-            else:
-                return []
-
+            self._run_paragraphs('_3000_THIRD_PARA', '_3000_THIRD_PARA')
         except Exception as e:
             self._error_handler(e)
-    def _2000_SECOND_PARA(self, fallthru = False):
+
+    def _2000_SECOND_PARA(self):
         try:
+            self.debug_line = '20'
             self.debug_line = '22'
             Display_Variable(self.calling_module, self.HELLOW93Memory,self.variables_list,'fallthrough to 2000-SECOND-PARA','literal',True,False)
-            self.debug_line = '24'
             Display_Variable(self.calling_module, self.HELLOW93Memory,self.variables_list,'','literal',True,True)
-            if fallthru:
-                self.fallthrough('_2000_SECOND_PARA')
-            else:
-                return []
-
         except Exception as e:
             self._error_handler(e)
-    def _3000_THIRD_PARA(self, fallthru = False):
+
+    def _3000_THIRD_PARA(self):
         try:
+            self.debug_line = '24'
             self.debug_line = '26'
             Display_Variable(self.calling_module, self.HELLOW93Memory,self.variables_list,'performed 3000-THIRD-PARA','literal',True,False)
             Display_Variable(self.calling_module, self.HELLOW93Memory,self.variables_list,'','literal',True,True)
-            if fallthru:
-                self.fallthrough('_3000_THIRD_PARA')
-
         except Exception as e:
             self._error_handler(e)
 
+
     def main(self,caller,*therest):
         try:
-            return self._procedure_division(caller,*therest)
+            self._procedure_division(caller,*therest)
         except GoBack:
-            return []
+            pass
+        return []
 
     def initialize2(self):
         self.is_batch = True
@@ -134,23 +123,19 @@ class HELLOW93Class:
         self.paragraph_list.append('_3000_THIRD_PARA')
         return
 
-    def default_fallthrough(self):
-        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
-            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
-        return
-
-    def fallthrough(self, name):
-        if self.error_triggered:
-            return
-        count = 0
-        for pl in self.paragraph_list:
-            if pl == name and count + 1 < len(self.paragraph_list):
-                self.last_fallthrough_paragraph = count + 1
-                # jump to the next paragraph
-                exec('self.' + self.paragraph_list[count + 1] + '(True)')
-                break
-            count = count + 1
-        return
+    def _run_paragraphs(self, first, last):
+        index = self.paragraph_list.index(first)
+        while index < len(self.paragraph_list):
+            paragraph = self.paragraph_list[index]
+            target = getattr(self, paragraph)()
+            if self.error_triggered:
+                return
+            if target is not None:
+                index = self.paragraph_list.index(target)
+            elif paragraph == last:
+                return
+            else:
+                index = index + 1
 
     def retrieve_pointer(self, name):
         return Get_Variable_Value(self.HELLOW93Memory,self.variables_list,name, name)

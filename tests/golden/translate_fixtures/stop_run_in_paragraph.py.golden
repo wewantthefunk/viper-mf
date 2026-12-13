@@ -68,16 +68,16 @@ class LKSTOPClass:
             self.calling_module = caller
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
-            self.debug_line = '5'
-            self.default_fallthrough()
-            return []
-
         except Exception as e:
             self._error_handler(e)
-    def _0000_MAIN(self, fallthru = False):
+            return
+        return self._run_paragraphs('_0000_MAIN', None)
+
+    def _0000_MAIN(self):
         try:
+            self.debug_line = '5'
             self.debug_line = '6'
-            self._1000_A(False)
+            self._run_paragraphs('_1000_A', '_1000_A')
             self.debug_line = '7'
             Display_Variable(self.calling_module, self.LKSTOPMemory,self.variables_list,'after PERFORM - should not print','literal',True,False)
             self.debug_line = '8'
@@ -85,16 +85,12 @@ class LKSTOPClass:
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
             raise StopRun([], self.get_return_code())
-            self.debug_line = '9'
-            if fallthru:
-                self.fallthrough('_0000_MAIN')
-            else:
-                return []
-
         except Exception as e:
             self._error_handler(e)
-    def _1000_A(self, fallthru = False):
+
+    def _1000_A(self):
         try:
+            self.debug_line = '9'
             self.debug_line = '10'
             Display_Variable(self.calling_module, self.LKSTOPMemory,self.variables_list,'in 1000-A, about to STOP RUN','literal',True,False)
             self.debug_line = '11'
@@ -102,30 +98,25 @@ class LKSTOPClass:
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
             raise StopRun([], self.get_return_code())
-            self.debug_line = '12'
-            if fallthru:
-                self.fallthrough('_1000_A')
-            else:
-                return []
-
         except Exception as e:
             self._error_handler(e)
-    def _2000_B(self, fallthru = False):
+
+    def _2000_B(self):
         try:
+            self.debug_line = '12'
             self.debug_line = '13'
             Display_Variable(self.calling_module, self.LKSTOPMemory,self.variables_list,'2000-B - should not print','literal',True,False)
             Display_Variable(self.calling_module, self.LKSTOPMemory,self.variables_list,'','literal',True,True)
-            if fallthru:
-                self.fallthrough('_2000_B')
-
         except Exception as e:
             self._error_handler(e)
 
+
     def main(self,caller,*therest):
         try:
-            return self._procedure_division(caller,*therest)
+            self._procedure_division(caller,*therest)
         except GoBack:
-            return []
+            pass
+        return []
 
     def initialize2(self):
         self.is_batch = True
@@ -134,23 +125,19 @@ class LKSTOPClass:
         self.paragraph_list.append('_2000_B')
         return
 
-    def default_fallthrough(self):
-        if len(self.paragraph_list) > self.last_fallthrough_paragraph:
-            exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')
-        return
-
-    def fallthrough(self, name):
-        if self.error_triggered:
-            return
-        count = 0
-        for pl in self.paragraph_list:
-            if pl == name and count + 1 < len(self.paragraph_list):
-                self.last_fallthrough_paragraph = count + 1
-                # jump to the next paragraph
-                exec('self.' + self.paragraph_list[count + 1] + '(True)')
-                break
-            count = count + 1
-        return
+    def _run_paragraphs(self, first, last):
+        index = self.paragraph_list.index(first)
+        while index < len(self.paragraph_list):
+            paragraph = self.paragraph_list[index]
+            target = getattr(self, paragraph)()
+            if self.error_triggered:
+                return
+            if target is not None:
+                index = self.paragraph_list.index(target)
+            elif paragraph == last:
+                return
+            else:
+                index = index + 1
 
     def retrieve_pointer(self, name):
         return Get_Variable_Value(self.LKSTOPMemory,self.variables_list,name, name)

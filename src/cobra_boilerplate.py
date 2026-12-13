@@ -108,15 +108,7 @@ def emit_class_footer(context) -> None:
     current_line = context.lexical_info
     indent = writer.indent
 
-    if len(current_line.paragraph_list) > 0:
-        if current_line.last_cmd_display:
-            # end the line the paragraph's last DISPLAY started
-            writer.write(indent(BASE_LEVEL) + "Display_Variable(self.calling_module, " + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'','literal',True,True)" + NEWLINE)
-            current_line.last_cmd_display = False
-            context.last_cmd_display = False
-        writer.write(indent(BASE_LEVEL) + "if fallthru:" + NEWLINE)
-        writer.write(indent(BASE_LEVEL + 1) + "self.fallthrough('" + current_line.last_known_paragraph + SINGLE_QUOTE + CLOSE_PARENS + NEWLINE)
-
+    # the paragraphs' methods were closed by cobol_procedure
     if current_line.needs_except_block:
         writer.write(NEWLINE)
         writer.write(indent(BASE_LEVEL - 1) + "except Exception as e:" + NEWLINE)
@@ -140,10 +132,12 @@ def emit_class_footer(context) -> None:
     # (CALL inspects it); GOBACK anywhere in the program ends up here.
     writer.write(NEWLINE)
     writer.write(indent(BASE_LEVEL - 2) + "def main(self," + _main_arguments(context.args) + "):" + NEWLINE)
+    # The end of the procedure division is an implicit GOBACK.
     writer.write(indent(BASE_LEVEL - 1) + "try:" + NEWLINE)
-    writer.write(indent(BASE_LEVEL) + "return self._procedure_division(" + _main_arguments(context.args) + ")" + NEWLINE)
+    writer.write(indent(BASE_LEVEL) + "self._procedure_division(" + _main_arguments(context.args) + ")" + NEWLINE)
     writer.write(indent(BASE_LEVEL - 1) + "except GoBack:" + NEWLINE)
-    writer.write(indent(BASE_LEVEL) + "return " + using_values_expression(name, context.args) + NEWLINE)
+    writer.write(indent(BASE_LEVEL) + "pass" + NEWLINE)
+    writer.write(indent(BASE_LEVEL - 1) + "return " + using_values_expression(name, context.args) + NEWLINE)
 
     writer.write(NEWLINE)
     writer.write(indent(BASE_LEVEL - 2) + "def initialize2(self):" + NEWLINE)
@@ -152,23 +146,25 @@ def emit_class_footer(context) -> None:
         writer.write(indent(BASE_LEVEL - 1) + "self.paragraph_list.append('" + pl + "')\n")
     writer.write(indent(BASE_LEVEL - 1) + "return" + NEWLINE)
     writer.write(NEWLINE)
-    writer.write(indent(BASE_LEVEL - 2) + "def default_fallthrough(self):" + NEWLINE)
-    writer.write(indent(BASE_LEVEL - 1) + "if len(self.paragraph_list) > self.last_fallthrough_paragraph:" + NEWLINE)
-    writer.write(indent(BASE_LEVEL) + "exec('self.' + self.paragraph_list[self.last_fallthrough_paragraph] + '(True)')" + NEWLINE)
-    writer.write(indent(BASE_LEVEL - 1) + "return" + NEWLINE)
-    writer.write(NEWLINE)
-    writer.write(indent(BASE_LEVEL - 2) + "def fallthrough(self, name):" + NEWLINE)
-    writer.write(indent(BASE_LEVEL - 1) + "if self.error_triggered:" + NEWLINE)
-    writer.write(indent(BASE_LEVEL) + "return" + NEWLINE)
-    writer.write(indent(BASE_LEVEL - 1) + "count = 0" + NEWLINE)
-    writer.write(indent(BASE_LEVEL - 1) + "for pl in self.paragraph_list:" + NEWLINE)
-    writer.write(indent(BASE_LEVEL) + "if pl == name and count + 1 < len(self.paragraph_list):" + NEWLINE)
-    writer.write(indent(BASE_LEVEL + 1) + "self.last_fallthrough_paragraph = count + 1" + NEWLINE)
-    writer.write(indent(BASE_LEVEL + 1) + "# jump to the next paragraph" + NEWLINE)
-    writer.write(indent(BASE_LEVEL + 1) + "exec('self.' + self.paragraph_list[count + 1] + '(True)')" + NEWLINE)
-    writer.write(indent(BASE_LEVEL + 1) + "break" + NEWLINE)
-    writer.write(indent(BASE_LEVEL) + "count = count + 1" + NEWLINE)
-    writer.write(indent(BASE_LEVEL - 1) + "return" + NEWLINE)
+    # COBOL control flow (see cobol_procedure): run paragraphs in source order
+    # from `first`, falling through, until the end of `last` (None: the end of
+    # the program). A paragraph returns the paragraph a GO TO names, or None.
+    for line in [
+        (0, "def _run_paragraphs(self, first, last):"),
+        (1, "index = self.paragraph_list.index(first)"),
+        (1, "while index < len(self.paragraph_list):"),
+        (2, "paragraph = self.paragraph_list[index]"),
+        (2, "target = getattr(self, paragraph)()"),
+        (2, "if self.error_triggered:"),
+        (3, "return"),
+        (2, "if target is not None:"),
+        (3, "index = self.paragraph_list.index(target)"),
+        (2, "elif paragraph == last:"),
+        (3, "return"),
+        (2, "else:"),
+        (3, "index = index + 1"),
+    ]:
+        writer.write(indent(BASE_LEVEL - 2 + line[0]) + line[1] + NEWLINE)
     writer.write(NEWLINE)
     writer.write(indent(BASE_LEVEL - 2) + "def retrieve_pointer(self, name):" + NEWLINE)
     writer.write(indent(BASE_LEVEL - 1) + "return Get_Variable_Value(" + SELF_REFERENCE + name + MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + COMMA + 'name, name' + CLOSE_PARENS + NEWLINE)
