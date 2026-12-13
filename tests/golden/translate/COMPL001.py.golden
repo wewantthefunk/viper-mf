@@ -131,7 +131,7 @@ class COMPL001Class:
             self.debug_line = '83'
             if Compare(Get_Variable_Value(self.COMPL001Memory,self.variables_list,'STATUS-IN-1','STATUS-IN-1'), '=', 'H'):
                 self.debug_line = '84'
-                self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-IN-1', Get_Variable_Value(self.COMPL001Memory,self.variables_list,'STATUS-IN-2','STATUS-IN-2'),'STATUS-IN-1')[1]
+                self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-IN-1', Get_Variable_Value(self.COMPL001Memory,self.variables_list,'STATUS-IN-2','STATUS-IN-2',True),'STATUS-IN-1')[1]
                 self.debug_line = '85'
                 self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-IN-2', '____spaces','STATUS-IN-2')[1]
             self.debug_line = '88'
@@ -154,7 +154,7 @@ class COMPL001Class:
                     pass
                 elif _search1_when == 1:
                     self.debug_line = '97'
-                    self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-CAT', Get_Variable_Value(self.COMPL001Memory,self.variables_list,'ST-CATEGORY(ST-INDEX)','ST-CATEGORY(ST-INDEX)'),'STATUS-CAT')[1]
+                    self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-CAT', Get_Variable_Value(self.COMPL001Memory,self.variables_list,'ST-CATEGORY(ST-INDEX)','ST-CATEGORY(ST-INDEX)',True),'STATUS-CAT')[1]
                     self.debug_line = '99'
                     self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-RET-CD', 'A','STATUS-RET-CD')[1]
             elif Is_In_Class(Get_Variable_Value(self.COMPL001Memory,self.variables_list,'STATUS-IN-2','STATUS-IN-2'), 'BDEGHJKLMNPRSTUVWXYZ'):
@@ -163,14 +163,14 @@ class COMPL001Class:
                     self.debug_line = '106'
                     self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-RET-CD', 'A','STATUS-RET-CD')[1]
                     self.debug_line = '107'
-                    self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-CAT-1', Get_Variable_Value(self.COMPL001Memory,self.variables_list,'STATUS-IN-2','STATUS-IN-2'),'STATUS-CAT-1')[1]
+                    self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-CAT-1', Get_Variable_Value(self.COMPL001Memory,self.variables_list,'STATUS-IN-2','STATUS-IN-2',True),'STATUS-CAT-1')[1]
                     self.debug_line = '109'
                     self.COMPL001Memory = Replace_Variable_Value(self.COMPL001Memory,self.variables_list, 'STATUS-CAT-1','BDEGHLMNPRSTUVWXYZ','GGGHIHIJKHIJKKGHIJ')[1]
                 elif (Compare(Get_Variable_Value(self.COMPL001Memory,self.variables_list,'STATUS-SEX','STATUS-SEX'), '=', '2')) or (Compare(Get_Variable_Value(self.COMPL001Memory,self.variables_list,'STATUS-SEX','STATUS-SEX'), '=', 'F')):
                     self.debug_line = '114'
                     self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-RET-CD', 'A','STATUS-RET-CD')[1]
                     self.debug_line = '115'
-                    self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-CAT-1', Get_Variable_Value(self.COMPL001Memory,self.variables_list,'STATUS-IN-2','STATUS-IN-2'),'STATUS-CAT-1')[1]
+                    self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'STATUS-CAT-1', Get_Variable_Value(self.COMPL001Memory,self.variables_list,'STATUS-IN-2','STATUS-IN-2',True),'STATUS-CAT-1')[1]
                     self.debug_line = '117'
                     self.COMPL001Memory = Replace_Variable_Value(self.COMPL001Memory,self.variables_list, 'STATUS-CAT-1','DEGHJKLMNPRSTUVWXYZ','BBCDEFCDEFCDEFFBCDE')[1]
             self.debug_line = '123'

@@ -6,7 +6,8 @@ from decimal import Decimal
 
 
 def _handle_move(tokens, name, indent, level, args, current_line, next_few_lines, writer, context):
-    process_move_verb(tokens, name, indent, level, writer)
+    text_items = context.data_division.text_items() if context.data_division is not None else set()
+    process_move_verb(tokens, name, indent, level, writer, text_items)
     context.last_cmd_display = False
     current_line.last_cmd_display = False
     return level
@@ -778,7 +779,10 @@ def process_inspect_verb(tokens, name: str, level: int, current_line: LexicalInf
 
     return
 
-def process_move_verb(tokens, name: str, indent: bool, level: int, writer: CodeWriter):
+def process_move_verb(tokens, name: str, indent: bool, level: int, writer: CodeWriter, text_items=frozenset()):
+    """MOVE value TO target...: text_items are the alphanumeric data items;
+    moving a data item to one copies the source's characters as stored (a
+    PIC 99 holding 1 moves as 01), not its numeric value."""
     do_indent = writer.indent(level)
 
     if not indent:
@@ -888,6 +892,11 @@ def process_move_verb(tokens, name: str, indent: bool, level: int, writer: CodeW
     if value.startswith(MAIN_ARG_VARIABLE_PREFIX):
         suffix = ",0, self.calling_module"
 
+    target_name = target.split(OPEN_PARENS)[0]
+    is_text_target = target_name in text_items or (COLON in target and OPEN_PARENS in target)
+    if is_text_target and value.startswith("Get_Variable_Value(") and value.endswith("')") and value.count("Get_Variable_Value(") == 1:
+        value = value[:-1] + ",True)"
+
     target_memory = memory_area_for(name, target)
     writer.write( do_indent + target_memory + " = " + set_func_name + target_memory + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + target + "', " + value + ",'" + target + "'" + suffix + ")[1]" + NEWLINE)
 
@@ -896,7 +905,7 @@ def process_move_verb(tokens, name: str, indent: bool, level: int, writer: CodeW
         for x in range(4, limit):
             tokens[x - 1] = tokens[x]
         tokens.pop()
-        process_move_verb(tokens, name, indent, level, writer)
+        process_move_verb(tokens, name, indent, level, writer, text_items)
 
     return
 

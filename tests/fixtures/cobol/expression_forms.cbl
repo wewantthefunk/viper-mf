@@ -129,4 +129,10 @@
            IF WS-LONG(6:31) = '                            END'
               DISPLAY 'ok 35 continued literal: spaces to column 72'
            END-IF
+           MOVE WS-A TO WS-QUOTED
+           DISPLAY 'ok 36 PIC 99 to text keeps its digits, 01: '
+              WS-QUOTED
+           MOVE WS-PRICE TO WS-QUOTED
+           DISPLAY 'ok 37 PIC 9(3)V99 9.99 to text is 00999: '
+              WS-QUOTED
            STOP RUN.

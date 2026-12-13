@@ -1,23 +1,23 @@
 sort input
-1234test record 1 af68
-1234test record 2 QSfg
-1234test record 3 bYbw
-1234test record 4 Djfl
-1234test record 5 GF49
-1234test record 6 6DeM
-1234test record 7 cr0J
-1234test record 8 2wrp
-1234test record 9 4HQb
+1234test record 01af68
+1234test record 02QSfg
+1234test record 03bYbw
+1234test record 04Djfl
+1234test record 05GF49
+1234test record 066DeM
+1234test record 07cr0J
+1234test record 082wrp
+1234test record 094HQb
 1234test record 10vjTE
 sort output
-1234test record 1 af68
-1234test record 3 bYbw
-1234test record 7 cr0J
+1234test record 01af68
+1234test record 03bYbw
+1234test record 07cr0J
 1234test record 10vjTE
-1234test record 4 Djfl
-1234test record 5 GF49
-1234test record 2 QSfg
-1234test record 8 2wrp
-1234test record 9 4HQb
-1234test record 6 6DeM
+1234test record 04Djfl
+1234test record 05GF49
+1234test record 02QSfg
+1234test record 082wrp
+1234test record 094HQb
+1234test record 066DeM
 [exit code 0]

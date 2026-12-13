@@ -143,6 +143,24 @@ class DataDivision:
         walk(self.records)
         return places
 
+    def text_items(self) -> set:
+        """The alphanumeric items: PIC X or A, and groups (a group is
+        alphanumeric, whatever its items are)."""
+        from cobol_line_process import parse_picture
+        names = set()
+        def walk(items):
+            for item in items:
+                picture = item.clause("PIC") or item.clause("PICTURE")
+                if item.children and picture is None:
+                    names.add(item.name)
+                elif picture is not None:
+                    parsed = parse_picture(picture)
+                    if parsed is not None and parsed[0] in ("X", "A"):
+                        names.add(item.name)
+                walk(item.children)
+        walk(self.records)
+        return names
+
     def condition_names(self) -> List[str]:
         """The names of all level-88 items."""
         names = []

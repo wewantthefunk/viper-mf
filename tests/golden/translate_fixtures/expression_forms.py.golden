@@ -236,7 +236,7 @@ class LKEXPRClass:
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 19 subscript then reference modification','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '94'
-            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-FLAG', Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-ITEM(2)(1:1)','WS-ITEM(2)(1:1)'),'WS-FLAG')[1]
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-FLAG', Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-ITEM(2)(1:1)','WS-ITEM(2)(1:1)',True),'WS-FLAG')[1]
             self.debug_line = '95'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 20 MOVE WS-ITEM(2)(1:1) gives B: ','literal',True,False)
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-FLAG','WS-FLAG',False,False)
@@ -350,6 +350,18 @@ class LKEXPRClass:
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 35 continued literal: spaces to column 72','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '132'
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-QUOTED', Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-A','WS-A',True),'WS-QUOTED')[1]
+            self.debug_line = '133'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 36 PIC 99 to text keeps its digits, 01: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-QUOTED','WS-QUOTED',False,False)
+            self.debug_line = '135'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-QUOTED', Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-PRICE','WS-PRICE',True),'WS-QUOTED')[1]
+            self.debug_line = '136'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 37 PIC 9(3)V99 9.99 to text is 00999: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-QUOTED','WS-QUOTED',False,False)
+            self.debug_line = '138'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
             raise StopRun([], self.get_return_code())

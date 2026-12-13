@@ -75,7 +75,7 @@ class HELLOW77Class:
             self.debug_line = '15'
             self.HELLOW77Memory = Set_Variable(self.HELLOW77Memory,self.variables_list,'RAN-NUM', 129,'RAN-NUM')[1]
             self.debug_line = '17'
-            self.HELLOW77Memory = Set_Variable(self.HELLOW77Memory,self.variables_list,'CONV-CHAR', Get_Variable_Value(self.HELLOW77Memory,self.variables_list,'RAN-NUM','RAN-NUM'),'CONV-CHAR')[1]
+            self.HELLOW77Memory = Set_Variable(self.HELLOW77Memory,self.variables_list,'CONV-CHAR', Get_Variable_Value(self.HELLOW77Memory,self.variables_list,'RAN-NUM','RAN-NUM',True),'CONV-CHAR')[1]
             self.debug_line = '19'
             Display_Variable(self.calling_module, self.HELLOW77Memory,self.variables_list,'CONV-CHAR','CONV-CHAR',False,False)
             self.debug_line = '21'

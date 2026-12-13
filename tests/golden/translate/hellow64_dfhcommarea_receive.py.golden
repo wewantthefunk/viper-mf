@@ -75,7 +75,7 @@ class HELLOW64Class:
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '19'
-            self.HELLOW64Memory = Set_Variable(self.HELLOW64Memory,self.variables_list,'TEST-DATA', Get_Variable_Value(self.HELLOW64Memory,self.variables_list,'DFHCOMMAREA','DFHCOMMAREA'),'TEST-DATA')[1]
+            self.HELLOW64Memory = Set_Variable(self.HELLOW64Memory,self.variables_list,'TEST-DATA', Get_Variable_Value(self.HELLOW64Memory,self.variables_list,'DFHCOMMAREA','DFHCOMMAREA',True),'TEST-DATA')[1]
             self.debug_line = '21'
             Display_Variable(self.calling_module, self.HELLOW64Memory,self.variables_list,'actual value   ','literal',True,False)
             Display_Variable(self.calling_module, self.HELLOW64Memory,self.variables_list,'TEST-DATA','TEST-DATA',False,False)

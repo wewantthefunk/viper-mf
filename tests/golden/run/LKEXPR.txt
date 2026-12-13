@@ -33,4 +33,6 @@ ok 32 no SIZE ERROR phrase: 101 truncates to 01: 01
 ok 33 doubled quote, parenthesis: IT'S (OK): IT'S (OK)   
 ok 34 MOVE keeps A (B)  'C': A (B)  'C'  
 ok 35 continued literal: spaces to column 72
+ok 36 PIC 99 to text keeps its digits, 01: 01          
+ok 37 PIC 9(3)V99 9.99 to text is 00999: 00999       
 [exit code 0]

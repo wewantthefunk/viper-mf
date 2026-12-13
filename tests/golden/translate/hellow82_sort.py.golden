@@ -140,7 +140,7 @@ class HELLOW82Class:
                 self.debug_line = '60'
                 self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'NEW-KEY', '1234','NEW-KEY')[1]
                 self.debug_line = '61'
-                self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'SORT-KEY', Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'NEW-KEY','NEW-KEY'),'SORT-KEY')[1]
+                self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'SORT-KEY', Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'NEW-KEY','NEW-KEY',True),'SORT-KEY')[1]
                 self.debug_line = '63'
                 call_result = None
                 RANDSTR_obj = RANDSTRClass()
@@ -160,11 +160,11 @@ class HELLOW82Class:
                     for param, value in zip(['KEY-LEN','NEW-KEY'], call_result):
                         self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,param,value,param)[1]
                 self.debug_line = '65'
-                self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'SORT-SUB-KEY', Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'NEW-KEY','NEW-KEY'),'SORT-SUB-KEY')[1]
+                self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'SORT-SUB-KEY', Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'NEW-KEY','NEW-KEY',True),'SORT-SUB-KEY')[1]
                 self.debug_line = '67'
                 self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'SORT-DATA', 'test record','SORT-DATA')[1]
                 self.debug_line = '69'
-                self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'SORT-DATA-CNT', Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'COUNTER','COUNTER'),'SORT-DATA-CNT')[1]
+                self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'SORT-DATA-CNT', Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'COUNTER','COUNTER',True),'SORT-DATA-CNT')[1]
                 self.debug_line = '71'
                 Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'SORT-RECORD-1','SORT-RECORD-1',False,False)
                 self.debug_line = '73'

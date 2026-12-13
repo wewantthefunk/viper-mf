@@ -121,7 +121,7 @@ class CICS05Class:
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '23'
-            self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'TERM-ID', Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTRMID','EIBTRMID'),'TERM-ID')[1]
+            self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'TERM-ID', Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTRMID','EIBTRMID',True),'TERM-ID')[1]
             self.debug_line = '25'
             r = self.calling_module.readq('CICS05Q',1 - 1)
             self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'TERM-ID',r[0],'TERM-ID')[1]
@@ -150,7 +150,7 @@ class CICS05Class:
                     self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE', result ,'W-RESPONSE-CODE')[1]
                     self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'TEST-AREA', Get_Variable_Value(self.CICS05Memory,self.variables_list,'RECVMAPI','RECVMAPI') ,'TEST-AREA')[1]
                 self.debug_line = '54'
-                self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'HLBL2I', Get_Variable_Value(self.CICS05Memory,self.variables_list,'NAMEO','NAMEO'),'HLBL2I')[1]
+                self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'HLBL2I', Get_Variable_Value(self.CICS05Memory,self.variables_list,'NAMEO','NAMEO',True),'HLBL2I')[1]
                 self.debug_line = '56'
                 if self.calling_module != None:
                     result = self.calling_module.build_map(self,'HELLOMAP','',False,False)

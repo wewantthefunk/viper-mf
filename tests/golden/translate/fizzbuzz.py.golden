@@ -163,7 +163,7 @@ class FIZZBUZZClass:
             self.debug_line = '70'
             if Compare(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT'), '=', SPACES):
                 self.debug_line = '71'
-                self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER'),'CURRENT-RESULT')[1]
+                self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER',True),'CURRENT-RESULT')[1]
         except Exception as e:
             self._error_handler(e)
 

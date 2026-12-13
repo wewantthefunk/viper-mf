@@ -6,23 +6,23 @@ Executing    Step: STEP1
       Return Code: 0
 --------------------
 
-Result for 0001 is 1           
-Result for 0002 is 2           
+Result for 0001 is 0001        
+Result for 0002 is 0002        
 Result for 0003 is FIZZ        
-Result for 0004 is 4           
+Result for 0004 is 0004        
 Result for 0005 is BUZZ        
 Result for 0006 is FIZZ        
 Result for 0007 is BAZ         
-Result for 0008 is 8           
+Result for 0008 is 0008        
 Result for 0009 is FIZZ        
 Result for 0010 is BUZZ        
-Result for 0011 is 11          
+Result for 0011 is 0011        
 Result for 0012 is FIZZ        
-Result for 0013 is 13          
+Result for 0013 is 0013        
 Result for 0014 is BAZ         
 Result for 0015 is FIZZBUZZ    
-Result for 0016 is 16          
-Result for 0017 is 17          
+Result for 0016 is 0016        
+Result for 0017 is 0017        
 --------------------
 Job Complete
               Start: <TIME>

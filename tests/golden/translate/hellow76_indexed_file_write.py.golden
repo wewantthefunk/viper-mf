@@ -171,9 +171,9 @@ class HELLOW76Class:
                 for param, value in zip(['KEY-LEN','NEW-KEY'], call_result):
                     self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,param,value,param)[1]
             self.debug_line = '75'
-            self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,'SEARCH-KEY', Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'NEW-KEY','NEW-KEY'),'SEARCH-KEY')[1]
+            self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,'SEARCH-KEY', Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'NEW-KEY','NEW-KEY',True),'SEARCH-KEY')[1]
             self.debug_line = '76'
-            self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,'TEST-REC-KEY', Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'NEW-KEY','NEW-KEY'),'TEST-REC-KEY')[1]
+            self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,'TEST-REC-KEY', Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'NEW-KEY','NEW-KEY',True),'TEST-REC-KEY')[1]
             self.debug_line = '77'
             self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,'KEY-LEN', 2,'KEY-LEN')[1]
             self.debug_line = '78'
