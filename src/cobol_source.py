@@ -6,15 +6,14 @@ prep_source() (cobol_util.py) prepares the COBOL text: it drops comments, column
 "^^^<number>" suffix. This module turns those prepared lines into SourceLine
 objects, so the translator works with the text and the line number separately.
 
-The driver reads one line at a time from a LineReader. A handler that needs more
-than one line for a statement (a data entry or procedure statement spread over
-several lines) says how many of the following lines it used, and the driver moves
-past them. There are no skip counters or "resume at this text" markers.
+Before the PROCEDURE DIVISION, the driver reads one entry at a time: the lines
+through the one ending with a period (entry_length). The PROCEDURE DIVISION body
+is handed to cobol_procedure.py whole.
 """
+import re
 from dataclasses import dataclass
 from typing import List, Optional
 
-from cobol_lexicon import LINES_AHEAD
 
 LINE_NUMBER_MARKER = "^^^"
 
@@ -35,6 +34,31 @@ class SourceLine:
         if self.number is None:
             return self.text
         return self.text + LINE_NUMBER_MARKER + self.number
+
+
+_HEADER = re.compile(r"^[A-Z0-9-]+ (DIVISION|SECTION)\b")
+_LEVEL_NUMBER = re.compile(r"^\d\d? ")
+
+
+def entry_length(texts: List[str], start: int = 0) -> int:
+    """How many lines, from texts[start], make up one ENVIRONMENT or DATA
+    DIVISION entry: through the line that ends with a period. An entry missing
+    its period ends before the next division or section header."""
+    if start < len(texts) and texts[start].strip() == "":
+        return 1
+    is_copy = texts[start].strip().startswith("COPY ") if start < len(texts) else False
+    i = start
+    while i < len(texts):
+        text = texts[i].strip()
+        if i > start and _HEADER.match(text):
+            return i - start
+        if i > start and is_copy and _LEVEL_NUMBER.match(text):
+            # a COPY written without its period ends before the next data entry
+            return i - start
+        if text.endswith("."):
+            return i - start + 1
+        i += 1
+    return max(1, len(texts) - start)
 
 
 def to_source_lines(prepared_lines: List[str]) -> List[SourceLine]:
@@ -60,13 +84,10 @@ class LineReader:
     def current(self) -> SourceLine:
         return self._lines[self._pos]
 
-    def following(self, limit: int = LINES_AHEAD) -> List[SourceLine]:
-        """The lines after the current one, at most `limit` of them."""
-        return self._lines[self._pos + 1:self._pos + 1 + limit]
-
-    def following_raw(self, limit: int = LINES_AHEAD) -> List[str]:
-        """The raw text (with line-number markers) of the lines after the current one."""
-        return [line.raw for line in self.following(limit)]
+    def entry(self) -> List[SourceLine]:
+        """The current ENVIRONMENT or DATA DIVISION entry's lines (see entry_length)."""
+        rest = self._lines[self._pos:]
+        return rest[:entry_length([line.text for line in rest])]
 
     def advance(self, count: int = 1) -> List[SourceLine]:
         """Move forward `count` lines and return the lines passed over."""

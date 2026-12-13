@@ -42,17 +42,17 @@ class HELLOW41Class:
         self.initialize2()
 # DATA DIVISION
 # WORKING-STORAGE SECTION.
-        self._DataDivisionVars = Add_Variable(self.HELLOW41Memory,self._DataDivisionVars,'__anon1', 0, 'X','__anon1','',0,0,'','01','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW41Memory,self._DataDivisionVars,'HW-1', 0, 'X','__anon1','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW41Memory,self._DataDivisionVars,'FILLER__anon1', 0, 'X','FILLER__anon1','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW41Memory,self._DataDivisionVars,'HW-1', 0, 'X','FILLER__anon1','',0,0,'','02','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW41Memory,self._DataDivisionVars,'HELLO', 5, 'X','HW-1','',0,0,'','05','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW41Memory,self._DataDivisionVars,'SPC', 1, 'X','HW-1','',0,0,'','05','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW41Memory,self._DataDivisionVars,'WORLD', 5, 'x','HW-1','',0,0,'','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW41Memory,self._DataDivisionVars,'REDEFINES__anon2', 0, 'X','__anon1','HW-1',0,0,'','02','',True,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW41Memory,self._DataDivisionVars,'HW-2-R', 11, 'X','REDEFINES__anon2','HW-1',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW41Memory,self._DataDivisionVars,'FILLER__anon2', 0, 'X','FILLER__anon1','HW-1',0,0,'','02','',True,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW41Memory,self._DataDivisionVars,'HW-2-R', 11, 'X','FILLER__anon2','HW-1',0,0,'','05','',False,'')[0]
         result = Allocate_Memory(self._DataDivisionVars,self.HELLOW41Memory)
         self._DataDivisionVars = result[0]
         self.HELLOW41Memory = result[1]
-        self.HELLOW41Memory = Set_Variable(self.HELLOW41Memory,self.variables_list,'__anon1', 'hello world','__anon1')[1]
+        self.HELLOW41Memory = Set_Variable(self.HELLOW41Memory,self.variables_list,'FILLER__anon1', 'hello world','FILLER__anon1')[1]
 # EIB Fields
 # Inserted Copybook: copybooks/EIB.CPY
         self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIB-FIELDS', 0, 'X','EIB-FIELDS','',0,0,'','01','',False,'')[0]

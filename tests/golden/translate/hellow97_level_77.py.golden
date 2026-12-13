@@ -46,7 +46,7 @@ class HELLOW97Class:
         self._DataDivisionVars = Add_Variable(self.HELLOW97Memory,self._DataDivisionVars,'LEVEL-77-TEST', 13, 'X','LEVEL-77-TEST','',0,0,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW97Memory,self._DataDivisionVars,'HAS-CHILDREN', 0, 'X','HAS-CHILDREN','',0,0,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW97Memory,self._DataDivisionVars,'CHILD-1', 7, 'X','HAS-CHILDREN','',0,0,'','03','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW97Memory,self._DataDivisionVars,'FILLER', 1, 'X','HAS-CHILDREN','',0,0,'','03','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW97Memory,self._DataDivisionVars,'FILLER__anon1', 1, 'X','HAS-CHILDREN','',0,0,'','03','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW97Memory,self._DataDivisionVars,'CHILD-2', 7, 'X','HAS-CHILDREN','',0,0,'','03','',False,'')[0]
         result = Allocate_Memory(self._DataDivisionVars,self.HELLOW97Memory)
         self._DataDivisionVars = result[0]

@@ -1,45 +1,28 @@
 """
-Statement assembly: deciding which source lines make up one COBOL statement.
+Tokens of ENVIRONMENT and DATA DIVISION entries spread over several lines.
 
-The PROCEDURE DIVISION is not read here: it is parsed as a whole by
-cobol_procedure.py.
-
-Each function takes the statement's first line and the lines that follow it, and
-reports how many of the following lines belong to the statement (`consumed`).
-The caller moves its LineReader past them.
-
-The rules here were moved unchanged from the handlers in cobol_line_process.py,
-so the generated Python stays byte-for-byte the same (tests/test_golden.py). They
-keep some quirks of the original line-by-line design; changing any of them
-changes the output, so each is a deliberate, separate fix:
-
-- The following lines are the raw prepared lines ("^^^<number>" marker
-  included), as the original code saw them.
+The driver reads each entry whole (cobol_source.entry_length); these functions
+join the tokens of the entry's other lines to those of its first line. The
+PROCEDURE DIVISION is parsed separately, as a whole, by cobol_procedure.py.
 """
-from dataclasses import dataclass
 from typing import List
 
 from cobol_lexicon import (
-    CLASS_KEYWORD, COBOL_COMMENT, COBOL_CONTINUATION_CHAR, COBOL_RETURN_KEYWORD,
-    COBOL_VERB_SEARCH, COBOL_VERB_WHEN, EMPTY_STRING, END_KEYWORD, NEWLINE,
-    NOT_KEYWORD, PERIOD, SINGLE_QUOTE, SPACE, SYMBOLIC_KEYWORD,
+    CLASS_KEYWORD, COBOL_COMMENT, COBOL_CONTINUATION_CHAR, EMPTY_STRING, NEWLINE,
+    PERIOD, SINGLE_QUOTE, SPACE, SYMBOLIC_KEYWORD,
 )
-from cobol_source import LINE_NUMBER_MARKER
 from string_util import parse_line_tokens
 
 
-def continue_data_entry(line: str, tokens: List[str], following_raw: List[str]) -> int:
-    """Append the tokens of a DATA DIVISION entry's continuation lines to `tokens`.
+def continue_data_entry(line: str, tokens: List[str], following_raw: List[str]) -> None:
+    """Append the tokens of a DATA DIVISION entry's other lines to `tokens`.
 
-    Joins continued literals (a "-" in the indicator column). Returns how many of
-    the following lines belong to the entry, comment lines included.
+    Joins continued literals (a "-" in the indicator column).
     """
-    consumed = 0
     if line.endswith(PERIOD):
-        return consumed
+        return
 
     for nl in following_raw:
-        consumed = consumed + 1
         if nl[7:].startswith(COBOL_COMMENT):
             continue
         nlt = parse_line_tokens(nl[7:].replace(NEWLINE, EMPTY_STRING), SPACE, EMPTY_STRING, True)
@@ -72,8 +55,6 @@ def continue_data_entry(line: str, tokens: List[str], following_raw: List[str]) 
 
         if PERIOD in nlt:
             break
-
-    return consumed
 
 
 def gather_select_tokens(tokens: List[str], following_raw: List[str]) -> None:

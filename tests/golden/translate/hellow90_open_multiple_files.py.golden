@@ -54,17 +54,17 @@ class HELLOW90Class:
         self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'TEST-REC', 0, 'X','TEST-REC','',0,0,'','01','',False,'')[0]
 # this is where we will associate the record TEST-REC to the file INPUTFILE
         self._FILE_CONTROLVars = Set_File_Record(self._FILE_CONTROLVars, 'INPUTFILE','TEST-REC')
-        self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'FILLER', 10, 'X','TEST-REC','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'FILLER__anon1', 10, 'X','TEST-REC','',0,0,'','02','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'RRB-NUMBER', 14, 'X','TEST-REC','',0,0,'','02','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'TEST-REC-2', 0, 'X','TEST-REC-2','',0,0,'','01','',False,'')[0]
 # this is where we will associate the record TEST-REC-2 to the file INPUTFLE2
         self._FILE_CONTROLVars = Set_File_Record(self._FILE_CONTROLVars, 'INPUTFLE2','TEST-REC-2')
-        self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'FILLER', 10, 'X','TEST-REC-2','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'FILLER__anon2', 10, 'X','TEST-REC-2','',0,0,'','02','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'RRB-NUMBER-2', 14, 'X','TEST-REC-2','',0,0,'','02','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'TEST-REC-3', 0, 'X','TEST-REC-3','',0,0,'','01','',False,'')[0]
 # this is where we will associate the record TEST-REC-3 to the file OUTPUTFILE
         self._FILE_CONTROLVars = Set_File_Record(self._FILE_CONTROLVars, 'OUTPUTFILE','TEST-REC-3')
-        self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'FILLER', 10, 'X','TEST-REC-3','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'FILLER__anon3', 10, 'X','TEST-REC-3','',0,0,'','02','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'RRB-NUMBER-3', 14, 'X','TEST-REC-3','',0,0,'','02','',False,'')[0]
 # WORKING-STORAGE SECTION.
         self._DataDivisionVars = Add_Variable(self.HELLOW90Memory,self._DataDivisionVars,'FILE-STATUS', 2, 'X','FILE-STATUS','',0,0,'','01','',False,'')[0]

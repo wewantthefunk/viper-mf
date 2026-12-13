@@ -55,12 +55,10 @@ def prep_source(r_lines: list, track_debug_lines = True):
     return raw_lines
 
 def prep_copybook(current_line: LexicalInfo, copybook: str, next_few_lines):
-    """Read a copybook and apply COPY ... REPLACING. next_few_lines are the raw lines
-    after the COPY statement. Returns [copybook lines, copybook path, lines used],
-    where "lines used" is how many of next_few_lines belong to the COPY statement,
-    or None if the copybook was not found."""
+    """Read a copybook and apply COPY ... REPLACING. next_few_lines are the COPY
+    statement's other lines. Returns [copybook lines, copybook path], or None if
+    the copybook was not found."""
     has_replacing_keyword = False
-    lines_used = 0
     if not copybook.endswith(PERIOD) and REPLACING_KEYWORD not in copybook:
         # The COPY statement continues up to the line ending with a period; only a
         # REPLACING within those lines belongs to it.
@@ -92,10 +90,8 @@ def prep_copybook(current_line: LexicalInfo, copybook: str, next_few_lines):
             for next_line in next_few_lines:
                 replace_info.append(next_line.replace(REPLACING_KEYWORD, EMPTY_STRING))
                 if next_line.rstrip().endswith("==" + PERIOD):
-                    lines_used = c + 1
                     break
                 elif next_line.rstrip().endswith(PERIOD) and BY_KEYWORD in next_line:
-                    lines_used = c + 1
                     break
                 c = c + 1
         if temp == copybook + REPLACING_KEYWORD:
@@ -214,4 +210,4 @@ def prep_copybook(current_line: LexicalInfo, copybook: str, next_few_lines):
     #delete_file("temp_cpybook.txt")
     copy_file("temp_cpybook.txt", copybook + "_copybook.txt")
 
-    return [result_lines, copybook, lines_used]
+    return [result_lines, copybook]

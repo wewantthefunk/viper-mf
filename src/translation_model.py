@@ -6,16 +6,8 @@ Translation model types for Cobra (LexicalInfo, Replacement).
 class LexicalInfo:
     def __init__(self):
         self.current_section = ""
-        self.highest_ws_level = 0
-        self.first_line_section = False
-        self.highest_var_name = ""
-        self.highest_var_name_subs = 0
         self.level = 1
         self.import_statement = []
-        self.redefines = ""
-        self.redefines_level = "01"
-        self.cascade_data_type = ""
-        self.cascade_init_value = ""
         self.needs_except_block = False
         self.last_known_index = 0
         self.source_filename = "unknown"

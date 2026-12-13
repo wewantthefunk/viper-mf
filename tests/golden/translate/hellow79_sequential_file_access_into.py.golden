@@ -50,7 +50,7 @@ class HELLOW79Class:
         self._DataDivisionVars = Add_Variable(self.HELLOW79Memory,self._DataDivisionVars,'TEST-REC', 0, 'X','TEST-REC','',0,0,'','01','',False,'')[0]
 # this is where we will associate the record TEST-REC to the file INPUTFILE
         self._FILE_CONTROLVars = Set_File_Record(self._FILE_CONTROLVars, 'INPUTFILE','TEST-REC')
-        self._DataDivisionVars = Add_Variable(self.HELLOW79Memory,self._DataDivisionVars,'FILLER', 10, 'X','TEST-REC','',0,0,'','02','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW79Memory,self._DataDivisionVars,'FILLER__anon1', 10, 'X','TEST-REC','',0,0,'','02','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW79Memory,self._DataDivisionVars,'RRB-NUMBER', 14, 'X','TEST-REC','',0,0,'','02','',False,'')[0]
 # WORKING-STORAGE SECTION.
         self._DataDivisionVars = Add_Variable(self.HELLOW79Memory,self._DataDivisionVars,'NO-MORE-RECORDS', 1, 'X','NO-MORE-RECORDS','',0,0,'','01','',False,'')[0]

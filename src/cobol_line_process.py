@@ -49,10 +49,18 @@ def process_environment_division_line(line: str, current_section: str, name: str
         if current_section not in current_line.sections_list:
             current_line.sections_list.append(current_section)
         writer.write("# " + current_section + NEWLINE)
-    elif tokens[0] == CLASS_KEYWORD:
-        create_class_variable(tokens, name, next_few_lines, current_section, writer, context)
-    elif tokens[0] == SYMBOLIC_KEYWORD:
-        create_symbolic_variable(tokens, name, next_few_lines, current_section, current_line, context.args, writer, context)
+    elif tokens[0] in (CLASS_KEYWORD, SYMBOLIC_KEYWORD):
+        # one SPECIAL-NAMES sentence can hold several CLASS and SYMBOLIC clauses,
+        # each starting a line
+        clause_lines = [line] + [l.strip() for l in next_few_lines]
+        for i, clause_line in enumerate(clause_lines):
+            clause_tokens = parse_line_tokens(clause_line, SPACE, EMPTY_STRING, True)
+            if not clause_tokens:
+                continue
+            if clause_tokens[0] == CLASS_KEYWORD:
+                create_class_variable(clause_tokens, name, clause_lines[i + 1:], current_section, writer, context)
+            elif clause_tokens[0] == SYMBOLIC_KEYWORD:
+                create_symbolic_variable(clause_tokens, name, clause_lines[i + 1:], current_section, current_line, context.args, writer, context)
 
     return [line, current_line, name, current_section, next_few_lines, context.args]
 
@@ -164,16 +172,11 @@ def create_file_variable(tokens, name: str, next_few_lines, current_section: str
     writer.write(writer.indent(2) + SELF_REFERENCE + "_FILE_CONTROLVars = result" + NEWLINE)
 
 def process_data_division_line(line: str, current_section: str, name: str, current_line: LexicalInfo, next_few_lines, context: TranslationContext, writer: CodeWriter):
-    """Translate one DATA DIVISION line. Returns [line, section, name, current_line, consumed],
-    where consumed is how many of next_few_lines belonged to this line's entry."""
-    consumed = 0
+    """Translate one DATA DIVISION entry (`line` and the entry's other lines,
+    next_few_lines). Returns [line, section, name, current_line]."""
     if line in DATA_DIVISION_SECTIONS:
         current_section = line
-        current_line.first_line_section = True
-        current_line.highest_ws_level = 99
-        context.data_division_var_stack = []
-        context.data_division_level_stack = []
-        context.data_division_cascade_stack = []
+        data_division_for(name, context, writer).new_section()
         writer.write("# " + current_section + NEWLINE)
     else:
         tokens = parse_line_tokens(line, SPACE, EMPTY_STRING, True)
@@ -182,343 +185,45 @@ def process_data_division_line(line: str, current_section: str, name: str, curre
             if line.startswith(SD_KEYWORD):
                 context.data_division_file_record = context.data_division_file_record + SORT_IDENTIFIER
         elif line.startswith(COPYBOOK_KEYWORD):
-            consumed = insert_copybook(writer, line.replace(COPYBOOK_KEYWORD, EMPTY_STRING).strip(), current_line, name, current_section, next_few_lines, context)
+            insert_copybook(writer, line.replace(COPYBOOK_KEYWORD, EMPTY_STRING).strip(), current_line, name, current_section, next_few_lines, context)
         else:
             if line[0:2].isnumeric() == False:
-                return [line, current_section, name, current_line, consumed]
+                return [line, current_section, name, current_line]
 
-            if '01  PARAMETERS.' in line:
-                x = 0
+            create_variable(line, current_line, name, current_section, next_few_lines, context.args, False, writer, context)
 
-            consumed = create_variable(line, current_line, name, current_section, next_few_lines, context.args, False, writer, context)
+    return [line, current_section, name, current_line]
 
-            if context.data_division_file_record != EMPTY_STRING and tokens[0].isnumeric():
-                fr = tokens[1]
-                if len(context.data_division_var_stack) > 0:
-                    fr = context.data_division_var_stack[0]
-                writer.write("# this is where we will associate the record " + tokens[1] + " to the file " + context.data_division_file_record + NEWLINE)
-                writer.write(writer.indent(2) + "self._FILE_CONTROLVars = Set_File_Record(self._FILE_CONTROLVars, '" + context.data_division_file_record + "','" + fr + "')" + NEWLINE)
-                context.data_division_file_record = EMPTY_STRING
-
-    return [line, current_section, name, current_line, consumed]
+def data_division_for(name: str, context: TranslationContext, writer: CodeWriter, is_eib=False):
+    """The program's data items (or, is_eib, the EIB copybook's)."""
+    from cobol_data import DataDivision
+    if is_eib:
+        if context.eib_data_division is None:
+            context.eib_data_division = DataDivision(name, context, writer, True)
+        return context.eib_data_division
+    if context.data_division is None:
+        context.data_division = DataDivision(name, context, writer)
+    return context.data_division
 
 def create_variable(line: str, current_line: LexicalInfo, name: str, current_section: str, next_few_lines, args, is_eib=False, writer: CodeWriter = None, context: TranslationContext = None):
+    """Translate the data description entry `line` (next_few_lines: the
+    entry's other lines)."""
     if context is None:
         raise ValueError("create_variable requires context")
 
     tokens = parse_line_tokens(line, SPACE, EMPTY_STRING, False)
-    if len(tokens) == 0:
-        return 0
+    if len(tokens) == 0 or tokens[0].isnumeric() == False:
+        return
 
-    if tokens[0].isnumeric() == False:
-        return 0
-    
-    # convert level 77 variables to level 01 variables
-    # they are just level 01 variables with no children
-    if tokens[0] == "77":
-        tokens[0] = "01"
+    continue_data_entry(line, tokens, next_few_lines)
+    data_division = data_division_for(name, context, writer, is_eib)
+    data_division.writer = writer
+    item = data_division.add_entry(tokens)
 
-    cascade_data_type = current_line.cascade_data_type
-    hard_cascade_type = False
-
-    if COMP_3_KEYWORD in tokens:
-        cascade_data_type = COMP_3_KEYWORD
-        hard_cascade_type = True
-    elif COMP_KEYWORD in tokens or BINARY_KEYWORD in tokens:
-        cascade_data_type = COMP_KEYWORD
-        hard_cascade_type = True
-    elif COMP_5_KEYWORD in tokens:
-        cascade_data_type = COMP_5_KEYWORD
-        hard_cascade_type = True
-
-    consumed = continue_data_entry(line, tokens, next_few_lines)
-
-    if len(tokens) < 1:
-        return consumed
-    if len(tokens) < 2:
-        tokens.append(context.next_generated_name())
-        if tokens[0] == "01":
-            cascade_data_type = EMPTY_STRING
-
-    if VALUE_CLAUSE == tokens[1] or OCCURS_CLAUSE == tokens[1]:
-        tokens.insert(1, context.next_generated_name())
-
-    is_top_redefines = 'False'
-    if REDEFINES_KEYWORD in tokens:
-        is_top_redefines = 'True'
-        if tokens[1] == REDEFINES_KEYWORD:
-            tokens.insert(1, REDEFINES_KEYWORD + context.next_generated_name())
-        current_line.redefines = tokens[tokens.index(REDEFINES_KEYWORD) + 1]
-        current_line.redefines_level = tokens[0]
-        if current_line.redefines not in context.data_division_redefines_stack:
-            context.data_division_redefines_stack.append(current_line.redefines)
-    elif int(tokens[0]) <= int(current_line.redefines_level):
-        if len(context.data_division_redefines_stack) > 0:
-            context.data_division_redefines_stack.pop()
-        if len(context.data_division_redefines_stack) > 0:
-            current_line.redefines = context.data_division_redefines_stack[len(context.data_division_redefines_stack) - 1]
-        else:
-            current_line.redefines = EMPTY_STRING
-        current_line.redefines_level = tokens[0]
-        if not hard_cascade_type:
-            current_line.cascade_data_type = EMPTY_STRING
-            current_line.cascade_init_value = EMPTY_STRING
-            cascade_data_type = EMPTY_STRING
-            if len(context.data_division_cascade_stack) > 0:
-                context.data_division_cascade_stack.pop()
-    tokens[1] = tokens[1].replace(PERIOD, EMPTY_STRING)
-    tokens[0] = tokens[0].replace(PERIOD, EMPTY_STRING)
-
-    occurs_length = 0
-    index_var = EMPTY_STRING
-
-    if len(tokens) == 2 or (PIC_CLAUSE not in tokens and POINTER_CLAUSE not in tokens):  
-        new_level = tokens[0]
-        while len(context.data_division_level_stack) > 0 and int(new_level) <= int(context.data_division_level_stack[len(context.data_division_level_stack) - 1]):
-                context.data_division_level_stack.pop()
-                context.data_division_var_stack.pop()
-                if len(context.data_division_cascade_stack) > 0:
-                    context.data_division_cascade_stack.pop()
-
-        if len(context.data_division_cascade_stack) > 0:
-            if context.data_division_cascade_stack[len(context.data_division_cascade_stack) - 1] != cascade_data_type and cascade_data_type not in tokens:
-                cascade_data_type = context.data_division_cascade_stack[len(context.data_division_cascade_stack) - 1]
-
-        if len(context.data_division_var_stack) == 0:
-            context.data_division_level_stack.append(tokens[0])
-            context.data_division_var_stack.append(tokens[1])
-            context.data_division_cascade_stack.append(cascade_data_type)
-            current_line.highest_var_name = context.data_division_var_stack[len(context.data_division_var_stack) - 1]
-            current_line.highest_ws_level = int(context.data_division_level_stack[len(context.data_division_level_stack) - 1])
-            
-        if current_line.highest_var_name == EMPTY_STRING:
-            current_line.highest_ws_level = int(tokens[0])
-            current_line.highest_var_name = tokens[1] 
-            if (tokens[1] not in context.data_division_var_stack):
-                context.data_division_var_stack.append(tokens[1])
-                context.data_division_level_stack.append(tokens[0])
-                context.data_division_cascade_stack.append(cascade_data_type)
-        elif int(tokens[0]) == int(context.data_division_level_stack[len(context.data_division_level_stack) - 1]):
-            if len(context.data_division_var_stack) > 0:
-                context.data_division_var_stack.pop()
-            if len(context.data_division_level_stack) > 0:
-                context.data_division_level_stack.pop()
-            if len(context.data_division_cascade_stack) > 0:
-                context.data_division_cascade_stack.pop()
-            if len(context.data_division_var_stack) == 0:
-                context.data_division_level_stack.append(tokens[0])
-                context.data_division_var_stack.append(tokens[1])
-                context.data_division_cascade_stack.append(cascade_data_type)
-            current_line.highest_var_name = context.data_division_var_stack[len(context.data_division_var_stack) - 1]
-            current_line.highest_ws_level = int(context.data_division_level_stack[len(context.data_division_level_stack) - 1])
-            cascade_data_type = context.data_division_cascade_stack[len(context.data_division_cascade_stack) - 1]
-            if tokens[1] not in context.data_division_var_stack:
-                context.data_division_level_stack.append(tokens[0])
-                context.data_division_var_stack.append(tokens[1])
-                context.data_division_cascade_stack.append(cascade_data_type)
-        elif len(context.data_division_var_stack) > 0:            
-            if len(context.data_division_var_stack) == 0:
-                context.data_division_var_stack.append(tokens[1])
-                context.data_division_level_stack.append(tokens[0])
-                context.data_division_cascade_stack.append(cascade_data_type)
-            current_line.highest_var_name = context.data_division_var_stack[len(context.data_division_var_stack) - 1]
-            current_line.highest_ws_level = int(context.data_division_level_stack[len(context.data_division_level_stack) - 1])
-            
-            if (tokens[1] not in context.data_division_var_stack):
-                context.data_division_var_stack.append(tokens[1])
-                context.data_division_level_stack.append(tokens[0])
-                context.data_division_cascade_stack.append(cascade_data_type)
-
-            cascade_data_type = context.data_division_cascade_stack[len(context.data_division_cascade_stack) - 1]
-
-    elif current_line.highest_ws_level < int(tokens[0]):
-        if len(context.data_division_var_stack) > 0:
-            current_line.highest_var_name = context.data_division_var_stack[len(context.data_division_var_stack) - 1]
-            current_line.highest_ws_level = int(tokens[0])
-        context.data_division_var_stack.append(tokens[1])
-        context.data_division_level_stack.append(tokens[0])
-        context.data_division_cascade_stack.append(cascade_data_type)
-    else:
-        while len(context.data_division_var_stack) > 0:
-            if int(context.data_division_level_stack[len(context.data_division_level_stack) - 1]) >= int(tokens[0]):
-                if len(context.data_division_var_stack) > 0:
-                    context.data_division_var_stack.pop()
-                if len(context.data_division_level_stack) > 0:
-                    context.data_division_level_stack.pop()
-                if len(context.data_division_cascade_stack) > 0:
-                    context.data_division_cascade_stack.pop()
-
-                if len(context.data_division_var_stack) > 0:
-                    current_line.highest_var_name = context.data_division_var_stack[len(context.data_division_var_stack) - 1]
-                    if len(context.data_division_cascade_stack) > 0:
-                        current_line.cascade_data_type = context.data_division_cascade_stack[len(context.data_division_cascade_stack) - 1]
-                    
-                    if hard_cascade_type:
-                        current_line.cascade_data_type = cascade_data_type
-                        context.data_division_cascade_stack.append(cascade_data_type)
-                    else:
-                        cascade_data_type = current_line.cascade_data_type
-                else:
-                    current_line.cascade_data_type = EMPTY_STRING
-                    cascade_data_type = EMPTY_STRING
-            else:
-                break
-        if len(context.data_division_var_stack) > 0:
-            if current_line.highest_ws_level < int(tokens[0]):
-                current_line.highest_var_name = context.data_division_var_stack[len(context.data_division_var_stack) - 1]
-                current_line.highest_ws_level = int(context.data_division_level_stack[len(context.data_division_level_stack) - 1])
-            context.data_division_level_stack.append(tokens[0])
-            context.data_division_var_stack.append(tokens[1])
-            context.data_division_cascade_stack.append(cascade_data_type)
-        else:
-            context.data_division_level_stack.append(tokens[0])
-            context.data_division_var_stack.append(tokens[1])
-            context.data_division_cascade_stack.append(cascade_data_type)
-            current_line.highest_var_name = context.data_division_var_stack[len(context.data_division_var_stack) - 1]
-            current_line.highest_ws_level = int(context.data_division_level_stack[len(context.data_division_level_stack) - 1])
-    
-    data_info = get_data_info(tokens)
-    if len(data_info) < 1:
-        data_info.append(ALPHANUMERIC_DATA_TYPE)
-    if len(data_info) < 2:
-        data_info.append(0)
-    if len(data_info) < 3:
-        data_info.append(0)
-    if len(data_info) < 4:
-        data_info.append(EMPTY_STRING)
-
-    display_mask = EMPTY_STRING
-    if "Z" in data_info[0] or COMMA in data_info[0]:
-        display_mask = data_info[0]
-        if data_info[0].startswith(DASH) or data_info[0].endswith(DASH):
-            data_info[0] = NUMERIC_SIGNED_DATATYPE
-        else:
-            data_info[0] = NUMERIC_DATATYPE
-
-    if cascade_data_type == COMP_KEYWORD and data_info[0] != ALPHANUMERIC_DATA_TYPE:
-        data_info[3] = COMP_KEYWORD
-    elif (data_info[3] == COMP_1_KEYWORD or cascade_data_type == COMP_1_KEYWORD) and data_info[0] != ALPHANUMERIC_DATA_TYPE:
-        data_info[3] = COMP_1_KEYWORD
-    elif (data_info[3] == COMP_2_KEYWORD or cascade_data_type == COMP_2_KEYWORD) and data_info[0] != ALPHANUMERIC_DATA_TYPE:
-        data_info[3] = COMP_2_KEYWORD
-    elif (data_info[3] == COMP_3_KEYWORD or cascade_data_type == COMP_3_KEYWORD) and data_info[0] != ALPHANUMERIC_DATA_TYPE:
-        data_info[3] = COMP_3_KEYWORD
-    elif (data_info[3] == COMP_4_KEYWORD or cascade_data_type == COMP_4_KEYWORD) and data_info[0] != ALPHANUMERIC_DATA_TYPE:
-        data_info[3] = COMP_4_KEYWORD
-    elif (data_info[3] == COMP_5_KEYWORD or cascade_data_type == COMP_5_KEYWORD) and data_info[0] != ALPHANUMERIC_DATA_TYPE:
-        data_info[3] = COMP_5_KEYWORD
-
-    if INDEXED_CLAUSE in tokens:
-        i = tokens.index(INDEXED_CLAUSE) + 1
-        if BY_KEYWORD in tokens:
-            i = i + 1
-        current_line.index_variables.append([tokens[i], tokens[i], "01", "_DataDivisionVars"])
-        index_var = tokens[i]
-
-    if OCCURS_CLAUSE in tokens:
-        i = tokens.index(OCCURS_CLAUSE)
-        occurs_length = int(tokens[i + 1])
-        if len(tokens) >= i + 2:
-            if tokens[i + 2] == TO_KEYWORD:
-                occurs_length = int(tokens[i + 3])
-
-    v_name = tokens[1]
-    pic_clause_override = False
-    if v_name == PIC_CLAUSE or v_name == "SYNC" or v_name in COMP_FIELD_TYPES:
-        current_line.highest_var_name_subs = current_line.highest_var_name_subs + 1
-        v_name = current_line.highest_var_name + "-SUB-" + str(current_line.highest_var_name_subs)
-        pic_clause_override = True
-    
-    memory_name = SELF_REFERENCE + name + MEMORY
-    variable_list = "_DataDivisionVars"
-    if is_eib:
-        memory_name = SELF_REFERENCE + EIB_MEMORY
-        variable_list = EIB_VARIABLE_LIST
-    writer.write(writer.indent(2) + SELF_REFERENCE + variable_list + " = Add_Variable(" + memory_name + "," + SELF_REFERENCE + variable_list + ",'" + v_name + "', " \
-         + str(data_info[1]) + ", '" + data_info[0] + "','" + current_line.highest_var_name + "','" + current_line.redefines + "'," + str(occurs_length) + "," \
-            + str(data_info[2]) + ",'" + data_info[3] + "','" + tokens[0] + "','" + index_var + "'," + is_top_redefines \
-            + ",'" + display_mask + "')[0]" + NEWLINE)
-    
-    if pic_clause_override:
-        current_line.highest_var_name = v_name
-        context.data_division_var_stack[len(context.data_division_var_stack) - 1] = v_name
-
-    if VALUE_CLAUSE in tokens or VALUES_CLAUSE in tokens or current_line.cascade_init_value != EMPTY_STRING:
-        if current_line.cascade_init_value != EMPTY_STRING and tokens[0] != '88':
-            value_index = 0
-            init_val = current_line.cascade_init_value
-        else:
-            i = -1
-            if VALUE_CLAUSE in tokens:
-                i = tokens.index(VALUE_CLAUSE)
-            elif VALUES_CLAUSE in tokens:
-                i = tokens.index(VALUES_CLAUSE)
-            value_index = i + 1
-        if tokens[value_index] == IS_KEYWORD:
-            value_index = tokens.index(VALUE_CLAUSE) + 2
-        if value_index == len(tokens) - 1:
-            init_val = tokens[value_index]
-            context.var_init_list.append([COBOL_VERB_MOVE, init_val, EMPTY_STRING, v_name])
-        else:
-            for x in range(value_index, len(tokens) - 1):
-                init_val = tokens[value_index].strip()
-                if init_val.endswith(PERIOD):
-                    init_val = init_val[0:len(init_val) - 1]
-                if init_val.startswith(COBOL_COMMENT):
-                    continue
-                if init_val.startswith("X'"):
-                    init_val = init_val.replace("X'", SINGLE_QUOTE + HEX_PREFIX)
-                if init_val == LOW_VALUES_KEYWORD:
-                    init_val = SINGLE_QUOTE + HEX_PREFIX + '00' + SINGLE_QUOTE
-                if init_val == HIGH_VALUES_KEYWORD:
-                    init_val = SINGLE_QUOTE + HEX_PREFIX + 'FF' + SINGLE_QUOTE
-                if init_val == ALL_KEYWORD:
-                    if int(data_info[1]) > 0:
-                        init_val = SINGLE_QUOTE + pad_char(int(data_info[1]), tokens[value_index + 1].replace(SINGLE_QUOTE, EMPTY_STRING)) + SINGLE_QUOTE
-                    else:
-                        init_val = SINGLE_QUOTE + INIT_ALL_PREFIX + tokens[value_index + 1].replace(SINGLE_QUOTE, EMPTY_STRING) + SINGLE_QUOTE
-                if init_val == THRU_KEYWORD:
-                    is_hex = False
-                    is_char = False
-                    char_prefix = EMPTY_STRING
-                    char_pad_len = 0
-                    if tokens[value_index - 1].startswith("X'"):
-                        val = int("0x" + tokens[value_index - 1].replace("X", EMPTY_STRING).replace(SINGLE_QUOTE, EMPTY_STRING), 16)
-                        end = int("0x" + tokens[value_index + 1].replace("X", EMPTY_STRING).replace(SINGLE_QUOTE, EMPTY_STRING), 16)
-                        is_hex = True
-                    elif not tokens[value_index - 1].replace(SINGLE_QUOTE, EMPTY_STRING).isnumeric():
-                        last_letter_index = find_pos_last_letter(tokens[value_index - 1].replace(SINGLE_QUOTE, EMPTY_STRING))
-                        val = int(tokens[value_index - 1].replace(SINGLE_QUOTE, EMPTY_STRING)[last_letter_index:])
-                        last_letter_index = find_pos_last_letter(tokens[value_index + 1].replace(SINGLE_QUOTE, EMPTY_STRING))
-                        end = int(tokens[value_index + 1].replace(SINGLE_QUOTE, EMPTY_STRING)[last_letter_index:])
-                        char_prefix = tokens[value_index + 1].replace(SINGLE_QUOTE, EMPTY_STRING)[0:last_letter_index]
-                        char_pad_len = len(tokens[value_index - 1].replace(SINGLE_QUOTE, EMPTY_STRING)) - len(char_prefix) 
-                        is_char = True
-                    else:
-                        val = int(tokens[value_index - 1].replace(SINGLE_QUOTE, EMPTY_STRING)) + 1
-                        end = int(tokens[value_index + 1].replace(SINGLE_QUOTE, EMPTY_STRING))
-                    while val < end:
-                        if is_hex:
-                            context.var_init_list.append([COBOL_VERB_MOVE, SINGLE_QUOTE + HEX_PREFIX + hex(val)[2:].upper() + SINGLE_QUOTE, EMPTY_STRING, v_name])
-                        elif is_char:
-                            context.var_init_list.append([COBOL_VERB_MOVE, SINGLE_QUOTE + char_prefix + pad_char(char_pad_len - len(str(val)), ZERO) + str(val) + SINGLE_QUOTE, EMPTY_STRING, v_name])
-                        else:
-                            context.var_init_list.append([COBOL_VERB_MOVE, SINGLE_QUOTE + str(val) + SINGLE_QUOTE, EMPTY_STRING, v_name])
-                        
-                        val = val + 1
-                elif init_val == "SYNC" or init_val in COMP_FIELD_TYPES:
-                    x = 0
-                else:
-                    context.var_init_list.append([COBOL_VERB_MOVE, init_val, EMPTY_STRING, v_name])
-                value_index = value_index + 1
-
-    if len(tokens) == 2:
-        current_line.highest_var_name = tokens[1]
-        current_line.highest_ws_level = int(tokens[0])
-
-    current_line.cascade_data_type = cascade_data_type
-
-    return consumed
+    if item is not None and not is_eib and context.data_division_file_record != EMPTY_STRING:
+        writer.write("# this is where we will associate the record " + item.name + " to the file " + context.data_division_file_record + NEWLINE)
+        writer.write(writer.indent(2) + "self._FILE_CONTROLVars = Set_File_Record(self._FILE_CONTROLVars, '" + context.data_division_file_record + "','" + item.name + "')" + NEWLINE)
+        context.data_division_file_record = EMPTY_STRING
 
 def create_index_variables(vars, name: str, writer: CodeWriter):
     for var in vars:
@@ -612,12 +317,11 @@ def get_type_length(tokens, count: int):
     return [type_length[0], length, decimal_length, comp_indicator]
 
 def insert_copybook(writer: CodeWriter, copybook, current_line: LexicalInfo, name, current_section, next_few_lines, context: TranslationContext):
-    """Insert a copybook's data entries. next_few_lines are the raw lines after the
-    COPY statement. Returns how many of them the COPY statement used (a REPLACING
-    clause spread over several lines)."""
+    """Insert a copybook's data entries. next_few_lines are the COPY
+    statement's other lines (a REPLACING clause spread over several lines)."""
     result = prep_copybook(current_line, copybook, next_few_lines)
     if result is None:
-        return 0
+        return
 
     lines = result[0]
 
@@ -632,9 +336,9 @@ def insert_copybook(writer: CodeWriter, copybook, current_line: LexicalInfo, nam
 
     reader = LineReader([SourceLine(line) for line in lines])
     while not reader.at_end():
-        line = reader.current().text
-        consumed = create_variable(line, current_line, name, current_section, reader.following_raw(), context.args, is_eib, writer, context)
-        reader.advance(1 + consumed)
+        entry = reader.entry()
+        create_variable(entry[0].text, current_line, name, current_section, [l.raw for l in entry[1:]], context.args, is_eib, writer, context)
+        reader.advance(len(entry))
     writer.write(NEWLINE)
     writer.write(NEWLINE)
 
@@ -642,5 +346,3 @@ def insert_copybook(writer: CodeWriter, copybook, current_line: LexicalInfo, nam
         writer.write(writer.indent(2) + "result = Allocate_Memory(self.EIBList,self.EIBMemory)\n")
         writer.write(writer.indent(2) + "self.EIBList = result[0]\n")
         writer.write(writer.indent(2) + "self.EIBMemory = result[1]\n")
-
-    return result[2]

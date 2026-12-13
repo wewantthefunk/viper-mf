@@ -1,0 +1,7 @@
+ok 1 both FILLERs kept: AA-BB-CC/
+ok 2 COMP-3 from the group: 2
+ok 3 REDEFINES year 2026 month 12 day 13
+ok 4 month 12 is WINTER
+ok 5 month 7 is in 6 THRU 8
+ok 6 VALUE ALL: *****
+[exit code 0]

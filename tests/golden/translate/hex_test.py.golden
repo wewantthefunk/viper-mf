@@ -47,7 +47,7 @@ class HEXTESTClass:
         self._DataDivisionVars = Add_Variable(self.HEXTESTMemory,self._DataDivisionVars,'PAD', 1, 'X','TEST-VAR','',0,0,'','05','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HEXTESTMemory,self._DataDivisionVars,'NUMBER-F', 5, '9','TEST-VAR','',0,0,'','05','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HEXTESTMemory,self._DataDivisionVars,'JULIAN', 7, '9','TEST-VAR','',0,0,'COMP-3','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HEXTESTMemory,self._DataDivisionVars,'FILLER', 71, 'X','TEST-VAR','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HEXTESTMemory,self._DataDivisionVars,'FILLER__anon1', 71, 'X','TEST-VAR','',0,0,'','05','',False,'')[0]
         result = Allocate_Memory(self._DataDivisionVars,self.HEXTESTMemory)
         self._DataDivisionVars = result[0]
         self.HEXTESTMemory = result[1]

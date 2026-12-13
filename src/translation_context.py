@@ -24,10 +24,9 @@ class TranslationContext:
         self.last_cmd_display = False
 
         # Data division state (from cobol_line_process)
-        self.data_division_var_stack: List[str] = []
-        self.data_division_level_stack: List[str] = []
-        self.data_division_cascade_stack: List[str] = []
-        self.data_division_redefines_stack: List[str] = []
+        self.data_division = None
+        """cobol_data.DataDivision: the program's data items."""
+        self.eib_data_division = None
         self.data_division_file_record = ""
         self.var_init_list: List[Any] = []
 

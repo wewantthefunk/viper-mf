@@ -44,15 +44,15 @@ class FIZZBUZZClass:
 # INPUT-OUTPUT SECTION.
 # DATA DIVISION
 # WORKING-STORAGE SECTION.
-        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'BINARY', 0, 'X','BINARY','',0,0,'','01','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'THE-REMAINDER', 4, 'S9','BINARY','',0,0,'COMP','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'THE-QUOTIENT', 4, 'S9','BINARY','',0,0,'COMP','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'THE-DIVISOR', 4, 'S9','BINARY','',0,0,'COMP','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'FILLER', 0, 'X','FILLER','',0,0,'','01','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'CURRENT-NUMBER', 4, '9','FILLER','',0,0,'','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'CURRENT-RESULT', 12, 'X','FILLER','',0,0,'','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'FIZZ-OUT', 4, 'X','FILLER','',0,0,'','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'BUZZ-OUT', 4, 'X','FILLER','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'FILLER__anon1', 0, 'X','FILLER__anon1','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'THE-REMAINDER', 4, 'S9','FILLER__anon1','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'THE-QUOTIENT', 4, 'S9','FILLER__anon1','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'THE-DIVISOR', 4, 'S9','FILLER__anon1','',0,0,'COMP','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'FILLER__anon2', 0, 'X','FILLER__anon2','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'CURRENT-NUMBER', 4, '9','FILLER__anon2','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'CURRENT-RESULT', 12, 'X','FILLER__anon2','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'FIZZ-OUT', 4, 'X','FILLER__anon2','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'BUZZ-OUT', 4, 'X','FILLER__anon2','',0,0,'','05','',False,'')[0]
 # LINKAGE SECTION.
         self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'ARGUMENTS', 0, 'X','ARGUMENTS','',0,0,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.FIZZBUZZMemory,self._DataDivisionVars,'ARG-LENGTH', 4, 'S9','ARGUMENTS','',0,0,'COMP','05','',False,'')[0]

@@ -42,12 +42,12 @@ class HELLOW61Class:
         self.initialize2()
 # DATA DIVISION
 # WORKING-STORAGE SECTION.
-        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'__anon1', 0, 'X','__anon1','',0,0,'','01','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'NUMBER-FIELD', 4, 'S9','__anon1','',0,2,'','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'NUMBER-FIELD-2', 7, 'S9','__anon1','',0,2,'','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'NUMBER-FIELD-3', 8, 'S9','__anon1','',0,3,'','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'NUMBER-FIELD-4', 8, 'S9','__anon1','',0,3,'COMP-3','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'NUMBER-FIELD-5', 5, 'S9','__anon1','',0,0,'COMP-3','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'FILLER__anon1', 0, 'X','FILLER__anon1','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'NUMBER-FIELD', 4, 'S9','FILLER__anon1','',0,2,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'NUMBER-FIELD-2', 7, 'S9','FILLER__anon1','',0,2,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'NUMBER-FIELD-3', 8, 'S9','FILLER__anon1','',0,3,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'NUMBER-FIELD-4', 8, 'S9','FILLER__anon1','',0,3,'COMP-3','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'NUMBER-FIELD-5', 5, 'S9','FILLER__anon1','',0,0,'','05','',False,'')[0]
         result = Allocate_Memory(self._DataDivisionVars,self.HELLOW61Memory)
         self._DataDivisionVars = result[0]
         self.HELLOW61Memory = result[1]

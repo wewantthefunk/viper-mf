@@ -2,8 +2,9 @@
 Tests for COPY statement handling (prep_copybook in src/cobol_util.py).
 
 The question these pin down: which source lines belong to a COPY statement?
-Only the lines up to the period that ends it. A REPLACING further down the
-program, or the lines after a complete one-line COPY, must not be touched.
+Only the lines up to the period that ends it (cobol_source.entry_length). A
+REPLACING further down the program, or the lines after a complete one-line
+COPY, must not be touched.
 
 Run from the project root:
 
@@ -24,6 +25,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from cobol_util import prep_copybook  # noqa: E402
+from cobol_source import entry_length  # noqa: E402
 from translation_model import LexicalInfo  # noqa: E402
 
 
@@ -45,55 +47,49 @@ class TestCopyStatementExtent(unittest.TestCase):
         os.chdir(cls._orig_cwd)
         cls._tmp.cleanup()
 
-    def _copy(self, statement: str, following):
-        result = prep_copybook(LexicalInfo(), statement, following)
+    def _copy(self, lines):
+        """The copybook text for the COPY statement that starts lines, given the
+        lines its entry is read with (as the translator reads it)."""
+        length = entry_length(lines)
+        statement = lines[0].strip()[len("COPY "):]
+        result = prep_copybook(LexicalInfo(), statement, lines[1:length])
         self.assertIsNotNone(result, "copybook not found")
-        lines, _path, lines_used = result
-        return "\n".join(lines), lines_used
+        return "\n".join(result[0]), length
 
-    def test_one_line_copy_replacing_uses_no_following_lines(self):
-        text, used = self._copy("TFXREPL REPLACING ==:PFX:== BY ==ONE==.", [
+    def test_one_line_copy_replacing_reads_no_following_lines(self):
+        text, length = self._copy([
+            "       COPY TFXREPL REPLACING ==:PFX:== BY ==ONE==.",
             "       01 WS-X PIC X.",
             "       COPY TFXREPL",
             "           REPLACING ==:PFX:== BY ==TWO==.",
         ])
-        self.assertEqual(0, used)
+        self.assertEqual(1, length)
         self.assertIn("ONE-REC", text)
         self.assertNotIn("TWO", text)
 
-    def test_multi_line_copy_replacing_uses_its_replacing_line(self):
-        text, used = self._copy("TFXREPL", [
+    def test_multi_line_copy_replacing_reads_its_replacing_line(self):
+        text, length = self._copy([
+            "       COPY TFXREPL",
             "           REPLACING ==:PFX:== BY ==TWO==.",
             "       01 WS-AFTER PIC X.",
         ])
-        self.assertEqual(1, used)
+        self.assertEqual(2, length)
         self.assertIn("TWO-REC", text)
 
-    def test_replacing_after_the_copy_statement_ends_is_ignored(self):
-        """A COPY written without its period ends at the next line that has one;
-        a REPLACING later in the program belongs to another statement."""
-        text, used = self._copy("TFXPLAIN", [
+    def test_copy_without_its_period_ends_before_the_next_data_entry(self):
+        """A REPLACING later in the program belongs to another statement."""
+        text, length = self._copy([
+            "       COPY TFXPLAIN",
             "       01 WS-X PIC X.",
             "       COPY TFXREPL REPLACING ==:PFX:== BY ==ONE==.",
         ])
-        self.assertEqual(0, used)
-        self.assertIn("PLAIN-REC", text)
-
-    def test_line_number_markers_do_not_hide_the_end_of_the_statement(self):
-        """Procedure division lines carry a ^^^<line number> marker; a period before
-        the marker still ends the statement."""
-        text, used = self._copy("TFXPLAIN", [
-            "           DISPLAY WS-X.^^^12",
-            "           INSPECT WS-X REPLACING ALL 'A' BY 'B'.^^^13",
-        ])
-        self.assertEqual(0, used)
+        self.assertEqual(1, length)
         self.assertIn("PLAIN-REC", text)
 
     def test_eib_copybook_without_following_lines(self):
         """The EIB copybook is inserted with no source lines after it."""
-        text, used = self._copy("EIB", [])
-        self.assertEqual(0, used)
-        self.assertIn("EIBAID", text)
+        result = prep_copybook(LexicalInfo(), "EIB", [])
+        self.assertIn("EIBAID", "\n".join(result[0]))
 
 
 if __name__ == "__main__":

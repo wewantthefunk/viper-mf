@@ -415,6 +415,25 @@ def _find_all_sibling_variables(var_list, name: str):
 
     return result
 
+def _is_level_88_value(value, conditional_variable, level88values) -> bool:
+    """Whether a conditional variable's value is one of a level 88's values.
+    A numeric variable is compared as a number (its 88 values are stored padded
+    with zeros: 7 is '07' for PIC 99)."""
+    if str(value) in level88values:
+        return True
+    if conditional_variable.data_type in NUMERIC_DATA_TYPES:
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return False
+        for v in level88values:
+            try:
+                if float(v) == number:
+                    return True
+            except ValueError:
+                continue
+    return False
+
 def Allocate_Memory(var_list, memory: str):
     if len(var_list) == ZERO:
         return [var_list, memory]
@@ -1168,7 +1187,7 @@ def _get_variable_value(main_variable_memory, var_list, name: str, parent, force
             elif var.level == LEVEL_88:
                 var_parent = _find_variable(var_list, var.parent)
                 if var_parent != None:
-                    result = str(Get_Variable_Value(main_variable_memory, orig_var_list, var_parent.name, var_parent.name)) in var.level88value
+                    result = _is_level_88_value(Get_Variable_Value(main_variable_memory, orig_var_list, var_parent.name, var_parent.name), var_parent, var.level88value)
                 else:
                     result = False
                 count = len(var_list)
@@ -1381,7 +1400,7 @@ def Get_All_Variables(main_module, caller_module, main_variable_memory, variable
                 break
             
     for child in children:
-        if child.name == 'FILLER':
+        if child.name == 'FILLER' or child.name.startswith('FILLER__'):
             continue
         x = 0
         main_variable_memory = Set_Variable(main_variable_memory, variable_lists, child.name, Get_Variable_From_Caller(main_module, caller_module, child.name), child.name)[1]

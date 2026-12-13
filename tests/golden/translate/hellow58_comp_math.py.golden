@@ -42,8 +42,8 @@ class HELLOW58Class:
         self.initialize2()
 # DATA DIVISION
 # WORKING-STORAGE SECTION.
-        self._DataDivisionVars = Add_Variable(self.HELLOW58Memory,self._DataDivisionVars,'COMP-SUB-1', 0, 'X','COMP','',0,0,'','01','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW58Memory,self._DataDivisionVars,'TEST-FIELD', 0, 'X','COMP-SUB-1','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW58Memory,self._DataDivisionVars,'FILLER__anon1', 0, 'X','FILLER__anon1','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW58Memory,self._DataDivisionVars,'TEST-FIELD', 0, 'X','FILLER__anon1','',0,0,'','05','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW58Memory,self._DataDivisionVars,'NUMBER-FIELD', 2, 'S9','TEST-FIELD','',0,0,'COMP','10','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW58Memory,self._DataDivisionVars,'NUMBER-FIELD-2', 5, 'S9','TEST-FIELD','',0,0,'COMP','10','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW58Memory,self._DataDivisionVars,'NUMBER-FIELD-3', 5, 'S9','TEST-FIELD','',0,0,'COMP','10','',False,'')[0]

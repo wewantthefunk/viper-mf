@@ -53,7 +53,7 @@ class HELLOW82Class:
         self._FILE_CONTROLVars = Set_File_Record(self._FILE_CONTROLVars, 'SORT-WORK-1___sd','SORT-RECORD-1')
         self._DataDivisionVars = Add_Variable(self.HELLOW82Memory,self._DataDivisionVars,'SORT-KEY', 4, 'X','SORT-RECORD-1','',0,0,'','05','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW82Memory,self._DataDivisionVars,'SORT-DATA', 11, 'X','SORT-RECORD-1','',0,0,'','05','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW82Memory,self._DataDivisionVars,'FILLER', 1, 'X','SORT-RECORD-1','',0,0,'','05','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW82Memory,self._DataDivisionVars,'FILLER__anon1', 1, 'X','SORT-RECORD-1','',0,0,'','05','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW82Memory,self._DataDivisionVars,'SORT-DATA-CNT', 2, 'X','SORT-RECORD-1','',0,0,'','05','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW82Memory,self._DataDivisionVars,'SORT-SUB-KEY', 4, 'X','SORT-RECORD-1','',0,0,'','05','',False,'')[0]
 # WORKING-STORAGE SECTION.

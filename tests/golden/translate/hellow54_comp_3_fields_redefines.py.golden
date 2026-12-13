@@ -47,9 +47,9 @@ class HELLOW54Class:
         self._DataDivisionVars = Add_Variable(self.HELLOW54Memory,self._DataDivisionVars,'TEST-FIELD-2', 0, 'X','TOP-LEVEL','TEST-FIELD',0,0,'','05','',True,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW54Memory,self._DataDivisionVars,'NUMBER-FIELD', 2, '9','TEST-FIELD-2','TEST-FIELD',0,0,'','10','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW54Memory,self._DataDivisionVars,'COMP-3-FIELD', 5, 'S9','TEST-FIELD-2','TEST-FIELD',0,0,'COMP-3','10','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW54Memory,self._DataDivisionVars,'REDEFINES__anon1', 0, 'X','TOP-LEVEL','TEST-FIELD',0,0,'','05','',True,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW54Memory,self._DataDivisionVars,'NUM-FIELD-2', 2, '9','REDEFINES__anon1','TEST-FIELD',0,0,'','10','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW54Memory,self._DataDivisionVars,'COMP-3-FIELD-2', 5, '9','REDEFINES__anon1','TEST-FIELD',0,0,'COMP-3','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW54Memory,self._DataDivisionVars,'FILLER__anon1', 0, 'X','TOP-LEVEL','TEST-FIELD',0,0,'','05','',True,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW54Memory,self._DataDivisionVars,'NUM-FIELD-2', 2, '9','FILLER__anon1','TEST-FIELD',0,0,'','10','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW54Memory,self._DataDivisionVars,'COMP-3-FIELD-2', 5, '9','FILLER__anon1','TEST-FIELD',0,0,'COMP-3','10','',False,'')[0]
         result = Allocate_Memory(self._DataDivisionVars,self.HELLOW54Memory)
         self._DataDivisionVars = result[0]
         self.HELLOW54Memory = result[1]

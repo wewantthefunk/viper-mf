@@ -50,38 +50,35 @@ def parse_cobol_file(file: str, target_dir: str, dep_dir=EMPTY_STRING):
     writer = CodeWriter(name + PYTHON_EXT)
     context = TranslationContext(writer, current_line, name)
 
+    # Each entry (through the line ending with a period) is read whole: its
+    # handler gets the entry's other lines and nothing after them.
     while not reader.at_end():
         source_line = reader.current()
         if source_line.number is not None:
             current_line.current_line_number = source_line.number
         previous_division = current_division
-        result = parse_line(source_line.text, current_division, name, first_time, current_line, reader.following_raw(), writer, context)
+        entry = reader.entry()
+        result = parse_line(source_line.text, current_division, name, first_time, current_line, [line.raw for line in entry[1:]], writer, context)
         current_division = result[1]
         name = result[2]
         first_time = result[3]
         current_line = result[4]
         writer = result[5]
-        consumed = result[6]
         context.program_name = name
         context.lexical_info = current_line
         context.writer = writer
+        reader.advance(len(entry))
         if current_division == ABEND:
             break
         if current_division == COBOL_DIVISIONS[PROCEDURE_DIVISION_POS] and previous_division != current_division:
             # the PROCEDURE DIVISION header has been handled: the rest of the
             # source is the procedure division body, translated as a whole
-            reader.advance(1 + consumed)
             body = []
             while not reader.at_end():
                 body.append(reader.current())
                 reader.advance(1)
             current_line.level = translate_procedure_division(body, name, context, writer)
             break
-        # Move past this line and the following lines its statement used. The line
-        # number is that of the last line passed over, as it was when lines were skipped.
-        for passed in reader.advance(1 + consumed)[1:]:
-            if passed.number is not None:
-                current_line.current_line_number = passed.number
 
     emit_class_footer(context)
 
@@ -109,7 +106,7 @@ def parse_line(line: str, current_division: str, name: str, first_time: bool, cu
     from cobol_lexicon import COBOL_COMMENT
     tmp = line[6:].replace(NEWLINE, EMPTY_STRING).strip()
     if tmp == EMPTY_STRING or tmp.startswith(COBOL_COMMENT):
-        return [EMPTY_STRING, current_division, name, first_time, current_line, writer, 0]
+        return [EMPTY_STRING, current_division, name, first_time, current_line, writer]
     else:
         result = parse_current_line(tmp, current_division, name, first_time, current_line, next_few_lines, writer, context)
         current_division = result[0]
@@ -117,11 +114,10 @@ def parse_line(line: str, current_division: str, name: str, first_time: bool, cu
         first_time = result[2]
         current_line = result[3]
         writer = result[4]
-        consumed = result[5]
         if current_division == ABEND:
-            return [EMPTY_STRING, ABEND, name, first_time, current_line, writer, consumed]
+            return [EMPTY_STRING, ABEND, name, first_time, current_line, writer]
 
-        return [tmp, current_division, name, first_time, current_line, writer, consumed]
+        return [tmp, current_division, name, first_time, current_line, writer]
 
 def parse_current_line(line: str, current_division: str, name: str, first_time: bool, current_line: LexicalInfo, next_few_lines, writer: CodeWriter, context: TranslationContext):
     from cobol_lexicon import SPACE, EQUALS, PERIOD
@@ -130,11 +126,10 @@ def parse_current_line(line: str, current_division: str, name: str, first_time: 
         if not line.startswith(COBOL_DIVISIONS[0]) \
             and not line.startswith(COBOL_DIVISIONS[1]):
             print("invalid syntax -> first line MUST be 'IDENTIFICATION DIVISION.' or 'ID DIVISION.'")
-            return [ABEND, name, first_time, current_line, writer, 0]
+            return [ABEND, name, first_time, current_line, writer]
         else:
             first_time = True
 
-    consumed = 0
     new_division = False
     for division in COBOL_DIVISIONS:
         if line.startswith(division):
@@ -153,7 +148,6 @@ def parse_current_line(line: str, current_division: str, name: str, first_time: 
         name = result[1]
         current_line = result[2]
         writer = result[3]
-        consumed = result[4]
     else:
         if name != "abend":
             first_time = False
@@ -162,11 +156,10 @@ def parse_current_line(line: str, current_division: str, name: str, first_time: 
             else:
                 writer.write("# " + current_division + NEWLINE)
 
-    return [current_division, name, first_time, current_line, writer, consumed]
+    return [current_division, name, first_time, current_line, writer]
 
 def process_line(line: str, current_division: str, name: str, current_line: LexicalInfo, next_few_lines, writer: CodeWriter, context: TranslationContext):
     from cobol_lexicon import NONE_KEYWORD, SPACE
-    consumed = 0
     if current_division == COBOL_DIVISIONS[IDENTIFICATION_DIVISION_POS] \
         or current_division == COBOL_DIVISIONS[ID_DIVISION_POS]:
         name = process_identification_division_line(line, name, context)
@@ -180,9 +173,8 @@ def process_line(line: str, current_division: str, name: str, current_line: Lexi
         current_line.current_section = result[1]
         if result[1] not in current_line.sections_list:
             current_line.sections_list.append(result[1])
-        consumed = result[4]
 
-    return [current_division, name, current_line, writer, consumed]
+    return [current_division, name, current_line, writer]
 
 if __name__ == "__main__":
     #parse_cobol_file("examples/hellowo1_basic.cbl", "converted/")

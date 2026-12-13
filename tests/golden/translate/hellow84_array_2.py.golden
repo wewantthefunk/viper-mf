@@ -42,14 +42,14 @@ class HELLOW84Class:
         self.initialize2()
 # DATA DIVISION
 # WORKING-STORAGE SECTION.
-        self._DataDivisionVars = Add_Variable(self.HELLOW84Memory,self._DataDivisionVars,'__anon1', 0, 'X','__anon1','',0,0,'','01','',False,'')[0]
-        self._DataDivisionVars = Add_Variable(self.HELLOW84Memory,self._DataDivisionVars,'TESTNAME', 4, 'X','__anon1','',2,0,'','10','DD-INDEX',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW84Memory,self._DataDivisionVars,'FILLER__anon1', 0, 'X','FILLER__anon1','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW84Memory,self._DataDivisionVars,'TESTNAME', 4, 'X','FILLER__anon1','',2,0,'','10','DD-INDEX',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW84Memory,self._DataDivisionVars,'NEXT-VAR', 4, 'X','NEXT-VAR','',0,0,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW84Memory,self._DataDivisionVars,'DD-INDEX', 10, '9','DD-INDEX','',0,0,'','01')[0]
         result = Allocate_Memory(self._DataDivisionVars,self.HELLOW84Memory)
         self._DataDivisionVars = result[0]
         self.HELLOW84Memory = result[1]
-        self.HELLOW84Memory = Set_Variable(self.HELLOW84Memory,self.variables_list,'__anon1', 'TESTDATA','__anon1')[1]
+        self.HELLOW84Memory = Set_Variable(self.HELLOW84Memory,self.variables_list,'FILLER__anon1', 'TESTDATA','FILLER__anon1')[1]
         self.HELLOW84Memory = Set_Variable(self.HELLOW84Memory,self.variables_list,'NEXT-VAR', 'NEXT','NEXT-VAR')[1]
 # EIB Fields
 # Inserted Copybook: copybooks/EIB.CPY
