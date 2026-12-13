@@ -96,7 +96,7 @@ class HELLOW76Class:
             self.debug_line = '48'
             self.HELLOW76Memory = Open_File(self.HELLOW76Memory,self.variables_list, self._FILE_CONTROLVars, 'INPUTFILE','I-O')
             self.debug_line = '50'
-            if Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'FILE-STATUS','FILE-STATUS')  == '00':
+            if Compare(Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), '=', '00'):
                 self.debug_line = '51'
                 self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,'NO-MORE-RECORDS', 'N','NO-MORE-RECORDS')[1]
                 self.debug_line = '52'

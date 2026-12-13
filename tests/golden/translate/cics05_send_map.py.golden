@@ -127,11 +127,11 @@ class CICS05Class:
             self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'TERM-ID',r[0],'TERM-ID')[1]
             self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE',r[1],'W-RESPONSE-CODE')[1]
             self.debug_line = '33'
-            if int(Get_Variable_Value(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE','W-RESPONSE-CODE'))  == 0:
+            if Compare(Get_Variable_Value(self.CICS05Memory,self.variables_list,'W-RESPONSE-CODE','W-RESPONSE-CODE'), '=', ZEROS):
                 self.debug_line = '34'
                 self.CICS05Memory = Set_Variable(self.CICS05Memory,self.variables_list,'FIRST-TIME', 'N','FIRST-TIME')[1]
             self.debug_line = '37'
-            if Get_Variable_Value(self.CICS05Memory,self.variables_list,'FIRST-TIME','FIRST-TIME')  == 'Y':
+            if Compare(Get_Variable_Value(self.CICS05Memory,self.variables_list,'FIRST-TIME','FIRST-TIME'), '=', 'Y'):
                 self.debug_line = '38'
                 if self.calling_module != None:
                     result = self.calling_module.build_map(self,'RECVMAP','',False,False)

@@ -79,7 +79,7 @@ class HELLOW48Class:
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '18'
-            self.HELLOW48Memory = Set_Variable(self.HELLOW48Memory,self.variables_list,'TEST-VAL',str(eval('Get_Variable_Value(self.HELLOW48Memory,self.variables_list,"OPERAND1","OPERAND1")+Get_Variable_Value(self.HELLOW48Memory,self.variables_list,"OPERAND2","OPERAND2")')),'TEST-VAL')[1]
+            self.HELLOW48Memory = Set_Variable(self.HELLOW48Memory,self.variables_list,'TEST-VAL',str(Get_Variable_Value(self.HELLOW48Memory,self.variables_list,'OPERAND1','OPERAND1') + Get_Variable_Value(self.HELLOW48Memory,self.variables_list,'OPERAND2','OPERAND2')),'TEST-VAL')[1]
             self.debug_line = '20'
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'expected value is 0003','literal',True,False)
             self.debug_line = '21'
@@ -91,7 +91,7 @@ class HELLOW48Class:
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'expected value is 0012','literal',True,False)
             self.debug_line = '24'
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW48Memory = Set_Variable(self.HELLOW48Memory,self.variables_list,'TEST-VAL',str(eval('(3+2)*2+2')),'TEST-VAL')[1]
+            self.HELLOW48Memory = Set_Variable(self.HELLOW48Memory,self.variables_list,'TEST-VAL',str((3 + 2) * 2 + 2),'TEST-VAL')[1]
             self.debug_line = '26'
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'actual value is   ','literal',True,False)
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'TEST-VAL','TEST-VAL',False,False)
@@ -100,7 +100,7 @@ class HELLOW48Class:
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'expected value is 0008','literal',True,False)
             self.debug_line = '29'
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW48Memory = Set_Variable(self.HELLOW48Memory,self.variables_list,'TEST-VAL',str(eval('(Get_Variable_Value(self.HELLOW48Memory,self.variables_list,"OPERAND1","OPERAND1")+2)*2+2')),'TEST-VAL')[1]
+            self.HELLOW48Memory = Set_Variable(self.HELLOW48Memory,self.variables_list,'TEST-VAL',str((Get_Variable_Value(self.HELLOW48Memory,self.variables_list,'OPERAND1','OPERAND1') + 2) * 2 + 2),'TEST-VAL')[1]
             self.debug_line = '31'
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'actual value is   ','literal',True,False)
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'TEST-VAL','TEST-VAL',False,False)
@@ -109,8 +109,8 @@ class HELLOW48Class:
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'expected value is 0007','literal',True,False)
             self.debug_line = '34'
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW48Memory = Set_Variable(self.HELLOW48Memory,self.variables_list,'TEST-VAL',str(eval('(Get_Variable_Value(self.HELLOW48Memory,self.variables_list,"OPERAND1","OPERAND1")+2)*2+1')),'TEST-VAL')[1]
-            self.HELLOW48Memory = Set_Variable(self.HELLOW48Memory,self.variables_list,'TEST-VAL-2',str(eval('(Get_Variable_Value(self.HELLOW48Memory,self.variables_list,"OPERAND1","OPERAND1")+2)*2+1')),'TEST-VAL-2')[1]
+            self.HELLOW48Memory = Set_Variable(self.HELLOW48Memory,self.variables_list,'TEST-VAL',str((Get_Variable_Value(self.HELLOW48Memory,self.variables_list,'OPERAND1','OPERAND1') + 2) * 2 + 1),'TEST-VAL')[1]
+            self.HELLOW48Memory = Set_Variable(self.HELLOW48Memory,self.variables_list,'TEST-VAL-2',str((Get_Variable_Value(self.HELLOW48Memory,self.variables_list,'OPERAND1','OPERAND1') + 2) * 2 + 1),'TEST-VAL-2')[1]
             self.debug_line = '37'
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'actual value is   ','literal',True,False)
             Display_Variable(self.calling_module, self.HELLOW48Memory,self.variables_list,'TEST-VAL','TEST-VAL',False,False)

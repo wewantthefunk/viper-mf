@@ -79,11 +79,11 @@ class LKEVALClass:
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '12'
-            if Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N')  == 1:
+            if Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N'), '=', 1):
                 self.debug_line = '14'
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'FAIL value 1','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'','literal',True,True)
-            elif (Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N')  >= 5) and (Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N')  <= 9):
+            elif (Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N'), '>=', 5)) and (Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N'), '<=', 9)):
                 self.debug_line = '16'
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'ok 1 WS-N in 5 THRU 9','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'','literal',True,True)
@@ -92,7 +92,7 @@ class LKEVALClass:
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'FAIL OTHER','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '20'
-            if (Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-C','WS-C')  == 'A') or (Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-C','WS-C')  == 'B'):
+            if (Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-C','WS-C'), '=', 'A')) or (Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-C','WS-C'), '=', 'B')):
                 self.debug_line = '23'
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'ok 2 A or B','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'','literal',True,True)
@@ -101,16 +101,16 @@ class LKEVALClass:
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'FAIL OTHER','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '27'
-            if (Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-C','WS-C')  == 'B') and (not (Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N')  == 7)):
+            if (Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-C','WS-C'), '=', 'B')) and (not (Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N'), '=', 7))):
                 self.debug_line = '29'
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'FAIL NOT 7','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'','literal',True,True)
-            elif (Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-C','WS-C')  == 'B') and (True):
+            elif (Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-C','WS-C'), '=', 'B')) and (True):
                 self.debug_line = '31'
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'ok 3 B ALSO ANY','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '33'
-            if Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N')  > 10:
+            if Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N'), '>', 10):
                 self.debug_line = '35'
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'FAIL WS-N > 10','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'','literal',True,True)
@@ -119,7 +119,7 @@ class LKEVALClass:
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'ok 4 level-88 name','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '39'
-            if Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N')  == 1:
+            if Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N'), '=', 1):
                 self.debug_line = '41'
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'FAIL value 1','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'','literal',True,True)
@@ -129,9 +129,9 @@ class LKEVALClass:
                 Display_Variable(self.calling_module, self.LKEVALMemory,self.variables_list,'','literal',True,True)
             try:
                 self.debug_line = '45'
-                if Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N')  == 7:
+                if Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-N','WS-N'), '=', 7):
                     self.debug_line = '46'
-                    if Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-C','WS-C')  == 'B':
+                    if Compare(Get_Variable_Value(self.LKEVALMemory,self.variables_list,'WS-C','WS-C'), '=', 'B'):
                         self.debug_line = '47'
                         raise NextSentence()
                     else:

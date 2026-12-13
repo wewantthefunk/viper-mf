@@ -87,7 +87,7 @@ class HELLOW69Class:
             self.debug_line = '25'
             Display_Variable(self.calling_module, self.HELLOW69Memory,self.variables_list,'','literal',True,True)
             self.HELLOW69Memory = Set_Variable(self.HELLOW69Memory,self.variables_list,'TS-INDEX', 1,'TS-INDEX')[1]
-            while not (Get_Variable_Value(self.HELLOW69Memory,self.variables_list,'TS-INDEX','TS-INDEX')  == Get_Variable_Value(self.HELLOW69Memory,self.variables_list,'WS-LIMIT','WS-LIMIT')):
+            while not (Compare(Get_Variable_Value(self.HELLOW69Memory,self.variables_list,'TS-INDEX','TS-INDEX'), '=', Get_Variable_Value(self.HELLOW69Memory,self.variables_list,'WS-LIMIT','WS-LIMIT'))):
                 self.debug_line = '27'
                 Display_Variable(self.calling_module, self.HELLOW69Memory,self.variables_list,'TS-INDEX','TS-INDEX',False,False)
                 self.debug_line = '28'

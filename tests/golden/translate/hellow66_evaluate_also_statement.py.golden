@@ -88,7 +88,7 @@ class HELLOW66Class:
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'actual message:','literal',True,False)
             self.debug_line = '21'
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)
-            if Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'TS-INDEX','TS-INDEX')  == 3:
+            if Compare(Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'TS-INDEX','TS-INDEX'), '=', 3):
                 self.debug_line = '23'
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'true','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)
@@ -164,19 +164,19 @@ class HELLOW66Class:
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'actual message:','literal',True,False)
             self.debug_line = '61'
             Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)
-            if (Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'VALUE-ONE(3)','VALUE-ONE(3)')  == 'hi') and (Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'TS-INDEX','TS-INDEX')  == 3):
+            if (Compare(Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'VALUE-ONE(3)','VALUE-ONE(3)'), '=', 'hi')) and (Compare(Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'TS-INDEX','TS-INDEX'), '=', 3)):
                 self.debug_line = '63'
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'evaluate true/true condition successful','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)
-            elif (Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'VALUE-ONE(3)','VALUE-ONE(3)')  == 'hi') and (not (Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'TS-INDEX','TS-INDEX')  == 3)):
+            elif (Compare(Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'VALUE-ONE(3)','VALUE-ONE(3)'), '=', 'hi')) and (not (Compare(Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'TS-INDEX','TS-INDEX'), '=', 3))):
                 self.debug_line = '66'
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'evaluate true/false condition successful','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)
-            elif (not (Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'VALUE-ONE(3)','VALUE-ONE(3)')  == 'hi')) and (not (Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'TS-INDEX','TS-INDEX')  == 3)):
+            elif (not (Compare(Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'VALUE-ONE(3)','VALUE-ONE(3)'), '=', 'hi'))) and (not (Compare(Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'TS-INDEX','TS-INDEX'), '=', 3))):
                 self.debug_line = '69'
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'evaluate false/false condition successful','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)
-            elif (not (Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'VALUE-ONE(3)','VALUE-ONE(3)')  == 'hi')) and (Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'TS-INDEX','TS-INDEX')  == 3):
+            elif (not (Compare(Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'VALUE-ONE(3)','VALUE-ONE(3)'), '=', 'hi'))) and (Compare(Get_Variable_Value(self.HELLOW66Memory,self.variables_list,'TS-INDEX','TS-INDEX'), '=', 3)):
                 self.debug_line = '72'
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'evaluate false/true condition successful','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW66Memory,self.variables_list,'','literal',True,True)

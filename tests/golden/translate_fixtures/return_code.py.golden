@@ -71,7 +71,7 @@ class LKRCClass:
             self.debug_line = '6'
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 2,'RETURN-CODE')[1]
             self.debug_line = '7'
-            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE',str(eval('Get_Variable_Value(self.SPECIALREGISTERSMemory,self.variables_list,"RETURN-CODE","RETURN-CODE")*2')),'RETURN-CODE')[1]
+            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE',str(Get_Variable_Value(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE','RETURN-CODE') * 2),'RETURN-CODE')[1]
             self.debug_line = '8'
             Display_Variable(self.calling_module, self.LKRCMemory,self.variables_list,'LKRC RETURN-CODE ','literal',True,False)
             Display_Variable(self.calling_module, self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE','RETURN-CODE',False,False)

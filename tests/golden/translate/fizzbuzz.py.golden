@@ -99,7 +99,7 @@ class FIZZBUZZClass:
             self.debug_line = '28'
             self.debug_line = '30'
             self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER', Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'STARTING-NUMBER','STARTING-NUMBER'),'CURRENT-NUMBER')[1]
-            while not (Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER')  > Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ENDING-NUMBER','ENDING-NUMBER')):
+            while not (Compare(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER'), '>', Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'ENDING-NUMBER','ENDING-NUMBER'))):
                 self.debug_line = '35'
                 self._run_paragraphs('_1000_PROCESS_NUMBER', '_1000_PROCESS_NUMBER')
                 self.debug_line = '36'
@@ -127,41 +127,41 @@ class FIZZBUZZClass:
             self.debug_line = '45'
             self._run_paragraphs('_2000_DIVIDE', '_2000_DIVIDE')
             self.debug_line = '46'
-            if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0:
+            if Compare(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER'), '=', 0):
                 self.debug_line = '47'
-                self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', "FIZZBUZZ",'CURRENT-RESULT')[1]
+                self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', 'FIZZBUZZ','CURRENT-RESULT')[1]
             self.debug_line = '49'
-            if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT')  == Get_Spaces(Get_Variable_Length(self.variables_list, 'CURRENT-RESULT')):
+            if Compare(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT'), '=', SPACES):
                 self.debug_line = '50'
                 self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR', 3,'THE-DIVISOR')[1]
                 self.debug_line = '51'
                 self._run_paragraphs('_2000_DIVIDE', '_2000_DIVIDE')
                 self.debug_line = '52'
-                if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0:
+                if Compare(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER'), '=', 0):
                     self.debug_line = '53'
-                    self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', "FIZZ",'CURRENT-RESULT')[1]
+                    self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', 'FIZZ','CURRENT-RESULT')[1]
             self.debug_line = '56'
-            if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT')  == Get_Spaces(Get_Variable_Length(self.variables_list, 'CURRENT-RESULT')):
+            if Compare(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT'), '=', SPACES):
                 self.debug_line = '57'
                 self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR', 5,'THE-DIVISOR')[1]
                 self.debug_line = '58'
                 self._run_paragraphs('_2000_DIVIDE', '_2000_DIVIDE')
                 self.debug_line = '59'
-                if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0:
+                if Compare(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER'), '=', 0):
                     self.debug_line = '60'
-                    self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', "BUZZ",'CURRENT-RESULT')[1]
+                    self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', 'BUZZ','CURRENT-RESULT')[1]
             self.debug_line = '63'
-            if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT')  == Get_Spaces(Get_Variable_Length(self.variables_list, 'CURRENT-RESULT')):
+            if Compare(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT'), '=', SPACES):
                 self.debug_line = '64'
                 self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR', 7,'THE-DIVISOR')[1]
                 self.debug_line = '65'
                 self._run_paragraphs('_2000_DIVIDE', '_2000_DIVIDE')
                 self.debug_line = '66'
-                if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER')  == 0:
+                if Compare(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER','THE-REMAINDER'), '=', 0):
                     self.debug_line = '67'
-                    self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', "BAZ",'CURRENT-RESULT')[1]
+                    self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', 'BAZ','CURRENT-RESULT')[1]
             self.debug_line = '70'
-            if Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT')  == Get_Spaces(Get_Variable_Length(self.variables_list, 'CURRENT-RESULT')):
+            if Compare(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT'), '=', SPACES):
                 self.debug_line = '71'
                 self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT', Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER'),'CURRENT-RESULT')[1]
         except Exception as e:

@@ -83,7 +83,7 @@ class LKFLOWClass:
             Display_Variable(self.calling_module, self.LKFLOWMemory,self.variables_list,'4 back from PERFORM THRU','literal',True,False)
             self.debug_line = '15'
             Display_Variable(self.calling_module, self.LKFLOWMemory,self.variables_list,'','literal',True,True)
-            while not (Get_Variable_Value(self.LKFLOWMemory,self.variables_list,'WS-N','WS-N')  == 3):
+            while not (Compare(Get_Variable_Value(self.LKFLOWMemory,self.variables_list,'WS-N','WS-N'), '=', 3)):
                 self._run_paragraphs('_2000_COUNT', '_2000_COUNT')
             self.debug_line = '16'
             Display_Variable(self.calling_module, self.LKFLOWMemory,self.variables_list,'5 WS-N after PERFORM UNTIL is 3: ','literal',True,False)
@@ -99,7 +99,7 @@ class LKFLOWClass:
             Display_Variable(self.calling_module, self.LKFLOWMemory,self.variables_list,'','literal',True,True)
             while True:
                 self._run_paragraphs('_2000_COUNT', '_2000_COUNT')
-                if Get_Variable_Value(self.LKFLOWMemory,self.variables_list,'WS-N','WS-N')  > 0:
+                if Compare(Get_Variable_Value(self.LKFLOWMemory,self.variables_list,'WS-N','WS-N'), '>', 0):
                     break
             self.debug_line = '20'
             Display_Variable(self.calling_module, self.LKFLOWMemory,self.variables_list,'7 WS-N after TEST AFTER is 6: ','literal',True,False)
@@ -162,7 +162,7 @@ class LKFLOWClass:
         try:
             self.debug_line = '34'
             self.debug_line = '35'
-            if Get_Variable_Value(self.LKFLOWMemory,self.variables_list,'WS-N','WS-N')  > 0:
+            if Compare(Get_Variable_Value(self.LKFLOWMemory,self.variables_list,'WS-N','WS-N'), '>', 0):
                 self.debug_line = '36'
                 return None
             self.debug_line = '38'

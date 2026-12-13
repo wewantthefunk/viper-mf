@@ -118,7 +118,7 @@ class HELLOW82Class:
             self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'KEY-LEN', 4,'KEY-LEN')[1]
             self.debug_line = '56'
             self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'COUNTER', 1,'COUNTER')[1]
-            while not (Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'COUNTER','COUNTER')  == 11):
+            while not (Compare(Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'COUNTER','COUNTER'), '=', 11)):
                 self.debug_line = '58'
                 call_result = None
                 RANDSTR_obj = RANDSTRClass()

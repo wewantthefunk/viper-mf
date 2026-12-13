@@ -98,7 +98,7 @@ class HELLOW23Class:
             _search1_table = Search_Table_Info(self.variables_list, 'TEST-ARRAY')
             _search1_when = 0
             while _search1_when == 0 and _search1_table[1] > 0 and int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search1_table[0],_search1_table[0])) <= _search1_table[1]:
-                if Get_Variable_Value(self.HELLOW23Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)')  == 'gh':
+                if Compare(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)'), '=', 'gh'):
                     _search1_when = 1
                 else:
                     self.HELLOW23Memory = Set_Variable(self.HELLOW23Memory,self.variables_list,_search1_table[0], int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search1_table[0],_search1_table[0])) + 1,_search1_table[0])[1]
@@ -119,7 +119,7 @@ class HELLOW23Class:
             _search2_table = Search_Table_Info(self.variables_list, 'TEST-ARRAY')
             _search2_when = 0
             while _search2_when == 0 and _search2_table[1] > 0 and int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search2_table[0],_search2_table[0])) <= _search2_table[1]:
-                if 'gh'  == Get_Variable_Value(self.HELLOW23Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)'):
+                if Compare('gh', '=', Get_Variable_Value(self.HELLOW23Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)')):
                     _search2_when = 1
                 else:
                     self.HELLOW23Memory = Set_Variable(self.HELLOW23Memory,self.variables_list,_search2_table[0], int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search2_table[0],_search2_table[0])) + 1,_search2_table[0])[1]
@@ -140,7 +140,7 @@ class HELLOW23Class:
             _search3_table = Search_Table_Info(self.variables_list, 'TEST-ARRAY')
             _search3_when = 0
             while _search3_when == 0 and _search3_table[1] > 0 and int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search3_table[0],_search3_table[0])) <= _search3_table[1]:
-                if Get_Variable_Value(self.HELLOW23Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)')  == 'ab':
+                if Compare(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)'), '=', 'ab'):
                     _search3_when = 1
                 else:
                     self.HELLOW23Memory = Set_Variable(self.HELLOW23Memory,self.variables_list,_search3_table[0], int(Get_Variable_Value(self.HELLOW23Memory,self.variables_list,_search3_table[0],_search3_table[0])) + 1,_search3_table[0])[1]

@@ -97,7 +97,7 @@ class HELLOW67Class:
             Display_Variable(self.calling_module, self.HELLOW67Memory,self.variables_list,'LENGTH-VAL','LENGTH-VAL',False,False)
             self.debug_line = '29'
             Display_Variable(self.calling_module, self.HELLOW67Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW67Memory = Set_Variable(self.HELLOW67Memory,self.variables_list,'LENGTH-VAL',str(eval('Get_Variable_Length(self.variables_list,"TEST-VALUE")+5')),'LENGTH-VAL')[1]
+            self.HELLOW67Memory = Set_Variable(self.HELLOW67Memory,self.variables_list,'LENGTH-VAL',str(Get_Variable_Length(self.variables_list,'TEST-VALUE') + 5),'LENGTH-VAL')[1]
             self.debug_line = '31'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()

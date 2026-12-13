@@ -1,2 +1,3 @@
 expected return is OR if condition successful
+OR if condition successful
 [exit code 0]

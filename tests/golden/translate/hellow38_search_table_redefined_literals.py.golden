@@ -159,7 +159,7 @@ class HELLOW38Class:
             _search1_table = Search_Table_Info(self.variables_list, 'STATUS-TABLE')
             _search1_when = 0
             while _search1_when == 0 and _search1_table[1] > 0 and int(Get_Variable_Value(self.HELLOW38Memory,self.variables_list,_search1_table[0],_search1_table[0])) <= _search1_table[1]:
-                if Get_Variable_Value(self.HELLOW38Memory,self.variables_list,'ST-STATUS-CODE(ST-INDEX)','ST-STATUS-CODE(ST-INDEX)')  == Get_Variable_Value(self.HELLOW38Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'):
+                if Compare(Get_Variable_Value(self.HELLOW38Memory,self.variables_list,'ST-STATUS-CODE(ST-INDEX)','ST-STATUS-CODE(ST-INDEX)'), '=', Get_Variable_Value(self.HELLOW38Memory,self.variables_list,'FILE-STATUS','FILE-STATUS')):
                     _search1_when = 1
                 else:
                     self.HELLOW38Memory = Set_Variable(self.HELLOW38Memory,self.variables_list,_search1_table[0], int(Get_Variable_Value(self.HELLOW38Memory,self.variables_list,_search1_table[0],_search1_table[0])) + 1,_search1_table[0])[1]

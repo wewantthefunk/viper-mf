@@ -131,6 +131,29 @@ class DataDivision:
         self.open_items: List[DataItem] = []
         """The current item and the groups it belongs to, outermost first."""
 
+    def decimal_places(self) -> dict:
+        """Data name -> the number of decimal places in its PICTURE."""
+        from cobol_line_process import get_data_info
+        places = {}
+        def walk(items):
+            for item in items:
+                info = get_data_info(item.tokens)
+                places[item.name] = int(info[2]) if len(info) > 2 else 0
+                walk(item.children)
+        walk(self.records)
+        return places
+
+    def condition_names(self) -> List[str]:
+        """The names of all level-88 items."""
+        names = []
+        def walk(items):
+            for item in items:
+                if item.level == LEVEL_88:
+                    names.append(item.name)
+                walk(item.children)
+        walk(self.records)
+        return names
+
     def new_section(self) -> None:
         self.open_items = []
 

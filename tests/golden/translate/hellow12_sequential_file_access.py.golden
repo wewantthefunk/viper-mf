@@ -95,7 +95,7 @@ class HELLOW12Class:
             Display_Variable(self.calling_module, self.HELLOW12Memory,self.variables_list,'','literal',True,True)
             self.HELLOW12Memory = Open_File(self.HELLOW12Memory,self.variables_list, self._FILE_CONTROLVars, 'INPUTFILE','INPUT')
             self.debug_line = '41'
-            if Get_Variable_Value(self.HELLOW12Memory,self.variables_list,'FILE-STATUS','FILE-STATUS')  == '00':
+            if Compare(Get_Variable_Value(self.HELLOW12Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), '=', '00'):
                 self.debug_line = '42'
                 self.HELLOW12Memory = Set_Variable(self.HELLOW12Memory,self.variables_list,'NO-MORE-RECORDS', 'N','NO-MORE-RECORDS')[1]
             else:
@@ -104,7 +104,7 @@ class HELLOW12Class:
                 Display_Variable(self.calling_module, self.HELLOW12Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
                 Display_Variable(self.calling_module, self.HELLOW12Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '47'
-            while not (Get_Variable_Value(self.HELLOW12Memory,self.variables_list,'NO-MORE-RECORDS','NO-MORE-RECORDS')  == 'Y'):
+            while not (Compare(Get_Variable_Value(self.HELLOW12Memory,self.variables_list,'NO-MORE-RECORDS','NO-MORE-RECORDS'), '=', 'Y')):
                 self.debug_line = '48'
                 read_result = Read_File(self.HELLOW12Memory,self._FILE_CONTROLVars,self.variables_list, 'INPUTFILE','','')
                 self.HELLOW12Memory = read_result[1]
@@ -112,7 +112,7 @@ class HELLOW12Class:
                     self.debug_line = '49'
                     self.HELLOW12Memory = Set_Variable(self.HELLOW12Memory,self.variables_list,'NO-MORE-RECORDS', 'Y','NO-MORE-RECORDS')[1]
                 self.debug_line = '51'
-                if Get_Variable_Value(self.HELLOW12Memory,self.variables_list,'NO-MORE-RECORDS','NO-MORE-RECORDS')  == 'N':
+                if Compare(Get_Variable_Value(self.HELLOW12Memory,self.variables_list,'NO-MORE-RECORDS','NO-MORE-RECORDS'), '=', 'N'):
                     self.debug_line = '52'
                     Display_Variable(self.calling_module, self.HELLOW12Memory,self.variables_list,'TEST-REC','TEST-REC',False,False)
                     Display_Variable(self.calling_module, self.HELLOW12Memory,self.variables_list,'','literal',True,True)

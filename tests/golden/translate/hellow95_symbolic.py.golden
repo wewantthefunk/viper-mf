@@ -96,7 +96,7 @@ class HELLOW95Class:
             Display_Variable(self.calling_module, self.HELLOW95Memory,self.variables_list,'','literal',True,True)
             self.HELLOW95Memory = Set_Variable(self.HELLOW95Memory,self.variables_list,'TEST-VAR-2', 'A','TEST-VAR-2')[1]
             self.debug_line = '31'
-            if Get_Variable_Value(self.HELLOW95Memory,self.variables_list,'TEST-VAR-2','TEST-VAR-2')  == Get_Variable_Value(self.HELLOW95Memory,self.variables_list,'LETTER-A','LETTER-A'):
+            if Compare(Get_Variable_Value(self.HELLOW95Memory,self.variables_list,'TEST-VAR-2','TEST-VAR-2'), '=', Get_Variable_Value(self.HELLOW95Memory,self.variables_list,'LETTER-A','LETTER-A')):
                 self.debug_line = '32'
                 Display_Variable(self.calling_module, self.HELLOW95Memory,self.variables_list,'they are the same','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW95Memory,self.variables_list,'','literal',True,True)

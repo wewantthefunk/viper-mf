@@ -84,7 +84,7 @@ class HELLOW27Class:
             Display_Variable(self.calling_module, self.HELLOW27Memory,self.variables_list,'*','literal',True,False)
             self.debug_line = '20'
             Display_Variable(self.calling_module, self.HELLOW27Memory,self.variables_list,'','literal',True,True)
-            if int(Get_Variable_Value(self.HELLOW27Memory,self.variables_list,'TEST-VAR','TEST-VAR'))  == 0:
+            if Compare(Get_Variable_Value(self.HELLOW27Memory,self.variables_list,'TEST-VAR','TEST-VAR'), '=', ZEROS):
                 self.debug_line = '21'
                 Display_Variable(self.calling_module, self.HELLOW27Memory,self.variables_list,'actual value is correct','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW27Memory,self.variables_list,'','literal',True,True)

@@ -85,12 +85,12 @@ class HELLOW10Class:
             self.debug_line = '18'
             self.HELLOW10Memory = Set_Variable(self.HELLOW10Memory,self.variables_list,'VALUE-ONE(TS-INDEX)', 'hi','VALUE-ONE(TS-INDEX)')[1]
             self.debug_line = '20'
-            if (Get_Variable_Value(self.HELLOW10Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)')  == 'hi') or (Get_Variable_Value(self.HELLOW10Memory,self.variables_list,'TS-INDEX','TS-INDEX')  == 3):
+            if (Compare(Get_Variable_Value(self.HELLOW10Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)'), '=', 'hi')) or (Compare(Get_Variable_Value(self.HELLOW10Memory,self.variables_list,'TS-INDEX','TS-INDEX'), '=', 3)):
                 self.debug_line = '23'
                 Display_Variable(self.calling_module, self.HELLOW10Memory,self.variables_list,'evaluate condition successful','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW10Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '26'
-            if Get_Variable_Value(self.HELLOW10Memory,self.variables_list,'TS-INDEX','TS-INDEX')  == 3:
+            if Compare(Get_Variable_Value(self.HELLOW10Memory,self.variables_list,'TS-INDEX','TS-INDEX'), '=', 3):
                 self.debug_line = '28'
                 Display_Variable(self.calling_module, self.HELLOW10Memory,self.variables_list,'evaluate condition successful','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW10Memory,self.variables_list,'','literal',True,True)

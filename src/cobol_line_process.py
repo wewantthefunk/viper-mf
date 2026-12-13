@@ -123,6 +123,38 @@ def create_class_variable(tokens, name: str, next_few_lines, current_section: st
             value = value + tokens[x].replace(SINGLE_QUOTE, EMPTY_STRING)
 
     context.var_init_list.append([COBOL_VERB_MOVE, SINGLE_QUOTE + value + SINGLE_QUOTE, EMPTY_STRING, tokens[1]])
+    context.class_definitions[tokens[1]] = class_characters(tokens[2:])
+
+
+def class_characters(words) -> str:
+    """The characters of a SPECIAL-NAMES CLASS: its literals, figurative
+    constants and THRU ranges ('A' THRU 'I')."""
+    chars = []
+    previous = None
+    i = 0
+    words = [w for w in words if w not in (PERIOD, IS_KEYWORD)]
+    while i < len(words):
+        word = words[i]
+        if word in (THRU_KEYWORD, "THROUGH") and previous is not None and i + 1 < len(words):
+            end = words[i + 1].replace(SINGLE_QUOTE, EMPTY_STRING)
+            if end:
+                chars.extend(chr(c) for c in range(ord(previous) + 1, ord(end[0]) + 1))
+            i += 2
+            continue
+        if word in (SPACE_KEYWORD, SPACES_KEYWORD):
+            text = SPACE
+        elif word in (ZERO_KEYWORD, ZEROS_KEYWORD):
+            text = ZERO
+        elif word == LOW_VALUES_KEYWORD:
+            text = "\x00"
+        elif word == HIGH_VALUES_KEYWORD:
+            text = "\xff"
+        else:
+            text = word[1:-1] if word.startswith(SINGLE_QUOTE) and len(word) > 1 else word
+        chars.extend(text)
+        previous = text[-1] if text else previous
+        i += 1
+    return EMPTY_STRING.join(dict.fromkeys(chars))
 
 def create_file_variable(tokens, name: str, next_few_lines, current_section: str, writer: CodeWriter):
     gather_select_tokens(tokens, next_few_lines)

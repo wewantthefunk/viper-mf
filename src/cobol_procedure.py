@@ -135,8 +135,20 @@ class SearchStatement:
 # Reading the source
 
 def tokenize_procedure_lines(source_lines) -> List[Token]:
-    """Tokens of the PROCEDURE DIVISION body (the lines after its header)."""
+    """Tokens of the PROCEDURE DIVISION body (the lines after its header), by
+    cobol_lexer. EXEC ... END-EXEC blocks keep the original tokenizer's words:
+    the CICS translation reads its options (INTO(X), LENGTH(LENGTH OF X)) in
+    that form."""
+    from cobol_lexer import lex_lines
     tokens = []
+    pending = []
+    in_exec = False
+
+    def flush():
+        for word, number in lex_lines(pending):
+            tokens.append(Token(word, number))
+        pending.clear()
+
     for source_line in source_lines:
         # A comment has * in the indicator column (7); a line like "     * 2" is
         # code.
@@ -145,16 +157,18 @@ def tokenize_procedure_lines(source_lines) -> List[Token]:
         text = source_line.text[6:].replace(NEWLINE, EMPTY_STRING).rstrip()
         if text.strip() == EMPTY_STRING:
             continue
-        # The tokenizer's results depend on leading spaces (literals and
-        # parentheses). The original reader stripped a statement's first line
-        # and kept them on its continuation lines; so does this.
-        first_word = text.split()[0].rstrip(PERIOD)
-        if first_word in COBOL_VERB_LIST or first_word in SCOPE_WORDS or first_word == COBOL_RETURN_KEYWORD \
-                or first_word in PYTHON_TO_COBOL_VERBS or text.strip().endswith(PERIOD) and len(text.split()) == 1:
-            text = text.strip()
         number = source_line.number if source_line.number is not None else "0"
-        for t in parse_line_tokens(text, SPACE, EMPTY_STRING, True):
-            tokens.append(Token(t, number))
+        if not in_exec and text.split()[0] == EXEC_KEYWORD:
+            in_exec = True
+        if in_exec:
+            flush()
+            for t in parse_line_tokens(text.strip(), SPACE, EMPTY_STRING, True):
+                tokens.append(Token(t, number))
+            if COBOL_VERB_EXEC_END in text:
+                in_exec = False
+            continue
+        pending.append((text[1:] if text[:1] == SPACE else text, number))
+    flush()
     return tokens
 
 
@@ -440,13 +454,38 @@ class ProcedureEmitter:
         self.write(level, SELF_REFERENCE + "debug_line = '" + tokens[0].line + "'")
         self.flush_display(level)
 
+    def expressions(self):
+        from cobol_expressions import ExpressionTranslator
+        names = []
+        places = {}
+        if self.context.data_division is not None:
+            names = self.context.data_division.condition_names()
+            places = self.context.data_division.decimal_places()
+        return ExpressionTranslator(self.name, names, self.context.class_definitions, places)
+
     def condition(self, tokens: List[Token]) -> str:
-        """A COBOL condition as a Python expression (the IF translation's)."""
-        from cobol_verb_process import process_if_verb
-        buffer = []
-        process_if_verb([COBOL_VERB_IF] + [t.text for t in tokens], self.name, 0, False, self.current_line, CodeWriter(EMPTY_STRING, buffer))
-        text = EMPTY_STRING.join(buffer).rstrip()
-        return text[len("if "):-1].strip()
+        """A COBOL condition as a Python expression."""
+        return self.expressions().condition([t.text for t in tokens])
+
+    def compute(self, node: Statement, level: int) -> int:
+        """COMPUTE target [ROUNDED]... = expression: each target set to the
+        expression's value."""
+        from cobol_verb_process import memory_area_for
+        self.begin_statement(node.tokens, level)
+        words = [t.text for t in node.tokens if t.text != PERIOD]
+        equals = words.index("=") if "=" in words else words.index("EQUAL")
+        targets = [w for w in words[1:equals] if w != "ROUNDED"]
+        end = len(words)
+        for stop in ("ON", "SIZE", "NOT", "END-COMPUTE"):
+            if stop in words[equals + 1:]:
+                end = min(end, words.index(stop, equals + 1))
+        translator = self.expressions()
+        receiving_places = max([translator.decimal_places.get(t.split("(")[0], 0) for t in targets] + [0])
+        value = translator.arithmetic(words[equals + 1:end], receiving_places)
+        for target in targets:
+            memory = memory_area_for(self.name, target.split("(")[0])
+            self.write(level, memory + " = Set_Variable(" + memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + target + "',str(" + value + "),'" + target + "')[1]")
+        return level
 
     def operand(self, word: str) -> str:
         """A number or a variable's value."""
@@ -667,19 +706,6 @@ class ProcedureEmitter:
                 self.block(node.not_at_end, level + 1)
         return level
 
-    def search_condition(self, tokens: List[Token]) -> str:
-        """A SEARCH WHEN condition. Subscripts written with spaces, like
-        T(I + 1, J), are joined into one word first."""
-        joined = []
-        depth = 0
-        for t in tokens:
-            if depth > 0:
-                joined[-1] = Token(joined[-1].text + t.text, joined[-1].line)
-            else:
-                joined.append(t)
-            depth += t.text.count("(") - t.text.count(")")
-        return self.condition(joined)
-
     def search_statement(self, node: SearchStatement, level: int) -> int:
         """SEARCH [ALL] table [VARYING x]: step the table's index (from its
         current value; from 1 for SEARCH ALL) until a WHEN condition holds, then
@@ -706,7 +732,7 @@ class ProcedureEmitter:
         self.write(level, "while " + prefix + "_when == 0 and " + prefix + "_table[1] > 0 and int(" + index + ") <= " + prefix + "_table[1]:")
         keyword = "if"
         for number, when in enumerate(node.whens, start=1):
-            self.write(level + 1, keyword + " " + self.search_condition(when.tokens[1:]) + ":")
+            self.write(level + 1, keyword + " " + self.condition(when.tokens[1:]) + ":")
             self.write(level + 2, prefix + "_when = " + str(number))
             keyword = "elif"
         self.write(level + 1, "else:" if node.whens else "if True:")
@@ -835,6 +861,8 @@ class ProcedureEmitter:
                 return level
             if first == COBOL_VERB_PERFORM:
                 return self.out_of_line_perform(node, level)
+            if first == "COMPUTE":
+                return self.compute(node, level)
             return self.simple_statement(node.tokens, level)
         if isinstance(node, InlinePerform):
             return self.inline_perform(node, level)

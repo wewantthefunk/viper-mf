@@ -77,7 +77,7 @@ class HELLOW49Class:
             Display_Variable(self.calling_module, self.HELLOW49Memory,self.variables_list,'expected return is OR if condition successful','literal',True,False)
             self.debug_line = '17'
             Display_Variable(self.calling_module, self.HELLOW49Memory,self.variables_list,'','literal',True,True)
-            if Get_Variable_Value(self.HELLOW49Memory,self.variables_list,'W-DATE-2-FULLWORD','W-DATE-2-FULLWORD')  < -32768  or Get_Variable_Value(self.HELLOW49Memory,self.variables_list,'W-DATE-2-FULLWORD','W-DATE-2-FULLWORD')  > +32767:
+            if Compare(Get_Variable_Value(self.HELLOW49Memory,self.variables_list,'W-DATE-2-FULLWORD','W-DATE-2-FULLWORD'), '<', -32768) or Compare(Get_Variable_Value(self.HELLOW49Memory,self.variables_list,'W-DATE-2-FULLWORD','W-DATE-2-FULLWORD'), '>', 32767):
                 self.debug_line = '19'
                 Display_Variable(self.calling_module, self.HELLOW49Memory,self.variables_list,'OR if condition successful','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW49Memory,self.variables_list,'','literal',True,True)

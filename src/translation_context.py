@@ -27,6 +27,8 @@ class TranslationContext:
         self.data_division = None
         """cobol_data.DataDivision: the program's data items."""
         self.eib_data_division = None
+        self.class_definitions = {}
+        """SPECIAL-NAMES CLASS name -> its characters."""
         self.data_division_file_record = ""
         self.var_init_list: List[Any] = []
 

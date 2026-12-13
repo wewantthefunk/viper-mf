@@ -76,7 +76,7 @@ class HELLOW25Class:
             self.debug_line = '15'
             Display_Variable(self.calling_module, self.HELLOW25Memory,self.variables_list,'','literal',True,True)
             self.HELLOW25Memory = Set_Variable(self.HELLOW25Memory,self.variables_list,'TEST-COUNT', 1,'TEST-COUNT')[1]
-            while not (Get_Variable_Value(self.HELLOW25Memory,self.variables_list,'TEST-COUNT','TEST-COUNT')  > 10):
+            while not (Compare(Get_Variable_Value(self.HELLOW25Memory,self.variables_list,'TEST-COUNT','TEST-COUNT'), '>', 10)):
                 self.debug_line = '17'
                 Display_Variable(self.calling_module, self.HELLOW25Memory,self.variables_list,'TEST-COUNT','TEST-COUNT',False,False)
                 self.debug_line = '18'
@@ -87,7 +87,7 @@ class HELLOW25Class:
             self.debug_line = '21'
             Display_Variable(self.calling_module, self.HELLOW25Memory,self.variables_list,'','literal',True,True)
             self.HELLOW25Memory = Set_Variable(self.HELLOW25Memory,self.variables_list,'TEST-COUNT', 10,'TEST-COUNT')[1]
-            while not (Get_Variable_Value(self.HELLOW25Memory,self.variables_list,'TEST-COUNT','TEST-COUNT')  == 0):
+            while not (Compare(Get_Variable_Value(self.HELLOW25Memory,self.variables_list,'TEST-COUNT','TEST-COUNT'), '=', 0)):
                 self.debug_line = '23'
                 Display_Variable(self.calling_module, self.HELLOW25Memory,self.variables_list,'TEST-COUNT','TEST-COUNT',False,False)
                 self.debug_line = '24'

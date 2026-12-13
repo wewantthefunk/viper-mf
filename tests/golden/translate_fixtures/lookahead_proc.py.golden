@@ -94,7 +94,7 @@ class LKPROCClass:
             self.debug_line = '16'
             self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-B', 2,'WS-B')[1]
             self.debug_line = '17'
-            if Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A')  == 1  and Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B')  == 2:
+            if Compare(Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A'), '=', 1) and Compare(Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B'), '=', 2):
                 self.debug_line = '19'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'BOTH','literal',True,False)
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,' SET','literal',True,False)
@@ -104,17 +104,17 @@ class LKPROCClass:
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'NOT BOTH','literal',True,False)
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '24'
-            self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-A',str(eval('Get_Variable_Value(self.LKPROCMemory,self.variables_list,"WS-A","WS-A")+Get_Variable_Value(self.LKPROCMemory,self.variables_list,"WS-B","WS-B")*2')),'WS-A')[1]
+            self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-A',str(Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A') + Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B') * 2),'WS-A')[1]
             self.debug_line = '28'
             self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-A', 1,'WS-A')[1]
-            while not (Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A')  > 3):
+            while not (Compare(Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A'), '>', 3)):
                 self.debug_line = '30'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'WS-A','WS-A',False,False)
                 self.debug_line = '31'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
                 self.LKPROCMemory = Update_Variable(self.LKPROCMemory,self.variables_list,'1', 'WS-A', 'WS-A','','')[1]
             self.debug_line = '32'
-            if Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A')  > 3:
+            if Compare(Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A'), '>', 3):
                 self.debug_line = '34'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'BIG','literal',True,False)
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
@@ -128,7 +128,7 @@ class LKPROCClass:
             _search1_table = Search_Table_Info(self.variables_list, 'WS-ENTRY')
             _search1_when = 0
             while _search1_when == 0 and _search1_table[1] > 0 and int(Get_Variable_Value(self.LKPROCMemory,self.variables_list,_search1_table[0],_search1_table[0])) <= _search1_table[1]:
-                if Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-KEY(WS-IDX)','WS-KEY(WS-IDX)')  == 'ABC':
+                if Compare(Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-KEY(WS-IDX)','WS-KEY(WS-IDX)'), '=', 'ABC'):
                     _search1_when = 1
                 else:
                     self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,_search1_table[0], int(Get_Variable_Value(self.LKPROCMemory,self.variables_list,_search1_table[0],_search1_table[0])) + 1,_search1_table[0])[1]

@@ -85,7 +85,7 @@ class LKSRCHClass:
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '16'
             self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-I', 1,'WS-I')[1]
-            while not (Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-I','WS-I')  > 5):
+            while not (Compare(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-I','WS-I'), '>', 5)):
                 self.debug_line = '17'
                 self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-IDX', Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-I','WS-I'),'WS-IDX')[1]
                 self.debug_line = '18'
@@ -108,9 +108,9 @@ class LKSRCHClass:
             _search1_table = Search_Table_Info(self.variables_list, 'WS-ENTRY')
             _search1_when = 0
             while _search1_when == 0 and _search1_table[1] > 0 and int(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,_search1_table[0],_search1_table[0])) <= _search1_table[1]:
-                if Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-KEY(WS-IDX)','WS-KEY(WS-IDX)')  == 'ZZ':
+                if Compare(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-KEY(WS-IDX)','WS-KEY(WS-IDX)'), '=', 'ZZ'):
                     _search1_when = 1
-                elif Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-KEY(WS-IDX)','WS-KEY(WS-IDX)')  == 'CC':
+                elif Compare(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-KEY(WS-IDX)','WS-KEY(WS-IDX)'), '=', 'CC'):
                     _search1_when = 2
                 else:
                     self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,_search1_table[0], int(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,_search1_table[0],_search1_table[0])) + 1,_search1_table[0])[1]
@@ -133,7 +133,7 @@ class LKSRCHClass:
             _search2_table = Search_Table_Info(self.variables_list, 'WS-ENTRY')
             _search2_when = 0
             while _search2_when == 0 and _search2_table[1] > 0 and int(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,_search2_table[0],_search2_table[0])) <= _search2_table[1]:
-                if Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-KEY(WS-IDX)','WS-KEY(WS-IDX)')  == 'ZZ':
+                if Compare(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-KEY(WS-IDX)','WS-KEY(WS-IDX)'), '=', 'ZZ'):
                     _search2_when = 1
                 else:
                     self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,_search2_table[0], int(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,_search2_table[0],_search2_table[0])) + 1,_search2_table[0])[1]
@@ -154,7 +154,7 @@ class LKSRCHClass:
             _search3_table = Search_Table_Info(self.variables_list, 'WS-ENTRY')
             _search3_when = 0
             while _search3_when == 0 and _search3_table[1] > 0 and int(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,_search3_table[0],_search3_table[0])) <= _search3_table[1]:
-                if Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-KEY(WS-IDX)','WS-KEY(WS-IDX)')  == 'DD'  and Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-QTY(WS-IDX)','WS-QTY(WS-IDX)')  == 4:
+                if Compare(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-KEY(WS-IDX)','WS-KEY(WS-IDX)'), '=', 'DD') and Compare(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-QTY(WS-IDX)','WS-QTY(WS-IDX)'), '=', 4):
                     _search3_when = 1
                 else:
                     self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,_search3_table[0], int(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,_search3_table[0],_search3_table[0])) + 1,_search3_table[0])[1]
@@ -166,9 +166,9 @@ class LKSRCHClass:
                 Display_Variable(self.calling_module, self.LKSRCHMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '44'
             self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-I', 1,'WS-I')[1]
-            while not (Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-I','WS-I')  > 3):
+            while not (Compare(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-I','WS-I'), '>', 3)):
                 self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-J', 1,'WS-J')[1]
-                while not (Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-J','WS-J')  > 2):
+                while not (Compare(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-J','WS-J'), '>', 2)):
                     self.debug_line = '46'
                     self.LKSRCHMemory = Update_Variable(self.LKSRCHMemory,self.variables_list,'1', 'WS-COUNT', 'WS-COUNT','','')[1]
                     self.debug_line = '47'

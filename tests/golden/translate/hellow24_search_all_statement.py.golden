@@ -100,7 +100,7 @@ class HELLOW24Class:
                 self.HELLOW24Memory = Set_Variable(self.HELLOW24Memory,self.variables_list,_search1_table[0], 1,_search1_table[0])[1]
             _search1_when = 0
             while _search1_when == 0 and _search1_table[1] > 0 and int(Get_Variable_Value(self.HELLOW24Memory,self.variables_list,_search1_table[0],_search1_table[0])) <= _search1_table[1]:
-                if Get_Variable_Value(self.HELLOW24Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)')  == 'ab':
+                if Compare(Get_Variable_Value(self.HELLOW24Memory,self.variables_list,'VALUE-ONE(TS-INDEX)','VALUE-ONE(TS-INDEX)'), '=', 'ab'):
                     _search1_when = 1
                 else:
                     self.HELLOW24Memory = Set_Variable(self.HELLOW24Memory,self.variables_list,_search1_table[0], int(Get_Variable_Value(self.HELLOW24Memory,self.variables_list,_search1_table[0],_search1_table[0])) + 1,_search1_table[0])[1]

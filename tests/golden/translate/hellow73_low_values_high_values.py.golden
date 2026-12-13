@@ -76,7 +76,7 @@ class HELLOW73Class:
             Display_Variable(self.calling_module, self.HELLOW73Memory,self.variables_list,'expected value: true','literal',True,False)
             self.debug_line = '13'
             Display_Variable(self.calling_module, self.HELLOW73Memory,self.variables_list,'','literal',True,True)
-            if Get_Variable_Value(self.HELLOW73Memory,self.variables_list,'TEST-VAR','TEST-VAR')  == pad_char(Get_Variable_Length(self.variables_list,'TEST-VAR'), '\x00'):
+            if Compare(Get_Variable_Value(self.HELLOW73Memory,self.variables_list,'TEST-VAR','TEST-VAR'), '=', LOW_VALUES):
                 self.debug_line = '14'
                 Display_Variable(self.calling_module, self.HELLOW73Memory,self.variables_list,'actual value:   true','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW73Memory,self.variables_list,'','literal',True,True)
@@ -90,7 +90,7 @@ class HELLOW73Class:
             Display_Variable(self.calling_module, self.HELLOW73Memory,self.variables_list,'expected value: true','literal',True,False)
             self.debug_line = '22'
             Display_Variable(self.calling_module, self.HELLOW73Memory,self.variables_list,'','literal',True,True)
-            if Get_Variable_Value(self.HELLOW73Memory,self.variables_list,'TEST-VAR','TEST-VAR')  == pad_char(Get_Variable_Length(self.variables_list,'TEST-VAR'), '\xff'):
+            if Compare(Get_Variable_Value(self.HELLOW73Memory,self.variables_list,'TEST-VAR','TEST-VAR'), '=', HIGH_VALUES):
                 self.debug_line = '23'
                 Display_Variable(self.calling_module, self.HELLOW73Memory,self.variables_list,'actual value:   true','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW73Memory,self.variables_list,'','literal',True,True)

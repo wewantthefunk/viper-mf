@@ -96,7 +96,7 @@ class HELLOW79Class:
             Display_Variable(self.calling_module, self.HELLOW79Memory,self.variables_list,'','literal',True,True)
             self.HELLOW79Memory = Open_File(self.HELLOW79Memory,self.variables_list, self._FILE_CONTROLVars, 'INPUTFILE','INPUT')
             self.debug_line = '42'
-            if Get_Variable_Value(self.HELLOW79Memory,self.variables_list,'FILE-STATUS','FILE-STATUS')  == '00':
+            if Compare(Get_Variable_Value(self.HELLOW79Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), '=', '00'):
                 self.debug_line = '43'
                 self.HELLOW79Memory = Set_Variable(self.HELLOW79Memory,self.variables_list,'NO-MORE-RECORDS', 'N','NO-MORE-RECORDS')[1]
             else:
@@ -105,7 +105,7 @@ class HELLOW79Class:
                 Display_Variable(self.calling_module, self.HELLOW79Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
                 Display_Variable(self.calling_module, self.HELLOW79Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '48'
-            while not (Get_Variable_Value(self.HELLOW79Memory,self.variables_list,'NO-MORE-RECORDS','NO-MORE-RECORDS')  == 'Y'):
+            while not (Compare(Get_Variable_Value(self.HELLOW79Memory,self.variables_list,'NO-MORE-RECORDS','NO-MORE-RECORDS'), '=', 'Y')):
                 self.debug_line = '49'
                 read_result = Read_File(self.HELLOW79Memory,self._FILE_CONTROLVars,self.variables_list, 'INPUTFILE','RRB-NUMBER','')
                 self.HELLOW79Memory = read_result[1]
@@ -113,7 +113,7 @@ class HELLOW79Class:
                     self.debug_line = '50'
                     self.HELLOW79Memory = Set_Variable(self.HELLOW79Memory,self.variables_list,'NO-MORE-RECORDS', 'Y','NO-MORE-RECORDS')[1]
                 self.debug_line = '52'
-                if Get_Variable_Value(self.HELLOW79Memory,self.variables_list,'NO-MORE-RECORDS','NO-MORE-RECORDS')  == 'N':
+                if Compare(Get_Variable_Value(self.HELLOW79Memory,self.variables_list,'NO-MORE-RECORDS','NO-MORE-RECORDS'), '=', 'N'):
                     self.debug_line = '53'
                     Display_Variable(self.calling_module, self.HELLOW79Memory,self.variables_list,'RRB-NUMBER','RRB-NUMBER',False,False)
                     Display_Variable(self.calling_module, self.HELLOW79Memory,self.variables_list,'','literal',True,True)

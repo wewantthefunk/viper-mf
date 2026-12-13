@@ -75,17 +75,17 @@ class HELLOW85Class:
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '15'
-            if (Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM','TEST-NUM') [0:1] >= convert_EBCDIC_hex_to_string('C0', None) and Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM','TEST-NUM') [0:1] <= convert_EBCDIC_hex_to_string('C9', None))  and Check_Value_Numeric(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM','TEST-NUM') [0:10]):
+            if (Compare(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(1:1)','TEST-NUM(1:1)'), '>=', Hex_Literal('C0')) and Compare(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(1:1)','TEST-NUM(1:1)'), '<=', Hex_Literal('C9'))) and Is_Class(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(1:10)','TEST-NUM(1:10)'), 'NUMERIC'):
                 self.debug_line = '20'
                 Display_Variable(self.calling_module, self.HELLOW85Memory,self.variables_list,'if statement','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW85Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '23'
-            if (Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM','TEST-NUM') [0:1] >= convert_EBCDIC_hex_to_string('C0', None) and Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM','TEST-NUM') [0:1] <= convert_EBCDIC_hex_to_string('C9', None))  and Check_Value_Numeric(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM','TEST-NUM') [0:10])  and Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM','TEST-NUM') [1:3] in ['L' ,'M ' ,'N ' ]:
+            if (Compare(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(1:1)','TEST-NUM(1:1)'), '>=', Hex_Literal('C0')) and Compare(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(1:1)','TEST-NUM(1:1)'), '<=', Hex_Literal('C9'))) and Is_Class(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(1:10)','TEST-NUM(1:10)'), 'NUMERIC') and (Compare(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(2:2)','TEST-NUM(2:2)'), '=', 'L ') or Compare(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(2:2)','TEST-NUM(2:2)'), '=', 'M ') or Compare(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(2:2)','TEST-NUM(2:2)'), '=', 'N ')):
                 self.debug_line = '32'
                 Display_Variable(self.calling_module, self.HELLOW85Memory,self.variables_list,'2nd if statement','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW85Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '35'
-            if (Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM','TEST-NUM') [0:1] >= convert_EBCDIC_hex_to_string('C0', None) and Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM','TEST-NUM') [0:1] <= convert_EBCDIC_hex_to_string('C9', None))  and Check_Value_Numeric(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM','TEST-NUM') [0:10]):
+            if (Compare(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(1:1)','TEST-NUM(1:1)'), '>=', Hex_Literal('C0')) and Compare(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(1:1)','TEST-NUM(1:1)'), '<=', Hex_Literal('C9'))) and Is_Class(Get_Variable_Value(self.HELLOW85Memory,self.variables_list,'TEST-NUM(1:10)','TEST-NUM(1:10)'), 'NUMERIC'):
                 self.debug_line = '41'
                 Display_Variable(self.calling_module, self.HELLOW85Memory,self.variables_list,'test','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW85Memory,self.variables_list,'','literal',True,True)

@@ -9,7 +9,6 @@ class LexicalInfo:
         self.level = 1
         self.import_statement = []
         self.needs_except_block = False
-        self.last_known_index = 0
         self.source_filename = "unknown"
         self.index_variables = []
         self.sections_list = []

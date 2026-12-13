@@ -1,0 +1,12 @@
+ok 1 2026 is not a leap year
+ok 2 abbreviated OR objects
+ok 3 abbreviated operator
+ok 4 long operator; AB padded to AB    
+ok 5 NOT with abbreviated objects
+ok 6 level-88 name after OR
+ok 7 class and sign conditions
+ok 8 reference modification and parentheses
+ok 9 relative subscript, double-quoted literal
+ok 10 7 * 3 / 2 into 9(3) is 010: 010
+ok 11 7 / 2 + 1 into 99 is 4: 04
+[exit code 0]
