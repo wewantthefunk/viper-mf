@@ -4,6 +4,7 @@ from pathlib import Path
 from os.path import exists
 from random import *
 from io import StringIO
+from decimal import Decimal, ROUND_DOWN, InvalidOperation
 
 ACCEPT_VALUE_FLAG = "__ACCEPT "
 ADD_COMMAND = "add"
@@ -884,6 +885,8 @@ def _set_variable(main_variable_memory, var_list, name: str, value: str, parent,
                     value = value.strip()
                     if value.strip() == EMPTY_STRING or value.strip() == SPACES_INITIALIZER:
                         value = ZERO_STRING
+                    if PERIOD in value or var.decimal_length > 0:
+                        value = _scaled_digits(value, var)
                     tval = value
                     if tval.startswith(DASH):
                         tval = tval[1:]
@@ -900,6 +903,8 @@ def _set_variable(main_variable_memory, var_list, name: str, value: str, parent,
                         value = tval
                     pad_length = var.unpacked_length
                     if var.comp_indicator == COMP_3_INDICATOR:
+                        # a packed field holds two digits (or a digit and the sign) per byte
+                        pad_length = var.length * 2
                         if not value.endswith(POSITIVE_SIGNED_HEX_FLAG) and not value.endswith(NEGATIVE_SIGNED_HEX_FLAG) and not value.endswith(UNSIGNED_HEX_FLAG):
                             if var.data_type == NUMERIC_SIGNED_DATA_TYPE:
                                 if var.sign == NEGATIVE_SIGN:
@@ -970,6 +975,15 @@ def _set_variable(main_variable_memory, var_list, name: str, value: str, parent,
 
     return [False, main_variable_memory]
 
+def _arithmetic_value(value):
+    """An int, or a Decimal for a value with decimal places."""
+    if isinstance(value, (int, Decimal)) and not isinstance(value, bool):
+        return value
+    text = str(value).strip()
+    if text.lstrip("+-").isdigit():
+        return int(text)
+    return Decimal(text)
+
 def Update_Variable(main_variable_memory, variable_lists, value: str, name: str, giving: str, modifier = '', remainder_var = ''):
     curr_val = Get_Variable_Value(main_variable_memory, variable_lists, name, name)
     var = None
@@ -983,17 +997,24 @@ def Update_Variable(main_variable_memory, variable_lists, value: str, name: str,
     elif var.data_type not in NUMERIC_DATA_TYPES:
         return False
 
+    value = _arithmetic_value(value)
+    curr_val = _arithmetic_value(curr_val)
     if modifier == EMPTY_STRING:
-        curr_val = int(value) + curr_val
+        curr_val = value + curr_val
     elif modifier == MULTIPLICATION_OPERATOR:
-        curr_val = int(value) * curr_val
+        curr_val = value * curr_val
     elif modifier == DIVISION_OPERATOR:
-        remainder = int(value) % int(curr_val)
-        if remainder_var != EMPTY_STRING:
-            main_variable_memory = Set_Variable(main_variable_memory, variable_lists, str(remainder_var), str(remainder), remainder_var, 0)[1] 
-        curr_val = str(int(int(value) / int(curr_val)))
+        if isinstance(value, int) and isinstance(curr_val, int):
+            remainder = value % curr_val
+            if remainder_var != EMPTY_STRING:
+                main_variable_memory = Set_Variable(main_variable_memory, variable_lists, str(remainder_var), str(remainder), remainder_var, 0)[1]
+            curr_val = str(int(value / curr_val))
+        else:
+            curr_val = Decimal(value) / Decimal(curr_val)
     else:
-        curr_val = (int(value) * int(modifier)) + curr_val
+        curr_val = (value * _arithmetic_value(modifier)) + curr_val
+    if isinstance(curr_val, Decimal):
+        curr_val = format(curr_val, "f")
 
     result = Set_Variable(main_variable_memory, variable_lists, giving, str(curr_val), giving)
 
@@ -1239,6 +1260,8 @@ def _get_variable_value(main_variable_memory, var_list, name: str, parent, force
                 result = ZERO_STRING
                 
             type_result = int(result)
+            if var.decimal_length > 0:
+                type_result = Decimal(type_result).scaleb(-var.decimal_length)
         else:
             type_result = result
     else:
@@ -1401,6 +1424,29 @@ def Get_Variable_From_Caller(main_module, caller_module, name: str):
     result = caller_module.get_value(main_module, name)
     return result
 
+def _scaled_digits(value: str, var) -> str:
+    """A number as the digits a field stores: the decimal point implied by
+    the PICTURE's V (decimals beyond it are truncated, as MOVE does), and
+    high-order digits beyond the field's length dropped. A leading - is kept."""
+    try:
+        number = Decimal(value)
+    except InvalidOperation:
+        return value
+    scaled = int((abs(number) * (Decimal(10) ** var.decimal_length)).to_integral_value(rounding=ROUND_DOWN))
+    digits = str(scaled)
+    if var.unpacked_length > 0 and len(digits) > var.unpacked_length:
+        digits = digits[-var.unpacked_length:]
+    if number < 0 and scaled != 0:
+        return MINUS_SIGN + digits
+    return digits
+
+def _with_decimal_point(digits: str, decimals: int) -> str:
+    sign = EMPTY_STRING
+    if digits[:1] in (MINUS_SIGN, PLUS_SIGN):
+        sign, digits = digits[:1], digits[1:]
+    digits = digits.rjust(decimals + 1, ZERO_STRING)
+    return sign + digits[:-decimals] + PERIOD + digits[-decimals:]
+
 def Display_Variable(calling_module, main_variable_memory, variable_lists, name: str, parent: str, is_literal: bool, is_last: bool):
     dv = name
     if is_literal == False:
@@ -1419,6 +1465,9 @@ def Display_Variable(calling_module, main_variable_memory, variable_lists, name:
                         dv = r[2]
                     if r[4] != None:
                         var = r[4]
+                        if var.data_type in NUMERIC_DATA_TYPES and var.decimal_length > 0 and var.comp_indicator == EMPTY_STRING \
+                                and var.display_mask == EMPTY_STRING and not get_length_of:
+                            dv = _with_decimal_point(str(dv), var.decimal_length)
                         if var.display_mask != EMPTY_STRING:
                             if var.display_mask.endswith(DASH):
                                 if (int(dv) < 0):
@@ -1605,8 +1654,8 @@ def _as_number(value):
         return value
     try:
         text = str(value).strip()
-        return int(text) if text.lstrip("+-").isdigit() else float(text)
-    except ValueError:
+        return int(text) if text.lstrip("+-").isdigit() else Decimal(text)
+    except (ValueError, InvalidOperation):
         return None
 
 
@@ -1671,11 +1720,10 @@ def Is_Class(value, class_name: str) -> bool:
 
 def Divide(dividend, divisor, places: int):
     """A quotient in a COBOL expression, truncated to `places` decimal places."""
-    from decimal import Decimal, ROUND_DOWN
     quotient = Decimal(str(_as_number(dividend))) / Decimal(str(_as_number(divisor)))
     if places == 0:
         return int(quotient.to_integral_value(rounding=ROUND_DOWN))
-    return float(quotient.quantize(Decimal(1).scaleb(-places), rounding=ROUND_DOWN))
+    return quotient.quantize(Decimal(1).scaleb(-places), rounding=ROUND_DOWN)
 
 
 def Is_In_Class(value, characters: str) -> bool:

@@ -1,7 +1,7 @@
 from cobol_variable import *
 import importlib, inspect, os, sys
-# PROGRAM-ID: HELLOW61
-class HELLOW61Class:
+# PROGRAM-ID: HELLOW62
+class HELLOW62Class:
     def __init__(self):
         self.is_batch = True
         self.call_result = None
@@ -11,14 +11,14 @@ class HELLOW61Class:
         self.debug_line = '0'
         self.error_triggered = False
         self.calling_module = None
-        self.HELLOW61Memory = EMPTY_STRING
+        self.HELLOW62Memory = EMPTY_STRING
         self.EIBMemory = EMPTY_STRING
         self.SPECIALREGISTERSMemory = EMPTY_STRING
         self.variables_list = []
         self._INTERNALVars = []
         self.variables_list.append(self._INTERNALVars)
         self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'MODULE-NAME', 0, 'X', 'MODULE-NAME', '', 0, 0, '', '01')[0]
-        self._INTERNALVars[0].value = 'HELLOW61'
+        self._INTERNALVars[0].value = 'HELLOW62'
         self._INTERNALVars[0].address_module = AddressModule(self, 0)
         self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'CALLING-MODULE-NAME', 0, 'X', 'CALLING-MODULE-NAME', '', 0, 0, '', '01')[0]
         self._INTERNALVars = Add_Variable(self.SPECIALREGISTERSMemory, self._INTERNALVars, 'SORT-RETURN', 4, '9', 'SORT-RETURN', '', 0, 0, '', '01')[0]
@@ -42,12 +42,12 @@ class HELLOW61Class:
         self.initialize2()
 # DATA DIVISION
 # WORKING-STORAGE SECTION.
-        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'WS-POINTER', 0, 'P','WS-POINTER','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.HELLOW62Memory,self._DataDivisionVars,'WS-POINTER', 0, 'P','WS-POINTER','',0,0,'','01','',False,'')[0]
 # LINKAGE SECTION.
-        self._DataDivisionVars = Add_Variable(self.HELLOW61Memory,self._DataDivisionVars,'TEST-DATA', 0, 'X','TEST-DATA','',0,0,'','01','',False,'')[0]
-        result = Allocate_Memory(self._DataDivisionVars,self.HELLOW61Memory)
+        self._DataDivisionVars = Add_Variable(self.HELLOW62Memory,self._DataDivisionVars,'TEST-DATA', 0, 'X','TEST-DATA','',0,0,'','01','',False,'')[0]
+        result = Allocate_Memory(self._DataDivisionVars,self.HELLOW62Memory)
         self._DataDivisionVars = result[0]
-        self.HELLOW61Memory = result[1]
+        self.HELLOW62Memory = result[1]
 # EIB Fields
 # Inserted Copybook: copybooks/EIB.CPY
         self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIB-FIELDS', 0, 'X','EIB-FIELDS','',0,0,'','01','',False,'')[0]
@@ -74,7 +74,7 @@ class HELLOW61Class:
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
             self.debug_line = '17'
-            self.HELLOW61Memory = Set_Variable(self.HELLOW61Memory,self.variables_list,'WS-POINTER', Get_Variable_Address(self.calling_module,self.HELLOW61Memory,self.variables_list,'TEST-DATA','TEST-DATA'),'WS-POINTER')[1]
+            self.HELLOW62Memory = Set_Variable(self.HELLOW62Memory,self.variables_list,'WS-POINTER', Get_Variable_Address(self.calling_module,self.HELLOW62Memory,self.variables_list,'TEST-DATA','TEST-DATA'),'WS-POINTER')[1]
             self.debug_line = '19'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
@@ -109,14 +109,14 @@ class HELLOW61Class:
                 index = index + 1
 
     def retrieve_pointer(self, name):
-        return Get_Variable_Value(self.HELLOW61Memory,self.variables_list,name, name)
+        return Get_Variable_Value(self.HELLOW62Memory,self.variables_list,name, name)
 
     def set_value(self, name, value):
-        self.HELLOW61Memory = Set_Variable(self.HELLOW61Memory,self.variables_list,name, value, name)[1]
+        self.HELLOW62Memory = Set_Variable(self.HELLOW62Memory,self.variables_list,name, value, name)[1]
         return
 
     def get_value(self, name):
-        return Get_Variable_Value(self.HELLOW61Memory, self.variables_list, name, name)
+        return Get_Variable_Value(self.HELLOW62Memory, self.variables_list, name, name)
 
     def print_out(self, val, end_l):
         if self.calling_module is not None and self.calling_module is not self and hasattr(self.calling_module, 'print_out'):
@@ -164,7 +164,7 @@ class HELLOW61Class:
         return
 
 if __name__ == '__main__':
-    main_obj = HELLOW61Class()
+    main_obj = HELLOW62Class()
     try:
         result = main_obj.main(main_obj)
         return_code = main_obj.get_return_code()

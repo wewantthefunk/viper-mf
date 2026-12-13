@@ -294,28 +294,44 @@ def get_data_info(tokens):
 
     return info
 
-_REPEATED_NUMERIC_PICTURE = re.compile(r"^(S?)(9+)(?:V(9+))?$")
-_REPEATED_TEXT_PICTURE = re.compile(r"^(X+|A+)$")
+_PICTURE_SYMBOL = re.compile(r"([SV9XA])(?:\((\d+)\))?")
 
 
-def normalize_repeated_picture(picture: str):
-    """[type, length, decimals] for a picture written with repeated symbols
-    (99, S999V99, XXX), as for its parenthesized form (9(2), S9(3)V99, X(3));
-    None for any other picture."""
-    picture = picture.replace(PERIOD, EMPTY_STRING)
-    match = _REPEATED_NUMERIC_PICTURE.match(picture)
-    if match:
-        decimals = len(match.group(3) or EMPTY_STRING)
-        return [match.group(1) + "9", len(match.group(2)) + decimals, decimals]
-    match = _REPEATED_TEXT_PICTURE.match(picture)
-    if match:
-        return [picture[0], len(picture), 0]
-    return None
+def parse_picture(picture: str):
+    """[type, length, decimals] for a numeric picture (S, 9 and V, written
+    9(3)V99, 999V99 or 9(3)V9(2)) or a text picture (X or A); None for an
+    edited picture (Z, comma, ...). length counts every digit; decimals the
+    digits after V."""
+    picture = picture.upper().rstrip(PERIOD)
+    symbols = []
+    pos = 0
+    while pos < len(picture):
+        match = _PICTURE_SYMBOL.match(picture, pos)
+        if match is None:
+            return None
+        symbols.append((match.group(1), int(match.group(2) or 1)))
+        pos = match.end()
+    kinds = {symbol for symbol, _ in symbols}
+    if kinds and kinds <= {"X", "A"}:
+        return [symbols[0][0], sum(n for _, n in symbols), 0]
+    if not kinds or not kinds <= {"S", "9", "V"} or "9" not in kinds:
+        return None
+    if symbols[0][0] == "S":
+        symbols = symbols[1:]
+    if [s for s, _ in symbols].count("V") > 1 or any(s == "S" for s, _ in symbols):
+        return None
+    digits = sum(n for symbol, n in symbols if symbol == "9")
+    decimals = 0
+    if "V" in kinds:
+        after = [i for i, (symbol, _) in enumerate(symbols) if symbol == "V"][0]
+        decimals = sum(n for symbol, n in symbols[after + 1:] if symbol == "9")
+    signed = picture.startswith("S")
+    return ["S9" if signed else "9", digits, decimals]
 
 
 def get_type_length(tokens, count: int):
     length = 1
-    repeated = normalize_repeated_picture(tokens[count + 1])
+    parsed = parse_picture(tokens[count + 1])
     type_length = tokens[count + 1].split(OPEN_PARENS)
     decimal_length = 0
     if len(type_length) > 1:
@@ -328,8 +344,8 @@ def get_type_length(tokens, count: int):
         length = int(final_length)
     else:
         length = len(type_length[0])
-    if repeated is not None:
-        type_length[0], length, decimal_length = repeated
+    if parsed is not None:
+        type_length[0], length, decimal_length = parsed
 
     comp_indicator = EMPTY_STRING
 

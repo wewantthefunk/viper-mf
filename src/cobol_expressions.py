@@ -129,6 +129,8 @@ class ExpressionTranslator:
         if word.startswith("X'"):
             return "Hex_Literal('" + word[2:-1] + "')"
         if is_number(word):
+            if "." in word:
+                return "Decimal('" + python_number(word) + "')"
             return python_number(word)
         if word in FIGURATIVES:
             return FIGURATIVES[word]
