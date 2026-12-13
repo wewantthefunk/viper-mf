@@ -43,9 +43,6 @@ class LKDATAClass:
 # ENVIRONMENT DIVISION
 # CONFIGURATION SECTION.
 # SPECIAL-NAMES.
-        result = Add_Variable(self.LKDATAMemory,self._DataDivisionVars,'VALID-CHARS', 2, 'X','','')
-        self._DataDivisionVars = result[0]
-        self.LKDATAMemory = result[1]
 # INPUT-OUTPUT SECTION.
 # FILE-CONTROL.
         result = Add_File_Variable(self._FILE_CONTROLVars, 'TEST-FILE','TESTFILE','SEQUENTIAL','','','WS-STATUS')
@@ -85,7 +82,6 @@ class LKDATAClass:
         result = Allocate_Memory(self._DataDivisionVars,self.LKDATAMemory)
         self._DataDivisionVars = result[0]
         self.LKDATAMemory = result[1]
-        self.LKDATAMemory = Set_Variable(self.LKDATAMemory,self.variables_list,'VALID-CHARS', 'ISABCD','VALID-CHARS')[1]
         self.LKDATAMemory = Set_Variable(self.LKDATAMemory,self.variables_list,'WS-SPLIT-VALUE', 'SPLIT VALUE','WS-SPLIT-VALUE')[1]
         self.LKDATAMemory = Set_Variable(self.LKDATAMemory,self.variables_list,'WS-CONTINUED', 'THIS LITERAL IS CONTINUED ON THE NEXT LINE','WS-CONTINUED')[1]
         self.LKDATAMemory = Set_Variable(self.LKDATAMemory,self.variables_list,'WS-NUM', 42,'WS-NUM')[1]

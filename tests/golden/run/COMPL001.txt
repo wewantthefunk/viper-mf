@@ -1,4 +1,2 @@
-  File "<WORKDIR>/converted/COMPL001.py", line 98
-    self.COMPL001Memory = Set_Variable(self.COMPL001Memory,self.variables_list,'TEST-CLASS', '
-SyntaxError: source code cannot contain null bytes
-[exit code 1]
+['arg  R']
+[exit code 0]

@@ -2,12 +2,10 @@ import re
 from cobol_lexicon import *
 from util import *
 from cobol_verb_process import translate_simple_statement
-from cobol_util import prep_copybook
+from cobol_copy import parse_copy_statement, expand_copy
 from cobol_source import SourceLine, LineReader
-from cobol_statements import (
-    continue_data_entry,
-    gather_select_tokens, gather_special_names_tokens,
-)
+from cobol_statements import continue_data_entry
+from cobol_lexer import lex_lines
 from codegen import CodeWriter
 from translation_context import TranslationContext
 
@@ -25,106 +23,51 @@ def process_identification_division_line(line: str, name: str, context: Translat
     return name
 
 def process_environment_division_line(line: str, current_section: str, name: str, current_line, next_few_lines, context: TranslationContext, writer: CodeWriter):
-    tokens = parse_line_tokens(line, SPACE, EMPTY_STRING, True)
+    """Translate one ENVIRONMENT DIVISION entry: `line` and the entry's other
+    lines, next_few_lines."""
+    if line in (FILE_CONTROL_SECTION, INPUT_OUTPUT_SECTION, CONFIGURATION_SECTION, SPECIAL_NAMES_SECTION):
+        current_section = line
+        current_line.current_section = current_section
+        if line in (FILE_CONTROL_SECTION, SPECIAL_NAMES_SECTION) and current_section not in current_line.sections_list:
+            current_line.sections_list.append(current_section)
+        writer.write("# " + current_section + NEWLINE)
+        return [line, current_line, name, current_section, next_few_lines, context.args]
 
-    if line == FILE_CONTROL_SECTION:
-        current_section = FILE_CONTROL_SECTION
-        current_line.current_section = current_section
-        if current_section not in current_line.sections_list:
-            current_line.sections_list.append(current_section)
-        writer.write("# " + current_section + NEWLINE)
-    elif tokens[0] == SELECT_KEYWORD:
-        create_file_variable(tokens, name, next_few_lines, current_section, writer)
-    elif line == INPUT_OUTPUT_SECTION:
-        current_section = INPUT_OUTPUT_SECTION
-        current_line.current_section = current_section
-        writer.write("# " + current_section + NEWLINE)
-    elif line == CONFIGURATION_SECTION:
-        current_section = CONFIGURATION_SECTION
-        current_line.current_section = current_section
-        writer.write("# " + current_section + NEWLINE)
-    elif line == SPECIAL_NAMES_SECTION:
-        current_section = SPECIAL_NAMES_SECTION
-        current_line.current_section = current_section
-        if current_section not in current_line.sections_list:
-            current_line.sections_list.append(current_section)
-        writer.write("# " + current_section + NEWLINE)
-    elif tokens[0] in (CLASS_KEYWORD, SYMBOLIC_KEYWORD):
-        # one SPECIAL-NAMES sentence can hold several CLASS and SYMBOLIC clauses,
-        # each starting a line
-        clause_lines = [line] + [l.strip() for l in next_few_lines]
-        for i, clause_line in enumerate(clause_lines):
-            clause_tokens = parse_line_tokens(clause_line, SPACE, EMPTY_STRING, True)
-            if not clause_tokens:
-                continue
-            if clause_tokens[0] == CLASS_KEYWORD:
-                create_class_variable(clause_tokens, name, clause_lines[i + 1:], current_section, writer, context)
-            elif clause_tokens[0] == SYMBOLIC_KEYWORD:
-                create_symbolic_variable(clause_tokens, name, clause_lines[i + 1:], current_section, current_line, context.args, writer, context)
+    words = [w for w, _ in lex_lines([(text.split("^^^")[0], None) for text in [line] + list(next_few_lines)])]
+    if words and words[0] == SELECT_KEYWORD:
+        create_file_variable(words, name, writer)
+    else:
+        # SPECIAL-NAMES clauses: CLASS and SYMBOLIC are translated, the
+        # others (C01 IS ..., DECIMAL-POINT IS COMMA, ...) have no effect here
+        clause = []
+        for word in words + [PERIOD]:
+            if word in (CLASS_KEYWORD, SYMBOLIC_KEYWORD, PERIOD) and clause:
+                if clause[0] == CLASS_KEYWORD and len(clause) > 2:
+                    context.class_definitions[clause[1]] = class_characters(clause[2:])
+                elif clause[0] == SYMBOLIC_KEYWORD:
+                    create_symbolic_variables(clause, name, current_section, current_line, writer, context)
+                clause = []
+            if word != PERIOD:
+                clause.append(word)
 
     return [line, current_line, name, current_section, next_few_lines, context.args]
 
-def create_symbolic_variable(tokens, name: str, next_few_lines, current_section: str, current_line: LexicalInfo, args, writer: CodeWriter, context: TranslationContext = None):
-    count = 0
-    skip = False
-    skip2 = False
-    gather_special_names_tokens(tokens, next_few_lines)
-    for token in tokens:
-        if count == 0 or skip:
-            count = count + 1
-            skip = False
-            continue
-        if skip2:
-            count = count + 1
-            skip = True
-            skip2 = False
-            continue
-        if token == CHARACTERS_KEYWORD or token == PERIOD:
-            count = count + 1
-            continue
-        
-        symbol_name = token
-        offset = 0
-        if tokens[count + 1] == IS_KEYWORD:
-            offset = 1
-            skip2 = True
-        else:
-            skip = True
-
-        value = int(tokens[count + 1 + offset]) - 1
-
-        create_variable("01 " + symbol_name + SPACE + "PIC X(1) VALUE X'" + hex(value).upper()[2:] + "'.", current_line, name, current_section, [], args, False, writer, context)
-
-        count = count + 1
-
-def create_class_variable(tokens, name: str, next_few_lines, current_section: str, writer: CodeWriter, context: TranslationContext):
-    gather_special_names_tokens(tokens, next_few_lines)
-
-    val = tokens[2].replace(SINGLE_QUOTE, EMPTY_STRING)
-    writer.write(writer.indent(2) + "result = Add_Variable(" + SELF_REFERENCE + name + MEMORY + COMMA + SELF_REFERENCE + "_DataDivisionVars,'" + tokens[1] + "', " \
-         + str(len(val)) + ", '" + "X" + "','" + EMPTY_STRING + "','" + EMPTY_STRING + "')" + NEWLINE)
-    writer.write(writer.indent(2) + SELF_REFERENCE + "_DataDivisionVars = result[0]" + NEWLINE)
-    writer.write(writer.indent(2) + SELF_REFERENCE + name + MEMORY + " = result[1]" + NEWLINE)
-
-    value = EMPTY_STRING
-
-    for x in range(2, len(tokens)):
-        if tokens[x] == PERIOD:
-            break
-        if tokens[x] == SPACE_KEYWORD or tokens[x] == SPACES_KEYWORD:
-            value = value + SPACE
-        elif tokens[x] == LOW_VALUES_KEYWORD:
-            value = value + "\x00"
-        elif tokens[x] == HIGH_VALUES_KEYWORD:
-            value = value + "\xFF"
-        elif tokens[x] == ZERO_KEYWORD or tokens[x] == ZEROS_KEYWORD:
-            value = value + ZERO
-        else:
-            value = value + tokens[x].replace(SINGLE_QUOTE, EMPTY_STRING)
-
-    context.var_init_list.append([COBOL_VERB_MOVE, SINGLE_QUOTE + value + SINGLE_QUOTE, EMPTY_STRING, tokens[1]])
-    context.class_definitions[tokens[1]] = class_characters(tokens[2:])
-
+def create_symbolic_variables(clause, name: str, current_section: str, current_line: LexicalInfo, writer: CodeWriter, context: TranslationContext):
+    """SYMBOLIC [CHARACTERS] name [IS] n name [IS] n ..., or
+    SYMBOLIC name name ARE n n: each name a one-character item holding the
+    character at ordinal position n (1-based)."""
+    words = [w for w in clause[1:] if w != CHARACTERS_KEYWORD]
+    names = []
+    numbers = []
+    if "ARE" in words:
+        cut = words.index("ARE")
+        names, numbers = words[:cut], words[cut + 1:]
+    else:
+        words = [w for w in words if w != IS_KEYWORD]
+        names, numbers = words[0::2], words[1::2]
+    for symbol, number in zip(names, numbers):
+        value = int(number) - 1
+        create_variable("01 " + symbol + SPACE + "PIC X(1) VALUE X'" + hex(value).upper()[2:].rjust(2, "0") + "'.", current_line, name, current_section, [], context.args, False, writer, context)
 
 def class_characters(words) -> str:
     """The characters of a SPECIAL-NAMES CLASS: its literals, figurative
@@ -156,50 +99,53 @@ def class_characters(words) -> str:
         i += 1
     return EMPTY_STRING.join(dict.fromkeys(chars))
 
-def create_file_variable(tokens, name: str, next_few_lines, current_section: str, writer: CodeWriter):
-    gather_select_tokens(tokens, next_few_lines)
+def create_file_variable(words, name: str, writer: CodeWriter):
+    """SELECT [OPTIONAL] file ASSIGN [TO] name [[ORGANIZATION [IS]] [LINE]
+    SEQUENTIAL | INDEXED | RELATIVE] [ACCESS [MODE] [IS] mode]
+    [RECORD KEY [IS] name] [[FILE] STATUS [IS] name]."""
+    words = [w for w in words if w != PERIOD]
+    file_name = words[2] if words[1] == "OPTIONAL" else words[1]
+    assign = organization = access = record_key = file_status = EMPTY_STRING
+    noise = (IS_KEYWORD, TO_KEYWORD, "MODE")
 
-    count = 0
-    assign = EMPTY_STRING
-    organization = EMPTY_STRING
-    access = EMPTY_STRING
-    record_key = EMPTY_STRING
-    file_status = EMPTY_STRING
-    for token in tokens:
-        if token == ASSIGN_KEYWORD:
-            assign = tokens[count + 1]
-            if tokens[count + 1] == TO_KEYWORD:
-                assign = tokens[count + 2]
-        elif token == ORGANIZATION_KEYWORD or token == ORGANISATION_KEYWORD:
-            organization = tokens[count + 1]
-            if tokens[count + 1] == IS_KEYWORD:
-                organization = tokens[count + 2]
-                if tokens[count + 2] == LINE_KEYWORD:
-                    organization = tokens[count + 2] + tokens[count + 3]
-            elif organization == LINE_KEYWORD:
-                organization = organization + SPACE + tokens[count + 2]
-        elif token == ACCESS_KEYWORD:
-            access = tokens[count + 1]
-            if tokens[count + 1] == IS_KEYWORD:
-                access = tokens[count + 2]
-        elif token == RECORD_KEYWORD and tokens[count + 1] == KEY_KEYWORD:
-            record_key = tokens[count + 2]
-            if tokens[count + 2] == IS_KEYWORD:
-                record_key = tokens[count + 3]
-        elif (token == FILE_KEYWORD and tokens[count + 1] == STATUS_KEYWORD): 
-            file_status = tokens[count + 2]
-            if tokens[count + 2] == IS_KEYWORD:
-                file_status = tokens[count + 3]
-        elif token == STATUS_KEYWORD:
-            file_status = tokens[count + 1]
-            if tokens[count + 1] == IS_KEYWORD:
-                file_status = tokens[count + 2]
-        count = count + 1
+    def after(i):
+        """The first word after words[i] that is not IS, TO or MODE."""
+        i += 1
+        while i < len(words) and words[i] in noise:
+            i += 1
+        return (words[i], i) if i < len(words) else (EMPTY_STRING, i)
 
+    i = 0
+    while i < len(words):
+        word = words[i]
+        if word == ASSIGN_KEYWORD:
+            assign, i = after(i)
+            if assign[:1] == SINGLE_QUOTE:
+                assign = assign[1:-1]
+        elif word in (ORGANIZATION_KEYWORD, ORGANISATION_KEYWORD):
+            organization, i = after(i)
+            if organization in (LINE_KEYWORD, "RECORD") and i + 1 < len(words):
+                i += 1
+                organization = organization + SPACE + words[i]
+        elif word in ("SEQUENTIAL", "INDEXED", "RELATIVE") and organization == EMPTY_STRING:
+            organization = word
+        elif word == LINE_KEYWORD and i + 1 < len(words) and words[i + 1] == "SEQUENTIAL" and organization == EMPTY_STRING:
+            organization = LINE_KEYWORD + " SEQUENTIAL"
+            i += 1
+        elif word == ACCESS_KEYWORD:
+            access, i = after(i)
+        elif word == RECORD_KEYWORD and i + 1 < len(words) and words[i + 1] == KEY_KEYWORD:
+            record_key, i = after(i + 1)
+        elif word == STATUS_KEYWORD:
+            file_status, i = after(i)
+        i += 1
+
+    if organization == "RECORD SEQUENTIAL":
+        organization = "SEQUENTIAL"
     if assign.startswith("S-"):
         assign = assign[len("S-"):]
 
-    writer.write(writer.indent(2) + "result = Add_File_Variable(" + SELF_REFERENCE + "_FILE_CONTROLVars, '" + tokens[1] + "','" + assign \
+    writer.write(writer.indent(2) + "result = Add_File_Variable(" + SELF_REFERENCE + "_FILE_CONTROLVars, '" + file_name + "','" + assign \
         + "','" + organization + "','" + access + "','" + record_key + "','" + file_status + "')" + NEWLINE)
     writer.write(writer.indent(2) + SELF_REFERENCE + "_FILE_CONTROLVars = result" + NEWLINE)
 
@@ -211,10 +157,10 @@ def process_data_division_line(line: str, current_section: str, name: str, curre
         data_division_for(name, context, writer).new_section()
         writer.write("# " + current_section + NEWLINE)
     else:
-        tokens = parse_line_tokens(line, SPACE, EMPTY_STRING, True)
-        if line.startswith(FD_KEYWORD) or line.startswith(SD_KEYWORD):
-            context.data_division_file_record = tokens[1]
-            if line.startswith(SD_KEYWORD):
+        words = line.replace(PERIOD, SPACE).split()
+        if words[0] in (FD_KEYWORD, SD_KEYWORD):
+            context.data_division_file_record = words[1]
+            if words[0] == SD_KEYWORD:
                 context.data_division_file_record = context.data_division_file_record + SORT_IDENTIFIER
         elif line.startswith(COPYBOOK_KEYWORD):
             insert_copybook(writer, line.replace(COPYBOOK_KEYWORD, EMPTY_STRING).strip(), current_line, name, current_section, next_few_lines, context)
@@ -367,13 +313,16 @@ def get_type_length(tokens, count: int):
 def insert_copybook(writer: CodeWriter, copybook, current_line: LexicalInfo, name, current_section, next_few_lines, context: TranslationContext):
     """Insert a copybook's data entries. next_few_lines are the COPY
     statement's other lines (a REPLACING clause spread over several lines)."""
-    result = prep_copybook(current_line, copybook, next_few_lines)
+    statement = parse_copy_statement("\n".join([COPYBOOK_KEYWORD + SPACE + copybook] + [l.split("^^^")[0] for l in next_few_lines]))
+    result = expand_copy(statement)
     if result is None:
+        print("Copybook NOT FOUND: " + statement.name)
+        print("Aborting conversion!")
         return
-
-    lines = result[0]
-
-    copybook_name = result[1]
+    copybook_name, lines = result
+    current_line.total_copybooks_inserted = current_line.total_copybooks_inserted + 1
+    write_file(copybook_name + "_copybook.txt", NEWLINE.join(lines))
+    copybook = statement.name
 
     is_eib = False
     if copybook == EIB_COPYBOOK:

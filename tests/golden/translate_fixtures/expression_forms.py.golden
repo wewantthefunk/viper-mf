@@ -43,9 +43,6 @@ class LKEXPRClass:
 # ENVIRONMENT DIVISION
 # CONFIGURATION SECTION.
 # SPECIAL-NAMES.
-        result = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'HEX-DIGIT', 2, 'X','','')
-        self._DataDivisionVars = result[0]
-        self.LKEXPRMemory = result[1]
 # DATA DIVISION
 # WORKING-STORAGE SECTION.
         self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-YEAR', 4, '9','WS-YEAR','',0,0,'','01','',False,'')[0]
@@ -64,7 +61,6 @@ class LKEXPRClass:
         result = Allocate_Memory(self._DataDivisionVars,self.LKEXPRMemory)
         self._DataDivisionVars = result[0]
         self.LKEXPRMemory = result[1]
-        self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'HEX-DIGIT', 'IS0THRU9ATHRUF','HEX-DIGIT')[1]
         self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-YEAR', 2026,'WS-YEAR')[1]
         self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-N', 7,'WS-N')[1]
         self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-TEXT', 'AB','WS-TEXT')[1]

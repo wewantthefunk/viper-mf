@@ -56,33 +56,3 @@ def continue_data_entry(line: str, tokens: List[str], following_raw: List[str]) 
         if PERIOD in nlt:
             break
 
-
-def gather_select_tokens(tokens: List[str], following_raw: List[str]) -> None:
-    """Append the tokens of a SELECT entry's following lines, up to its period.
-
-    The following lines are not consumed: on their own they produce no output.
-    """
-    if tokens[len(tokens) - 1] == PERIOD:
-        return
-    for next_line in following_raw:
-        nl_tokens = parse_line_tokens(next_line, SPACE, EMPTY_STRING, True)
-        if nl_tokens[len(nl_tokens) - 1].endswith(PERIOD) and nl_tokens[len(nl_tokens) - 1] != PERIOD:
-            nl_tokens[len(nl_tokens) - 1] = nl_tokens[len(nl_tokens) - 1][0:len(nl_tokens[len(nl_tokens) - 1]) - 1]
-            nl_tokens.append(PERIOD)
-        for nl_token in nl_tokens:
-            if nl_token != PERIOD:
-                tokens.append(nl_token)
-            else:
-                return
-
-
-def gather_special_names_tokens(tokens: List[str], following_raw: List[str]) -> None:
-    """Append the tokens of a CLASS or SYMBOLIC entry's following lines, up to a
-    period or the next CLASS/SYMBOLIC keyword. The lines are not consumed."""
-    for next_line in following_raw:
-        nl_tokens = parse_line_tokens(next_line, SPACE, EMPTY_STRING, True)
-        for nl_token in nl_tokens:
-            if nl_token != PERIOD and nl_token not in [CLASS_KEYWORD, SYMBOLIC_KEYWORD]:
-                tokens.append(nl_token)
-            else:
-                return

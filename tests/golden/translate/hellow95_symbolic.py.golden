@@ -45,9 +45,6 @@ class HELLOW95Class:
 # SPECIAL-NAMES.
         self._DataDivisionVars = Add_Variable(self.HELLOW95Memory,self._DataDivisionVars,'LETTER-A', 1, 'X','LETTER-A','',0,0,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.HELLOW95Memory,self._DataDivisionVars,'LETTER-B', 1, 'X','LETTER-B','',0,0,'','01','',False,'')[0]
-        result = Add_Variable(self.HELLOW95Memory,self._DataDivisionVars,'CLASS-TEST', 5, 'X','','')
-        self._DataDivisionVars = result[0]
-        self.HELLOW95Memory = result[1]
 # DATA DIVISION
 # WORKING-STORAGE SECTION.
         self._DataDivisionVars = Add_Variable(self.HELLOW95Memory,self._DataDivisionVars,'TEST-VAR', 12, 'X','TEST-VAR','',0,0,'','01','',False,'')[0]
@@ -57,7 +54,6 @@ class HELLOW95Class:
         self.HELLOW95Memory = result[1]
         self.HELLOW95Memory = Set_Variable(self.HELLOW95Memory,self.variables_list,'LETTER-A', '_hex_C1','LETTER-A')[1]
         self.HELLOW95Memory = Set_Variable(self.HELLOW95Memory,self.variables_list,'LETTER-B', '_hex_C2','LETTER-B')[1]
-        self.HELLOW95Memory = Set_Variable(self.HELLOW95Memory,self.variables_list,'CLASS-TEST', '12345','CLASS-TEST')[1]
         self.HELLOW95Memory = Set_Variable(self.HELLOW95Memory,self.variables_list,'TEST-VAR', 'hello, world','TEST-VAR')[1]
 # EIB Fields
 # Inserted Copybook: copybooks/EIB.CPY

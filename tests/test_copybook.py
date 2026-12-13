@@ -1,10 +1,12 @@
 """
-Tests for COPY statement handling (prep_copybook in src/cobol_util.py).
+Tests for COPY statement handling (src/cobol_copy.py).
 
-The question these pin down: which source lines belong to a COPY statement?
-Only the lines up to the period that ends it (cobol_source.entry_length). A
-REPLACING further down the program, or the lines after a complete one-line
-COPY, must not be touched.
+Which source lines belong to a COPY statement? Only the lines up to the period
+that ends it (cobol_source.entry_length). A REPLACING further down the
+program, or the lines after a complete one-line COPY, must not be touched.
+
+And REPLACING follows COBOL's rules: whole text words only, pseudo-text that
+matches across line breaks, colon tags, LEADING and TRAILING.
 
 Run from the project root:
 
@@ -24,16 +26,15 @@ FIXTURE_COPYBOOKS = Path(__file__).resolve().parent / "fixtures" / "copybooks"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from cobol_util import prep_copybook  # noqa: E402
+from cobol_copy import apply_replacements, expand_copy, parse_copy_statement  # noqa: E402
 from cobol_source import entry_length  # noqa: E402
-from translation_model import LexicalInfo  # noqa: E402
 
 
 class TestCopyStatementExtent(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        # prep_copybook reads copybooks/ and writes scratch files in the current directory
+        # copybooks are found relative to the current directory
         cls._orig_cwd = os.getcwd()
         cls._tmp = tempfile.TemporaryDirectory(prefix="viper_copybook_")
         workdir = Path(cls._tmp.name)
@@ -51,10 +52,9 @@ class TestCopyStatementExtent(unittest.TestCase):
         """The copybook text for the COPY statement that starts lines, given the
         lines its entry is read with (as the translator reads it)."""
         length = entry_length(lines)
-        statement = lines[0].strip()[len("COPY "):]
-        result = prep_copybook(LexicalInfo(), statement, lines[1:length])
+        result = expand_copy(parse_copy_statement("\n".join(lines[:length])))
         self.assertIsNotNone(result, "copybook not found")
-        return "\n".join(result[0]), length
+        return "\n".join(result[1]), length
 
     def test_one_line_copy_replacing_reads_no_following_lines(self):
         text, length = self._copy([
@@ -88,8 +88,46 @@ class TestCopyStatementExtent(unittest.TestCase):
 
     def test_eib_copybook_without_following_lines(self):
         """The EIB copybook is inserted with no source lines after it."""
-        result = prep_copybook(LexicalInfo(), "EIB", [])
-        self.assertIn("EIBAID", "\n".join(result[0]))
+        result = expand_copy(parse_copy_statement("COPY EIB"))
+        self.assertIn("EIBAID", "\n".join(result[1]))
+
+
+class TestReplacing(unittest.TestCase):
+
+    def replace(self, statement, text):
+        return apply_replacements(text, parse_copy_statement(statement).replacements)
+
+    def test_whole_words_only(self):
+        self.assertEqual(self.replace("COPY X REPLACING ==CODE== BY ==KEY==.",
+                                      "05 CODE PIC X. 05 CODE-2 PIC X. 05 ZIPCODE PIC X."),
+                         "05 KEY PIC X. 05 CODE-2 PIC X. 05 ZIPCODE PIC X.")
+
+    def test_pseudo_text_matches_across_lines(self):
+        self.assertEqual(self.replace("COPY X REPLACING ==PIC X(10)== BY ==PIC X(20)==.",
+                                      "05 A PIC\n      X(10)."),
+                         "05 A PIC X(20).")
+
+    def test_colon_tag(self):
+        self.assertEqual(self.replace("COPY X REPLACING ==:PFX:== BY ==WS==.",
+                                      "01 :PFX:-REC. 05 :PFX:-NAME PIC X."),
+                         "01 WS-REC. 05 WS-NAME PIC X.")
+
+    def test_leading_and_trailing(self):
+        self.assertEqual(self.replace("COPY X REPLACING LEADING ==OLD-== BY ==NEW-== TRAILING ==-IN== BY ==-OUT==.",
+                                      "05 OLD-NAME. 05 GOLD-NAME. 05 REC-IN."),
+                         "05 NEW-NAME. 05 GOLD-NAME. 05 REC-OUT.")
+
+    def test_literal_and_word_operands(self):
+        self.assertEqual(self.replace("COPY X REPLACING 'A B' BY 'C' NAME BY OTHER.",
+                                      "05 NAME PIC X(3) VALUE 'A B'. 05 NAMES PIC X."),
+                         "05 OTHER PIC X(3) VALUE 'C'. 05 NAMES PIC X.")
+
+    def test_replaced_text_is_not_matched_again(self):
+        self.assertEqual(self.replace("COPY X REPLACING ==A== BY ==B== ==B== BY ==C==.", "A B"), "B C")
+
+    def test_of_library_and_suppress(self):
+        statement = parse_copy_statement("COPY MEMBER OF LIB SUPPRESS REPLACING ==X== BY ==Y==.")
+        self.assertEqual((statement.name, statement.library, len(statement.replacements)), ("MEMBER", "LIB", 1))
 
 
 if __name__ == "__main__":

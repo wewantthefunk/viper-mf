@@ -1,5 +1,5 @@
-Traceback (most recent call last):
-  File "<WORKDIR>/converted/COMPL002.py", line 1, in <module>
-    from COMPL001 import *
-SyntaxError: source code string cannot contain null bytes
-[exit code 1]
+expecting returned value of TT8  R
+actual returned value is    TT8  R
+expecting returned value of J4AA A
+actual returned value is    J4AA A
+[exit code 0]
