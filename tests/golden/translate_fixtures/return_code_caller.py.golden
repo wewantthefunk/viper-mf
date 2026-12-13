@@ -89,16 +89,14 @@ class LKRCMAINClass:
             self.LKRCMAINMemory = Retrieve_Comm_Area(self.LKRCMAINMemory,self.variables_list,['WS-MODE'],'LKRCSUB')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', LKRCSUB_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.LKRCMAINMemory,self.variables_list,'WS-MODE', cr ,'WS-MODE')
-                    self.LKRCMAINMemory = result[1]
+                for param, value in zip(['WS-MODE'], call_result):
+                    self.LKRCMAINMemory = Set_Variable(self.LKRCMAINMemory,self.variables_list,param,value,param)[1]
             self.debug_line = '10'
             Display_Variable(self.calling_module, self.LKRCMAINMemory,self.variables_list,'LKRCMAIN after GOBACK, RETURN-CODE ','literal',True,False)
             Display_Variable(self.calling_module, self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE','RETURN-CODE',False,False)
             self.debug_line = '11'
             Display_Variable(self.calling_module, self.LKRCMAINMemory,self.variables_list,'','literal',True,True)
-            self.SPECIALREGISTERSMemory = Update_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'1', 'RETURN-CODE', 'RETURN-CODE','','')[1]
+            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE',str(Get_Variable_Value(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE','RETURN-CODE') + 1),'RETURN-CODE')[1]
             self.debug_line = '12'
             Display_Variable(self.calling_module, self.LKRCMAINMemory,self.variables_list,'LKRCMAIN after ADD 1, RETURN-CODE ','literal',True,False)
             Display_Variable(self.calling_module, self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE','RETURN-CODE',False,False)
@@ -121,10 +119,8 @@ class LKRCMAINClass:
             self.LKRCMAINMemory = Retrieve_Comm_Area(self.LKRCMAINMemory,self.variables_list,['WS-MODE'],'LKRCSUB')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', LKRCSUB_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.LKRCMAINMemory,self.variables_list,'WS-MODE', cr ,'WS-MODE')
-                    self.LKRCMAINMemory = result[1]
+                for param, value in zip(['WS-MODE'], call_result):
+                    self.LKRCMAINMemory = Set_Variable(self.LKRCMAINMemory,self.variables_list,param,value,param)[1]
             self.debug_line = '15'
             Display_Variable(self.calling_module, self.LKRCMAINMemory,self.variables_list,'after STOP RUN in subprogram - should not print','literal',True,False)
             self.debug_line = '16'

@@ -81,7 +81,9 @@ def emit_procedure_division_preamble(context, division_name: str, line: str) -> 
     insert_copybook(writer, EIB_COPYBOOK, current_line, name, current_line.current_section, [], context)
     writer.write("# " + division_name + NEWLINE)
     if USING_KEYWORD in line:
-        context.args = parse_line_tokens(line, SPACE, EMPTY_STRING, False)
+        from cobol_lexer import lex_line
+        # PROCEDURE DIVISION USING a, b: the lexer drops the separator commas
+        context.args = [w for w in lex_line(line) if w != PERIOD]
     # main() (see emit_class_footer) calls this, so that GOBACK can return from anywhere
     writer.write(writer.indent(1) + "def _procedure_division" + OPEN_PARENS + "self," + _main_arguments(context.args) + CLOSE_PARENS + COLON + NEWLINE)
     writer.write(writer.indent(2) + "try:" + NEWLINE)

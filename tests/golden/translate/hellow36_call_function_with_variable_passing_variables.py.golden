@@ -102,10 +102,8 @@ class HELLOW36Class:
             self.HELLOW36Memory = Retrieve_Comm_Area(self.HELLOW36Memory,self.variables_list,['PASSED-VARIABLE'],module_name)
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', module_instance.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.HELLOW36Memory,self.variables_list,'PASSED-VARIABLE', cr ,'PASSED-VARIABLE')
-                    self.HELLOW36Memory = result[1]
+                for param, value in zip(['PASSED-VARIABLE'], call_result):
+                    self.HELLOW36Memory = Set_Variable(self.HELLOW36Memory,self.variables_list,param,value,param)[1]
             self.debug_line = '20'
             Display_Variable(self.calling_module, self.HELLOW36Memory,self.variables_list,'expected value HELLOW37','literal',True,False)
             self.debug_line = '21'

@@ -90,10 +90,8 @@ class CICS02Class:
             self.CICS02Memory = Retrieve_Comm_Area(self.CICS02Memory,self.variables_list,['TEST-DATA'],'HELLOW64')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', HELLOW64_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.CICS02Memory,self.variables_list,'TEST-DATA', cr ,'TEST-DATA')
-                    self.CICS02Memory = result[1]
+                for param, value in zip(['TEST-DATA'], call_result):
+                    self.CICS02Memory = Set_Variable(self.CICS02Memory,self.variables_list,param,value,param)[1]
             self.debug_line = '19'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()

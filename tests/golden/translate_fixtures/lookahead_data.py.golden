@@ -83,7 +83,7 @@ class LKDATAClass:
         self._DataDivisionVars = result[0]
         self.LKDATAMemory = result[1]
         self.LKDATAMemory = Set_Variable(self.LKDATAMemory,self.variables_list,'WS-SPLIT-VALUE', 'SPLIT VALUE','WS-SPLIT-VALUE')[1]
-        self.LKDATAMemory = Set_Variable(self.LKDATAMemory,self.variables_list,'WS-CONTINUED', 'THIS LITERAL IS CONTINUED ON THE NEXT LINE','WS-CONTINUED')[1]
+        self.LKDATAMemory = Set_Variable(self.LKDATAMemory,self.variables_list,'WS-CONTINUED', 'THIS LITERAL IS CONT      INUED ON THE NEXT LINE','WS-CONTINUED')[1]
         self.LKDATAMemory = Set_Variable(self.LKDATAMemory,self.variables_list,'WS-NUM', 42,'WS-NUM')[1]
         self.LKDATAMemory = Set_Variable(self.LKDATAMemory,self.variables_list,'WS-NUM2', 17,'WS-NUM2')[1]
         self.LKDATAMemory = Set_Variable(self.LKDATAMemory,self.variables_list,'WS-AFTER-COPY', 'AFTER','WS-AFTER-COPY')[1]

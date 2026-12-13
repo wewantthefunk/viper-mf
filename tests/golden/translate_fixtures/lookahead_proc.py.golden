@@ -112,7 +112,7 @@ class LKPROCClass:
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'WS-A','WS-A',False,False)
                 self.debug_line = '31'
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
-                self.LKPROCMemory = Update_Variable(self.LKPROCMemory,self.variables_list,'1', 'WS-A', 'WS-A','','')[1]
+                self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-A',str(Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A') + 1),'WS-A')[1]
             self.debug_line = '32'
             if Compare(Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A'), '>', 3):
                 self.debug_line = '34'
@@ -156,10 +156,8 @@ class LKPROCClass:
             self.LKPROCMemory = Retrieve_Comm_Area(self.LKPROCMemory,self.variables_list,['WS-A','WS-B'],'LKSUB')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', LKSUB_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.LKPROCMemory,self.variables_list,'WS-B', cr ,'WS-B')
-                    self.LKPROCMemory = result[1]
+                for param, value in zip(['WS-A','WS-B'], call_result):
+                    self.LKPROCMemory = Set_Variable(self.LKPROCMemory,self.variables_list,param,value,param)[1]
             self.debug_line = '46'
             self._run_paragraphs('_SECOND_PARA', '_SECOND_PARA')
             self.debug_line = '47'

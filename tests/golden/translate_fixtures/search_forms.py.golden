@@ -91,7 +91,7 @@ class LKSRCHClass:
                 self.debug_line = '18'
                 self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-QTY(WS-IDX)', Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-I','WS-I'),'WS-QTY(WS-IDX)')[1]
                 self.debug_line = '19'
-                self.LKSRCHMemory = Update_Variable(self.LKSRCHMemory,self.variables_list,'1', 'WS-I', 'WS-I','','')[1]
+                self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-I',str(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-I','WS-I') + 1),'WS-I')[1]
             self.debug_line = '20'
             self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-KEY(1)', 'AA','WS-KEY(1)')[1]
             self.debug_line = '21'
@@ -137,7 +137,7 @@ class LKSRCHClass:
                     _search2_when = 1
                 else:
                     self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,_search2_table[0], int(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,_search2_table[0],_search2_table[0])) + 1,_search2_table[0])[1]
-                    self.LKSRCHMemory = Update_Variable(self.LKSRCHMemory,self.variables_list,'1', 'WS-SEEN', 'WS-SEEN','','')[1]
+                    self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-SEEN',str(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-SEEN','WS-SEEN') + 1),'WS-SEEN')[1]
             if _search2_when == 0:
                 self.debug_line = '35'
                 Display_Variable(self.calling_module, self.LKSRCHMemory,self.variables_list,'ok 2 AT END after ','literal',True,False)
@@ -170,10 +170,10 @@ class LKSRCHClass:
                 self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-J', 1,'WS-J')[1]
                 while not (Compare(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-J','WS-J'), '>', 2)):
                     self.debug_line = '46'
-                    self.LKSRCHMemory = Update_Variable(self.LKSRCHMemory,self.variables_list,'1', 'WS-COUNT', 'WS-COUNT','','')[1]
+                    self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-COUNT',str(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-COUNT','WS-COUNT') + 1),'WS-COUNT')[1]
                     self.debug_line = '47'
-                    self.LKSRCHMemory = Update_Variable(self.LKSRCHMemory,self.variables_list,'1', 'WS-J', 'WS-J','','')[1]
-                self.LKSRCHMemory = Update_Variable(self.LKSRCHMemory,self.variables_list,'1', 'WS-I', 'WS-I','','')[1]
+                    self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-J',str(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-J','WS-J') + 1),'WS-J')[1]
+                self.LKSRCHMemory = Set_Variable(self.LKSRCHMemory,self.variables_list,'WS-I',str(Get_Variable_Value(self.LKSRCHMemory,self.variables_list,'WS-I','WS-I') + 1),'WS-I')[1]
             self.debug_line = '48'
             Display_Variable(self.calling_module, self.LKSRCHMemory,self.variables_list,'ok 4 VARYING AFTER ran 6 times: ','literal',True,False)
             Display_Variable(self.calling_module, self.LKSRCHMemory,self.variables_list,'WS-COUNT','WS-COUNT',False,False)

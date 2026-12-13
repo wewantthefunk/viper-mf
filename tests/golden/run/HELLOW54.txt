@@ -4,14 +4,14 @@ actual value is   30Ö&
 expected value is +12345
 actual value is   +12345
 expected value is 12345
-actual value is   40404
+actual value is   12345
 expected value is 42ã▬↔
 (note: linux may not show some characters)
 actual value is   42ö
 expected value is -54321
 actual value is   -54321
 expected value is 54321
-actual value is   40404
+actual value is   54321
 expected value is 42ã▬↔
 actual value is   42ö
 [exit code 0]

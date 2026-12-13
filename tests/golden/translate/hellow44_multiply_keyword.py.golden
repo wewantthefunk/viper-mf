@@ -82,7 +82,7 @@ class HELLOW44Class:
             Display_Variable(self.calling_module, self.HELLOW44Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
             self.debug_line = '17'
             Display_Variable(self.calling_module, self.HELLOW44Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW44Memory = Update_Variable(self.HELLOW44Memory,self.variables_list,'2', 'FILE-STATUS', 'FILE-STATUS','*','')[1]
+            self.HELLOW44Memory = Set_Variable(self.HELLOW44Memory,self.variables_list,'FILE-STATUS',str(Get_Variable_Value(self.HELLOW44Memory,self.variables_list,'FILE-STATUS','FILE-STATUS') * 2),'FILE-STATUS')[1]
             self.debug_line = '19'
             Display_Variable(self.calling_module, self.HELLOW44Memory,self.variables_list,'expected value is 04','literal',True,False)
             self.debug_line = '20'
@@ -91,7 +91,7 @@ class HELLOW44Class:
             Display_Variable(self.calling_module, self.HELLOW44Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
             self.debug_line = '22'
             Display_Variable(self.calling_module, self.HELLOW44Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW44Memory = Update_Variable(self.HELLOW44Memory,self.variables_list,'3', '2', 'FILE-STATUS','*','')[1]
+            self.HELLOW44Memory = Set_Variable(self.HELLOW44Memory,self.variables_list,'FILE-STATUS',str(2 * 3),'FILE-STATUS')[1]
             self.debug_line = '24'
             Display_Variable(self.calling_module, self.HELLOW44Memory,self.variables_list,'expected value is 06','literal',True,False)
             self.debug_line = '25'
@@ -100,7 +100,7 @@ class HELLOW44Class:
             Display_Variable(self.calling_module, self.HELLOW44Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
             self.debug_line = '27'
             Display_Variable(self.calling_module, self.HELLOW44Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW44Memory = Update_Variable(self.HELLOW44Memory,self.variables_list,Get_Variable_Value(self.HELLOW44Memory,self.variables_list,'MULTIPLIER','MULTIPLIER'), 'FILE-STATUS', 'FILE-STATUS','*','')[1]
+            self.HELLOW44Memory = Set_Variable(self.HELLOW44Memory,self.variables_list,'FILE-STATUS',str(Get_Variable_Value(self.HELLOW44Memory,self.variables_list,'FILE-STATUS','FILE-STATUS') * Get_Variable_Value(self.HELLOW44Memory,self.variables_list,'MULTIPLIER','MULTIPLIER')),'FILE-STATUS')[1]
             self.debug_line = '29'
             Display_Variable(self.calling_module, self.HELLOW44Memory,self.variables_list,'expected value is 24','literal',True,False)
             self.debug_line = '30'
@@ -111,7 +111,7 @@ class HELLOW44Class:
             Display_Variable(self.calling_module, self.HELLOW44Memory,self.variables_list,'','literal',True,True)
             self.HELLOW44Memory = Set_Variable(self.HELLOW44Memory,self.variables_list,'FILE-STATUS', 2,'FILE-STATUS')[1]
             self.debug_line = '33'
-            self.HELLOW44Memory = Update_Variable(self.HELLOW44Memory,self.variables_list,Get_Variable_Value(self.HELLOW44Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), 'MULTIPLIER', 'FILE-STATUS','*','')[1]
+            self.HELLOW44Memory = Set_Variable(self.HELLOW44Memory,self.variables_list,'FILE-STATUS',str(Get_Variable_Value(self.HELLOW44Memory,self.variables_list,'MULTIPLIER','MULTIPLIER') * Get_Variable_Value(self.HELLOW44Memory,self.variables_list,'FILE-STATUS','FILE-STATUS')),'FILE-STATUS')[1]
             self.debug_line = '35'
             Display_Variable(self.calling_module, self.HELLOW44Memory,self.variables_list,'expected value is 08','literal',True,False)
             self.debug_line = '36'

@@ -133,8 +133,17 @@ def lex_line(text: str) -> List[str]:
     return [word for word, _ in _lex(text)]
 
 
-def _lex(text: str) -> List[tuple]:
-    """(word, offset of its first character)."""
+def data_entry_words(lines: List[str]) -> List[str]:
+    """The words of a DATA DIVISION entry (its lines), as the PROCEDURE
+    DIVISION lexer splits them, except that a PICTURE character-string is
+    one word, as written: PIC S9(3)V99, PIC X(10), PIC ZZ,ZZ9.99."""
+    return [word for word, _ in _lex("\n".join(lines), pictures=True)]
+
+
+def _lex(text: str, pictures: bool = False) -> List[tuple]:
+    """(word, offset of its first character). pictures: a word after PIC or
+    PICTURE [IS] is a PICTURE character-string, read up to a space (a
+    period that ends the entry is not part of it)."""
     words: List[tuple] = []
     i = 0
     n = len(text)
@@ -142,6 +151,18 @@ def _lex(text: str) -> List[tuple]:
         c = text[i]
         if c.isspace():
             i += 1
+            continue
+        if pictures and _after_picture(words):
+            j = i
+            while j < n and not text[j].isspace():
+                j += 1
+            picture = text[i:j]
+            if picture.endswith(".") and len(picture) > 1:
+                words.append((picture[:-1], i))
+                words.append((".", j - 1))
+            else:
+                words.append((picture, i))
+            i = j
             continue
         if c in ",;" and (i + 1 == n or text[i + 1].isspace()):
             i += 1
@@ -199,6 +220,11 @@ def _lex(text: str) -> List[tuple]:
             i = close + 1
             groups += 1
     return words
+
+
+def _after_picture(words) -> bool:
+    last = [w.upper() for w, _ in words[-2:]]
+    return bool(last) and (last[-1] in ("PIC", "PICTURE") or last == ["PIC", "IS"] or last == ["PICTURE", "IS"])
 
 
 def _is_number(word: str) -> bool:

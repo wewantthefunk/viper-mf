@@ -94,8 +94,7 @@ class HELLOW17Class:
             self.HELLOW17Memory = Retrieve_Comm_Area(self.HELLOW17Memory,self.variables_list,[],'HELLOW18')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', HELLOW18_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
+                pass
             self.debug_line = '12'
             Display_Variable(self.calling_module, self.HELLOW17Memory,self.variables_list,'returned','literal',True,False)
             self.debug_line = '14'

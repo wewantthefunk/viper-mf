@@ -6,8 +6,8 @@ Executing    Step: STEP01
       Return Code: 0
 --------------------
 
-expected value 8WBgtest record  e
-               8WBgtest record  e
+expected value 9XChtest record af
+               9XChtest record af
 --------------------
 Job Complete
               Start: <TIME>
@@ -22,11 +22,11 @@ Job Results stored in file: JES2/OUTPUT/HELLOW76_<TIMESTAMP>
 0002test record 2
 0003test record 3
 0001test record 1
-8WBgtest record  e
+9XChtest record af
 [no newline at end of file]
 === changed: test-records-indexed.txt.idx
 0001^^^2
 0002^^^0
 0003^^^1
-8WBg^^^3
+9XCh^^^3
 [no newline at end of file]

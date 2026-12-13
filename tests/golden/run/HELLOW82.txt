@@ -1,11 +1,23 @@
 sort input
-1234test record 0  e57
-
-error encountered:
-Invalid value assigned to numeric datatype: '12 e57'
-<class 'Exception'> HELLOW82.py 135
-COBOL Source File:      examples/hellow82_sort.cbl
-COBOL File Line Number: 58
+1234test record 1 af68
+1234test record 2 QSfg
+1234test record 3 bYbw
+1234test record 4 Djfl
+1234test record 5 GF49
+1234test record 6 6DeM
+1234test record 7 cr0J
+1234test record 8 2wrp
+1234test record 9 4HQb
+1234test record 10vjTE
 sort output
-1234test record 0  e57
-[exit code 12]
+1234test record 1 af68
+1234test record 3 bYbw
+1234test record 7 cr0J
+1234test record 10vjTE
+1234test record 4 Djfl
+1234test record 5 GF49
+1234test record 2 QSfg
+1234test record 8 2wrp
+1234test record 9 4HQb
+1234test record 6 6DeM
+[exit code 0]

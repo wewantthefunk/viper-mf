@@ -52,6 +52,13 @@ class LKEXPRClass:
         self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-RESULT', 3, '9','WS-RESULT','',0,0,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-AMOUNT', 5, 'S9','WS-AMOUNT','',0,2,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-SMALL', 1, '9','WS-SMALL','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-A', 2, '9','WS-A','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-B', 2, '9','WS-B','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-Q', 2, '9','WS-Q','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-R', 2, '9','WS-R','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-PRICE', 5, '9','WS-PRICE','',0,2,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-QUOTED', 12, 'X','WS-QUOTED','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-LONG', 64, 'X','WS-LONG','',0,0,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-NEG', 3, 'S9','WS-NEG','',0,0,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'WS-FLAG', 1, 'X','WS-FLAG','',0,0,'','01','',False,'')[0]
         self._DataDivisionVars = Add_Variable(self.LKEXPRMemory,self._DataDivisionVars,'FLAG-ON', 0, 'X','WS-FLAG','',0,0,'','88','',False,'')[0]
@@ -68,6 +75,13 @@ class LKEXPRClass:
         self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-RESULT', 0,'WS-RESULT')[1]
         self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-AMOUNT', 0,'WS-AMOUNT')[1]
         self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-SMALL', 0,'WS-SMALL')[1]
+        self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-A', 10,'WS-A')[1]
+        self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-B', 20,'WS-B')[1]
+        self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-Q', 0,'WS-Q')[1]
+        self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-R', 0,'WS-R')[1]
+        self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-PRICE', 10,'WS-PRICE')[1]
+        self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-QUOTED', "IT'S (OK)",'WS-QUOTED')[1]
+        self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-LONG', 'KEEPS                            END','WS-LONG')[1]
         self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-NEG', -5,'WS-NEG')[1]
         self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-FLAG', 'Y','WS-FLAG')[1]
         self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'FLAG-ON', 'Y','FLAG-ON')[1]
@@ -96,138 +110,246 @@ class LKEXPRClass:
             self.calling_module = caller
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
-            self.debug_line = '24'
+            self.debug_line = '32'
             if Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-YEAR','WS-YEAR'), '=', (Divide(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-YEAR','WS-YEAR'), 4, 0)) * 4):
-                self.debug_line = '25'
+                self.debug_line = '33'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'FAIL 1 2026 is not a leap year','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
             else:
-                self.debug_line = '27'
+                self.debug_line = '35'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 1 2026 is not a leap year','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '29'
+            self.debug_line = '37'
             if Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), '=', 1) or Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), '=', 5) or Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), '=', 7):
-                self.debug_line = '30'
+                self.debug_line = '38'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 2 abbreviated OR objects','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '32'
+            self.debug_line = '40'
             if Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), '>', 5) and Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), '<', 10):
-                self.debug_line = '33'
+                self.debug_line = '41'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 3 abbreviated operator','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '35'
+            self.debug_line = '43'
             if Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), '>=', 7) and Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-TEXT','WS-TEXT'), '=', 'AB'):
-                self.debug_line = '37'
+                self.debug_line = '45'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 4 long operator; AB padded to AB    ','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '39'
+            self.debug_line = '47'
             if Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), '<>', 1) and Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), '<>', 2):
-                self.debug_line = '40'
+                self.debug_line = '48'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 5 NOT with abbreviated objects','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '42'
+            self.debug_line = '50'
             if Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), '=', 1) or Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'FLAG-ON','FLAG-ON'):
-                self.debug_line = '43'
+                self.debug_line = '51'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 6 level-88 name after OR','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '45'
+            self.debug_line = '53'
             if Is_In_Class(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-HEX','WS-HEX'), '0123456789ABCDEF') and Sign_Is(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-NEG','WS-NEG'), 'NEGATIVE') and not Is_Class(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-TEXT','WS-TEXT'), 'NUMERIC'):
-                self.debug_line = '47'
+                self.debug_line = '55'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 7 class and sign conditions','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '49'
+            self.debug_line = '57'
             if Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-TEXT(3:4)','WS-TEXT(3:4)'), '=', SPACES) and (Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), '=', 7) or Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), '=', 8)):
-                self.debug_line = '50'
+                self.debug_line = '58'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 8 reference modification and parentheses','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '52'
+            self.debug_line = '60'
             self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-ITEM(1)', 'A1','WS-ITEM(1)')[1]
-            self.debug_line = '53'
+            self.debug_line = '61'
             self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-ITEM(2)', 'B2','WS-ITEM(2)')[1]
-            self.debug_line = '54'
+            self.debug_line = '62'
             self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-I', 1,'WS-I')[1]
-            self.debug_line = '55'
+            self.debug_line = '63'
             if Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-ITEM(WS-I+1)','WS-ITEM(WS-I+1)'), '=', 'B2'):
-                self.debug_line = '56'
+                self.debug_line = '64'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 9 relative subscript, double-quoted literal','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '58'
+            self.debug_line = '66'
             self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-RESULT',str(Divide(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N') * 3, 2, 0)),'WS-RESULT')[1]
-            self.debug_line = '59'
+            self.debug_line = '67'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 10 7 * 3 / 2 into 9(3) is 010: ','literal',True,False)
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-RESULT','WS-RESULT',False,False)
-            self.debug_line = '60'
+            self.debug_line = '68'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
             self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-N',str(Divide(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), 2, 0) + 1),'WS-N')[1]
-            self.debug_line = '61'
+            self.debug_line = '69'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 11 7 / 2 + 1 into 99 is 4: ','literal',True,False)
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-N','WS-N',False,False)
-            self.debug_line = '62'
+            self.debug_line = '70'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
             self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-AMOUNT',str(Divide(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), 3, 2)),'WS-AMOUNT')[1]
-            self.debug_line = '63'
+            self.debug_line = '71'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 12 4 / 3 into S9(3)V99 is 001.33: ','literal',True,False)
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-AMOUNT','WS-AMOUNT',False,False)
-            self.debug_line = '64'
+            self.debug_line = '72'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
             computed = Computed(lambda: Divide(2, 3, 3))
             self.LKEXPRMemory = Store_Computed(self.LKEXPRMemory,self.variables_list,'WS-AMOUNT',computed,True,False)[1]
-            self.debug_line = '65'
+            self.debug_line = '73'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 13 2 / 3 ROUNDED is 000.67: ','literal',True,False)
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-AMOUNT','WS-AMOUNT',False,False)
-            self.debug_line = '66'
+            self.debug_line = '74'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
             self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-AMOUNT',str(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-AMOUNT','WS-AMOUNT') * Decimal('1.5') - Decimal('10.25')),'WS-AMOUNT')[1]
-            self.debug_line = '67'
+            self.debug_line = '75'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 14 .67 * 1.5 - 10.25 is -009.24: ','literal',True,False)
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-AMOUNT','WS-AMOUNT',False,False)
-            self.debug_line = '69'
+            self.debug_line = '77'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
             computed = Computed(lambda: Divide(7, 2, 1))
             self.LKEXPRMemory = Store_Computed(self.LKEXPRMemory,self.variables_list,'WS-SMALL',computed,True,False)[1]
-            self.debug_line = '70'
+            self.debug_line = '78'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 15 7 / 2 ROUNDED into 9 is 4: ','literal',True,False)
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-SMALL','WS-SMALL',False,False)
-            self.debug_line = '71'
+            self.debug_line = '79'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
             computed = Computed(lambda: Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N') * 5)
             self.LKEXPRMemory = Store_Computed(self.LKEXPRMemory,self.variables_list,'WS-SMALL',computed,False,True)[1]
             if computed.size_error:
-                self.debug_line = '73'
+                self.debug_line = '81'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 16 20 does not fit in 9; still ','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-SMALL','WS-SMALL',False,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
             else:
-                self.debug_line = '75'
+                self.debug_line = '83'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'FAIL 16 no size error','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '77'
+            self.debug_line = '85'
             computed = Computed(lambda: Divide(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N'), 0, 0))
             self.LKEXPRMemory = Store_Computed(self.LKEXPRMemory,self.variables_list,'WS-SMALL',computed,False,True)[1]
             if computed.size_error:
-                self.debug_line = '78'
+                self.debug_line = '86'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 17 division by zero','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '80'
+            self.debug_line = '88'
             computed = Computed(lambda: Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-N','WS-N') + 1)
             self.LKEXPRMemory = Store_Computed(self.LKEXPRMemory,self.variables_list,'WS-SMALL',computed,False,True)[1]
             if not computed.size_error:
-                self.debug_line = '81'
+                self.debug_line = '89'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 18 5 fits: ','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-SMALL','WS-SMALL',False,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '83'
+            self.debug_line = '91'
             if Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-ITEM(WS-I+1)(2:1)','WS-ITEM(WS-I+1)(2:1)'), '=', '2'):
-                self.debug_line = '84'
+                self.debug_line = '92'
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 19 subscript then reference modification','literal',True,False)
                 Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
-            self.debug_line = '86'
+            self.debug_line = '94'
             self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-FLAG', Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-ITEM(2)(1:1)','WS-ITEM(2)(1:1)'),'WS-FLAG')[1]
-            self.debug_line = '87'
+            self.debug_line = '95'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 20 MOVE WS-ITEM(2)(1:1) gives B: ','literal',True,False)
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-FLAG','WS-FLAG',False,False)
-            self.debug_line = '88'
+            self.debug_line = '96'
             Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-A',str(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-A','WS-A') + (1 + 2)),'WS-A')[1]
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-B',str(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-B','WS-B') + (1 + 2)),'WS-B')[1]
+            self.debug_line = '97'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 21 ADD 1 2 TO A B gives 13 23: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-A','WS-A',False,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,' ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-B','WS-B',False,False)
+            self.debug_line = '98'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-Q',str(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-A','WS-A') + Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-B','WS-B')),'WS-Q')[1]
+            self.debug_line = '99'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 22 ADD A TO B GIVING Q is 36: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-Q','WS-Q',False,False)
+            self.debug_line = '100'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-B',str(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-B','WS-B') - (3 + Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-SMALL','WS-SMALL'))),'WS-B')[1]
+            self.debug_line = '101'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 23 SUBTRACT 3 5 FROM 23 is 15: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-B','WS-B',False,False)
+            self.debug_line = '102'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-Q',str(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-B','WS-B') - Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-A','WS-A')),'WS-Q')[1]
+            self.debug_line = '103'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 24 15 - 13 GIVING is 02: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-Q','WS-Q',False,False)
+            self.debug_line = '104'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-A',str(2 * Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-A','WS-A')),'WS-A')[1]
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-Q',str(2 * Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-Q','WS-Q')),'WS-Q')[1]
+            self.debug_line = '105'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 25 MULTIPLY 2 BY A Q is 26 04: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-A','WS-A',False,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,' ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-Q','WS-Q',False,False)
+            self.debug_line = '106'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-A',str(Divide(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-A','WS-A'), 4, 0)),'WS-A')[1]
+            self.debug_line = '107'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 26 DIVIDE 4 INTO 26 is 06: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-A','WS-A',False,False)
+            self.debug_line = '108'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            remainder = Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-B','WS-B') - (Divide(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-B','WS-B'), 4, 0)) * 4
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-Q',str(Divide(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-B','WS-B'), 4, 0)),'WS-Q')[1]
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-R',str(remainder),'WS-R')[1]
+            self.debug_line = '109'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 27 15 BY 4 is 03 rem 03: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-Q','WS-Q',False,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,' ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-R','WS-R',False,False)
+            self.debug_line = '110'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            remainder = Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-B','WS-B') - (Divide(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-B','WS-B'), 4, 0)) * 4
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-B',str(Divide(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-B','WS-B'), 4, 0)),'WS-B')[1]
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-R',str(remainder),'WS-R')[1]
+            self.debug_line = '111'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 28 GIVING the dividend: 03 rem 03: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-B','WS-B',False,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,' ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-R','WS-R',False,False)
+            self.debug_line = '113'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            computed = Computed(lambda: Divide(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-PRICE','WS-PRICE'), 3, 3))
+            self.LKEXPRMemory = Store_Computed(self.LKEXPRMemory,self.variables_list,'WS-PRICE',computed,True,False)[1]
+            self.debug_line = '114'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 29 10 / 3 ROUNDED is 003.33: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-PRICE','WS-PRICE',False,False)
+            self.debug_line = '115'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-PRICE',str(3 * Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-PRICE','WS-PRICE')),'WS-PRICE')[1]
+            self.debug_line = '116'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 30 3.33 * 3 is 009.99: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-PRICE','WS-PRICE',False,False)
+            self.debug_line = '117'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            computed = Computed(lambda: Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-A','WS-A') + 95)
+            self.LKEXPRMemory = Store_Computed(self.LKEXPRMemory,self.variables_list,'WS-A',computed,False,True)[1]
+            if computed.size_error:
+                self.debug_line = '118'
+                Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 31 ADD size error; A still ','literal',True,False)
+                Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-A','WS-A',False,False)
+                Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            else:
+                self.debug_line = '120'
+                Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'FAIL 31','literal',True,False)
+                Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            self.debug_line = '122'
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-A',str(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-A','WS-A') + 95),'WS-A')[1]
+            self.debug_line = '123'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 32 no SIZE ERROR phrase: 101 truncates to 01: ','literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-A','WS-A',False,False)
+            self.debug_line = '125'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,"ok 33 doubled quote, parenthesis: IT'S (OK): ",'literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-QUOTED','WS-QUOTED',False,False)
+            self.debug_line = '127'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            self.LKEXPRMemory = Set_Variable(self.LKEXPRMemory,self.variables_list,'WS-QUOTED', "A (B)  'C'",'WS-QUOTED')[1]
+            self.debug_line = '128'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,"ok 34 MOVE keeps A (B)  'C': ",'literal',True,False)
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'WS-QUOTED','WS-QUOTED',False,False)
+            self.debug_line = '129'
+            Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            if Compare(Get_Variable_Value(self.LKEXPRMemory,self.variables_list,'WS-LONG(6:31)','WS-LONG(6:31)'), '=', '                            END'):
+                self.debug_line = '130'
+                Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'ok 35 continued literal: spaces to column 72','literal',True,False)
+                Display_Variable(self.calling_module, self.LKEXPRMemory,self.variables_list,'','literal',True,True)
+            self.debug_line = '132'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
             raise StopRun([], self.get_return_code())

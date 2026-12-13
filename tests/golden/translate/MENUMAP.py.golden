@@ -257,7 +257,7 @@ class MENUMAPClass:
         self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF20', 'H','DFHPF20')[1]
         self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF21', 'I','DFHPF21')[1]
         self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF22', '¢','DFHPF22')[1]
-        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF23', '','DFHPF23')[1]
+        self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF23', '.','DFHPF23')[1]
         self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'DFHPF24', '<','DFHPF24')[1]
         self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'END-WS', '**END WORKING STORAGE**','END-WS')[1]
 # EIB Fields
@@ -355,10 +355,8 @@ class MENUMAPClass:
             self.MENUMAPMemory = Retrieve_Comm_Area(self.MENUMAPMemory,self.variables_list,['W-DATE-AREA'],module_name)
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', module_instance.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.MENUMAPMemory,self.variables_list,'W-DATE-AREA', cr ,'W-DATE-AREA')
-                    self.MENUMAPMemory = result[1]
+                for param, value in zip(['W-DATE-AREA'], call_result):
+                    self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,param,value,param)[1]
             self.debug_line = '208'
             if Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'CONVERT-RET-GOOD','CONVERT-RET-GOOD'):
                 self.debug_line = '209'
@@ -846,8 +844,7 @@ class MENUMAPClass:
         try:
             self.debug_line = '619'
             self.debug_line = '621'
-            self.calling_module.receive_control(False, Get_Variable_Value(self.MENUMAPMemory,self.variables_list,WS-THIS-TRANS),WS-THIS-TRANS))
-)
+            self.calling_module.receive_control(False, Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'WS-THIS-TRANS','WS-THIS-TRANS'))
             sys.exit(0)
         except Exception as e:
             self._error_handler(e)

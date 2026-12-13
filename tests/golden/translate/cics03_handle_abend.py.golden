@@ -85,7 +85,7 @@ class CICS03Class:
             Display_Variable(self.calling_module, self.CICS03Memory,self.variables_list,'actual message','literal',True,False)
             self.debug_line = '23'
             Display_Variable(self.calling_module, self.CICS03Memory,self.variables_list,'','literal',True,True)
-            self.CICS03Memory = Update_Variable(self.CICS03Memory,self.variables_list,Get_Variable_Value(self.CICS03Memory,self.variables_list,'TEST-DATA','TEST-DATA'), 'TEST-DATA-NUM', 'TEST-DATA-NUM','','')[1]
+            self.CICS03Memory = Set_Variable(self.CICS03Memory,self.variables_list,'TEST-DATA-NUM',str(Get_Variable_Value(self.CICS03Memory,self.variables_list,'TEST-DATA-NUM','TEST-DATA-NUM') + Get_Variable_Value(self.CICS03Memory,self.variables_list,'TEST-DATA','TEST-DATA')),'TEST-DATA-NUM')[1]
             self.debug_line = '25'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()

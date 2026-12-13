@@ -78,7 +78,9 @@ class HELLOW45Class:
             self.debug_line = '15'
             self.HELLOW45Memory = Set_Variable(self.HELLOW45Memory,self.variables_list,'FILE-STATUS', 4,'FILE-STATUS')[1]
             self.debug_line = '16'
-            self.HELLOW45Memory = Update_Variable(self.HELLOW45Memory,self.variables_list,Get_Variable_Value(self.HELLOW45Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), '5', 'FILE-STATUS','/','REMAINDER-VAL')[1]
+            remainder = Get_Variable_Value(self.HELLOW45Memory,self.variables_list,'FILE-STATUS','FILE-STATUS') - (Divide(Get_Variable_Value(self.HELLOW45Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), 5, 0)) * 5
+            self.HELLOW45Memory = Set_Variable(self.HELLOW45Memory,self.variables_list,'FILE-STATUS',str(Divide(Get_Variable_Value(self.HELLOW45Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), 5, 0)),'FILE-STATUS')[1]
+            self.HELLOW45Memory = Set_Variable(self.HELLOW45Memory,self.variables_list,'REMAINDER-VAL',str(remainder),'REMAINDER-VAL')[1]
             self.debug_line = '19'
             Display_Variable(self.calling_module, self.HELLOW45Memory,self.variables_list,'expected value is 00','literal',True,False)
             self.debug_line = '20'
@@ -106,7 +108,7 @@ class HELLOW45Class:
             Display_Variable(self.calling_module, self.HELLOW45Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
             self.debug_line = '30'
             Display_Variable(self.calling_module, self.HELLOW45Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW45Memory = Update_Variable(self.HELLOW45Memory,self.variables_list,Get_Variable_Value(self.HELLOW45Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), '2', 'FILE-STATUS','/','')[1]
+            self.HELLOW45Memory = Set_Variable(self.HELLOW45Memory,self.variables_list,'FILE-STATUS',str(Divide(Get_Variable_Value(self.HELLOW45Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), 2, 0)),'FILE-STATUS')[1]
             self.debug_line = '32'
             Display_Variable(self.calling_module, self.HELLOW45Memory,self.variables_list,'expected value is 04','literal',True,False)
             self.debug_line = '33'
@@ -117,7 +119,7 @@ class HELLOW45Class:
             Display_Variable(self.calling_module, self.HELLOW45Memory,self.variables_list,'','literal',True,True)
             self.HELLOW45Memory = Set_Variable(self.HELLOW45Memory,self.variables_list,'FILE-STATUS', 16,'FILE-STATUS')[1]
             self.debug_line = '37'
-            self.HELLOW45Memory = Update_Variable(self.HELLOW45Memory,self.variables_list,Get_Variable_Value(self.HELLOW45Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), 'DIVISOR', 'FILE-STATUS','/','')[1]
+            self.HELLOW45Memory = Set_Variable(self.HELLOW45Memory,self.variables_list,'FILE-STATUS',str(Divide(Get_Variable_Value(self.HELLOW45Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), Get_Variable_Value(self.HELLOW45Memory,self.variables_list,'DIVISOR','DIVISOR'), 0)),'FILE-STATUS')[1]
             self.debug_line = '39'
             Display_Variable(self.calling_module, self.HELLOW45Memory,self.variables_list,'-------','literal',True,False)
             self.debug_line = '40'
@@ -129,7 +131,7 @@ class HELLOW45Class:
             Display_Variable(self.calling_module, self.HELLOW45Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
             self.debug_line = '43'
             Display_Variable(self.calling_module, self.HELLOW45Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW45Memory = Update_Variable(self.HELLOW45Memory,self.variables_list,'16', '2', 'FILE-STATUS','/','')[1]
+            self.HELLOW45Memory = Set_Variable(self.HELLOW45Memory,self.variables_list,'FILE-STATUS',str(Divide(16, 2, 0)),'FILE-STATUS')[1]
             self.debug_line = '45'
             Display_Variable(self.calling_module, self.HELLOW45Memory,self.variables_list,'-------','literal',True,False)
             self.debug_line = '46'
@@ -143,7 +145,7 @@ class HELLOW45Class:
             Display_Variable(self.calling_module, self.HELLOW45Memory,self.variables_list,'','literal',True,True)
             self.HELLOW45Memory = Set_Variable(self.HELLOW45Memory,self.variables_list,'FILE-STATUS', 2,'FILE-STATUS')[1]
             self.debug_line = '50'
-            self.HELLOW45Memory = Update_Variable(self.HELLOW45Memory,self.variables_list,'20', 'FILE-STATUS', 'FILE-STATUS','/','')[1]
+            self.HELLOW45Memory = Set_Variable(self.HELLOW45Memory,self.variables_list,'FILE-STATUS',str(Divide(20, Get_Variable_Value(self.HELLOW45Memory,self.variables_list,'FILE-STATUS','FILE-STATUS'), 0)),'FILE-STATUS')[1]
             self.debug_line = '52'
             Display_Variable(self.calling_module, self.HELLOW45Memory,self.variables_list,'-------','literal',True,False)
             self.debug_line = '53'

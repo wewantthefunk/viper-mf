@@ -94,10 +94,8 @@ class HELLOW80Class:
             self.HELLOW80Memory = Retrieve_Comm_Area(self.HELLOW80Memory,self.variables_list,['TEST-VALUE-ADDRESS'],'HELLOW81')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', HELLOW81_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.HELLOW80Memory,self.variables_list,'TEST-VALUE-ADDRESS', cr ,'TEST-VALUE-ADDRESS')
-                    self.HELLOW80Memory = result[1]
+                for param, value in zip(['TEST-VALUE-ADDRESS'], call_result):
+                    self.HELLOW80Memory = Set_Variable(self.HELLOW80Memory,self.variables_list,param,value,param)[1]
             self.debug_line = '23'
             Display_Variable(self.calling_module, self.HELLOW80Memory,self.variables_list,'expected value: updated 10','literal',True,False)
             self.debug_line = '24'

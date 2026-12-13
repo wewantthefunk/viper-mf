@@ -90,10 +90,8 @@ class COMPL002Class:
             self.COMPL002Memory = Retrieve_Comm_Area(self.COMPL002Memory,self.variables_list,['PASSED-VARIABLE'],'COMPL001')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', COMPL001_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.COMPL002Memory,self.variables_list,'PASSED-VARIABLE', cr ,'PASSED-VARIABLE')
-                    self.COMPL002Memory = result[1]
+                for param, value in zip(['PASSED-VARIABLE'], call_result):
+                    self.COMPL002Memory = Set_Variable(self.COMPL002Memory,self.variables_list,param,value,param)[1]
             self.debug_line = '16'
             Display_Variable(self.calling_module, self.COMPL002Memory,self.variables_list,'expecting returned value of TT8  R','literal',True,False)
             self.debug_line = '17'
@@ -119,10 +117,8 @@ class COMPL002Class:
             self.COMPL002Memory = Retrieve_Comm_Area(self.COMPL002Memory,self.variables_list,['PASSED-VARIABLE'],'COMPL001')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', COMPL001_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.COMPL002Memory,self.variables_list,'PASSED-VARIABLE', cr ,'PASSED-VARIABLE')
-                    self.COMPL002Memory = result[1]
+                for param, value in zip(['PASSED-VARIABLE'], call_result):
+                    self.COMPL002Memory = Set_Variable(self.COMPL002Memory,self.variables_list,param,value,param)[1]
             self.debug_line = '22'
             Display_Variable(self.calling_module, self.COMPL002Memory,self.variables_list,'expecting returned value of J4AA A','literal',True,False)
             self.debug_line = '23'

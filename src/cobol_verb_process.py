@@ -79,10 +79,6 @@ def translate_simple_statement(tokens, name: str, level: int, args, current_line
 
         for x in range(start, ind):
             process_move_verb([COBOL_VERB_MOVE, prefix + tokens[ind + offset], TO_KEYWORD, prefix2 + tokens[x]], name, indent, level, writer)
-    elif verb == COBOL_VERB_ADD or tokens[0] == COBOL_VERB_SUBTRACT or tokens[0] == COBOL_VERB_MULTIPLY or tokens[0] == COBOL_VERB_DIVIDE:
-        process_math_verb(tokens, name, level, writer)
-        context.last_cmd_display = False
-        current_line.last_cmd_display = False
     elif verb == COBOL_VERB_GOBACK or tokens[0] == COBOL_VERB_STOPRUN or tokens[0] == P2C_TERMINATE:
         process_exit_verbs(level, name, tokens, current_line, args, False, writer)
         
@@ -187,10 +183,9 @@ def process_cics_return(level: int, name: str, tokens: list, current_line: Lexic
     trans_id = SINGLE_QUOTE + EMPTY_STRING + SINGLE_QUOTE
     for t in tokens:
         if t.startswith("TRANSID"):
-            t1 = t.split(OPEN_PARENS)
-            trans_id = t1[1].replace(CLOSE_PARENS, EMPTY_STRING)
+            trans_id = t[t.index(OPEN_PARENS) + 1:].rstrip(CLOSE_PARENS)
             if not trans_id.startswith(SINGLE_QUOTE):
-                trans_id = "Get_Variable_Value(" + SELF_REFERENCE + name + MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + COMMA + t1[1] + COMMA + t1[1] + CLOSE_PARENS + NEWLINE
+                trans_id = "Get_Variable_Value(" + memory_area_for(name, trans_id) + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + trans_id + "','" + trans_id + "')"
             func_params = "(False, " + trans_id  + ")"
     writer.write( writer.indent(level) + SELF_REFERENCE + CALLING_MODULE_MEMBER + PERIOD + RETURN_CONTROL_METHOD + func_params + NEWLINE)
     writer.write( writer.indent(level) + "sys.exit(0)" + NEWLINE)
@@ -566,6 +561,7 @@ def process_call_verb(tokens, name: str, indent: bool, level: int, args, current
     using_args = EMPTY_STRING
     comm_area_args = SELF_REFERENCE + name + MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + COMMA + OPEN_BRACKET
     params = []
+    all_params = []
     quoted = EMPTY_STRING
     pass_by_content = False
 
@@ -576,6 +572,7 @@ def process_call_verb(tokens, name: str, indent: bool, level: int, args, current
             pass_by_content = True
         for x in range(start,len(tokens) - 1):
             params = parse_line_tokens(tokens[x], COMMA, EMPTY_STRING, False)
+            all_params.extend(params)
             param_count = 0
             if x > start:
                 using_args = using_args + COMMA
@@ -657,12 +654,13 @@ def process_call_verb(tokens, name: str, indent: bool, level: int, args, current
         writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + " = Retrieve_Comm_Area" + OPEN_PARENS + comm_area_args + CLOSE_PARENS + NEWLINE)
         write_return_code_copy("module_instance", level, writer)
     writer.write( writer.indent(level) + "if call_result != None and str(sig_args) != '()':" + NEWLINE)
-    writer.write( writer.indent(level + 1) + "for cr in call_result:" + NEWLINE)
-    writer.write( writer.indent(level + 2) + "x = 0" + NEWLINE)
-    if not pass_by_content:
-        for param in params:
-            writer.write( writer.indent(level + 2) + "result = Set_Variable(" + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + param + "', cr ,'" + param + "')" + NEWLINE)
-            writer.write( writer.indent(level + 2) + SELF_REFERENCE + name + MEMORY + " = result[1]" + NEWLINE)
+    # BY REFERENCE: the called program hands back its USING values, in order
+    if pass_by_content or not all_params:
+        writer.write( writer.indent(level + 1) + "pass" + NEWLINE)
+    else:
+        memory = SELF_REFERENCE + name + MEMORY
+        writer.write( writer.indent(level + 1) + "for param, value in zip([" + COMMA.join(SINGLE_QUOTE + p + SINGLE_QUOTE for p in all_params) + "], call_result):" + NEWLINE)
+        writer.write( writer.indent(level + 2) + memory + " = Set_Variable(" + memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",param,value,param)[1]" + NEWLINE)
     return
 
 def process_cics_link(tokens, name, indent, level, args, current_line, writer: CodeWriter):
@@ -796,6 +794,10 @@ def process_move_verb(tokens, name: str, indent: bool, level: int, writer: CodeW
 
     if value.startswith("X'"):
         value = value.replace("X'", SINGLE_QUOTE + HEX_PREFIX)
+    elif len(value) > 1 and value.startswith(SINGLE_QUOTE) and value.endswith(SINGLE_QUOTE):
+        # a COBOL literal ('IT''S') as a Python string
+        from cobol_expressions import python_string
+        value = python_string(value)
 
     target_offset = 3
 
@@ -936,8 +938,10 @@ def process_display_verb(tokens, name: str, level: int, writer: CodeWriter):
             if is_literal == False:
                 t = t.replace(PERIOD, EMPTY_STRING)
             parent = t
-            if (t.startswith(SINGLE_QUOTE) and t.endswith(SINGLE_QUOTE)) or t == EMPTY_STRING:
-                t = t.replace(SINGLE_QUOTE, EMPTY_STRING)
+            if len(t) > 1 and t.startswith(SINGLE_QUOTE) and t.endswith(SINGLE_QUOTE):
+                t = t[1:-1].replace(SINGLE_QUOTE + SINGLE_QUOTE, SINGLE_QUOTE)
+                parent = LITERAL
+            elif t == EMPTY_STRING:
                 parent = LITERAL
             if t == SPACE_KEYWORD:
                 t = SPACE
@@ -949,67 +953,8 @@ def process_display_verb(tokens, name: str, level: int, writer: CodeWriter):
                     t = 'len_' + tokens[count + 2]
                     parent = tokens[count + 2]
             display_memory = SELF_REFERENCE + name + MEMORY if parent == LITERAL else memory_area_for(name, parent)
-            writer.write( writer.indent(level) + "Display_Variable(self.calling_module, " + display_memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + t + "','" + parent + "'," + str(is_literal) + ",False)" + NEWLINE)
+            text = repr(t) if parent == LITERAL else "'" + t + "'"
+            writer.write( writer.indent(level) + "Display_Variable(self.calling_module, " + display_memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + "," + text + ",'" + parent + "'," + str(is_literal) + ",False)" + NEWLINE)
         count = count + 1
 
-    return
-
-def process_math_verb(tokens, name: str, level: int, writer: CodeWriter):
-    giving = tokens[3]
-    is_into = False
-    if GIVING_KEYWORD in tokens:
-        if TO_KEYWORD in tokens or BY_KEYWORD in tokens or FROM_KEYWORD in tokens:
-            giving = tokens[5]
-        else:
-            giving = tokens[4]
-    mod = "'" + tokens[1] + "'"
-    if tokens[2] == INTO_KEYWORD:
-        target = tokens[1]
-        mod = "'" + tokens[3] + "'"
-        is_into = True
-    else:
-        target = tokens[3]
-    if tokens[1].lstrip('+-').isdigit() == False and tokens[1].strip() != LENGTH_KEYWORD:
-        memory_area = SELF_REFERENCE + name + MEMORY
-        loc = 1
-        if is_into:
-            loc = 3
-        if tokens[loc] in EIB_VARIABLES:
-            memory_area = SELF_REFERENCE + EIB_MEMORY
-        elif tokens[loc] in SPECIAL_REGISTERS_VARIABLES:
-                memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-        mod = "Get_Variable_Value(" + memory_area + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[loc] + "','" + tokens[loc] + "')"
-    elif tokens[1] == LENGTH_KEYWORD:
-        t = 2
-        if tokens[2] == OF_KEYWORD:
-            t = 3
-        mod = "Get_Variable_Length(" + SELF_REFERENCE + VARIABLES_LIST_NAME + COMMA + SINGLE_QUOTE + tokens[t] + SINGLE_QUOTE + CLOSE_PARENS
-
-    if tokens[0] == COBOL_VERB_MULTIPLY:
-        mod = "'" + tokens[3] + "'"
-        target = tokens[1]
-        if tokens[3].lstrip('+-').isdigit() == False:
-            memory_area = SELF_REFERENCE + name + MEMORY
-            if tokens[3] in EIB_VARIABLES:
-                memory_area = SELF_REFERENCE + EIB_MEMORY
-            elif tokens[3] in SPECIAL_REGISTERS_VARIABLES:
-                memory_area = SELF_REFERENCE + "SPECIALREGISTERSMemory"
-            mod = "Get_Variable_Value(" + memory_area + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[3] + "','" + tokens[3] + "')"
-
-    modifier = EMPTY_STRING
-    remainder_var = EMPTY_STRING
-    if tokens[0] == COBOL_VERB_SUBTRACT:
-        modifier = "-1"
-    elif tokens[0] == COBOL_VERB_MULTIPLY:
-        modifier = "*"
-    elif tokens[0] == COBOL_VERB_DIVIDE:
-        modifier = "/"
-        if REMAINDER_KEYWORD in tokens:
-            i = tokens.index(REMAINDER_KEYWORD)
-            remainder_var = tokens[i + 1]
-
-    # the variable written: the GIVING item, or else the target
-    target_memory = memory_area_for(name, giving if GIVING_KEYWORD in tokens else target)
-    writer.write( writer.indent(level) + target_memory + " = Update_Variable(" + target_memory + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + "," + mod + ", '" + target + "', '" + giving + "','" + modifier + "','" + remainder_var + "')[1]" + NEWLINE)
-    
     return

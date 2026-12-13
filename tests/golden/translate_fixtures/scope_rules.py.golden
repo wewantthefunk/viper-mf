@@ -145,7 +145,7 @@ class LKSCOPEClass:
             Display_Variable(self.calling_module, self.LKSCOPEMemory,self.variables_list,'','literal',True,True)
             while not (Compare(Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-N','WS-N'), '=', 3)):
                 self.debug_line = '39'
-                self.LKSCOPEMemory = Update_Variable(self.LKSCOPEMemory,self.variables_list,'1', 'WS-N', 'WS-N','','')[1]
+                self.LKSCOPEMemory = Set_Variable(self.LKSCOPEMemory,self.variables_list,'WS-N',str(Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-N','WS-N') + 1),'WS-N')[1]
                 self.debug_line = '40'
                 if Compare(Get_Variable_Value(self.LKSCOPEMemory,self.variables_list,'WS-N','WS-N'), '=', 2):
                     self.debug_line = '41'

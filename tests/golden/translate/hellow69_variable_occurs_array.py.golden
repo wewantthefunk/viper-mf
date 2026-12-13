@@ -92,7 +92,7 @@ class HELLOW69Class:
                 Display_Variable(self.calling_module, self.HELLOW69Memory,self.variables_list,'TS-INDEX','TS-INDEX',False,False)
                 self.debug_line = '28'
                 Display_Variable(self.calling_module, self.HELLOW69Memory,self.variables_list,'','literal',True,True)
-                self.HELLOW69Memory = Update_Variable(self.HELLOW69Memory,self.variables_list,'1', 'TS-INDEX', 'TS-INDEX','','')[1]
+                self.HELLOW69Memory = Set_Variable(self.HELLOW69Memory,self.variables_list,'TS-INDEX',str(Get_Variable_Value(self.HELLOW69Memory,self.variables_list,'TS-INDEX','TS-INDEX') + 1),'TS-INDEX')[1]
             self.debug_line = '30'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()

@@ -497,7 +497,9 @@ def Allocate_Memory(var_list, memory: str):
         if var.redefines == EMPTY_STRING:
             continue
         
-        if var.redefines != last_known_redefine:
+        if var.redefines != last_known_redefine or var.is_top_redefines:
+            # each item that redefines another starts where that one does,
+            # also the second of two items redefining the same one
             last_known_redefine = var.redefines
             rv = _find_variable(var_list, last_known_redefine)
             position = rv.main_memory_position
@@ -888,14 +890,17 @@ def _set_variable(main_variable_memory, var_list, name: str, value: str, parent,
                 var.address_module.module.set_value(var.address_module.position, value)
                 return [True, main_variable_memory]
             else:
-                if var.data_type in NUMERIC_DATA_TYPES:
+                if var.data_type in NUMERIC_DATA_TYPES and value.startswith(HEX_PREFIX):
+                    # MOVE X'..' to a numeric field copies the bytes as they are
+                    # (converted below for COMP-3 and binary fields)
+                    pass
+                elif var.data_type in NUMERIC_DATA_TYPES:
                     if value == INIT_VALUE:
                         value = ZERO
                     value = value.strip()
                     if value.strip() == EMPTY_STRING or value.strip() == SPACES_INITIALIZER:
                         value = ZERO_STRING
-                    if PERIOD in value or var.decimal_length > 0:
-                        value = _scaled_digits(value, var)
+                    value = _scaled_digits(value, var)
                     tval = value
                     if tval.startswith(DASH):
                         tval = tval[1:]
@@ -983,51 +988,6 @@ def _set_variable(main_variable_memory, var_list, name: str, value: str, parent,
             count = count + 1
 
     return [False, main_variable_memory]
-
-def _arithmetic_value(value):
-    """An int, or a Decimal for a value with decimal places."""
-    if isinstance(value, (int, Decimal)) and not isinstance(value, bool):
-        return value
-    text = str(value).strip()
-    if text.lstrip("+-").isdigit():
-        return int(text)
-    return Decimal(text)
-
-def Update_Variable(main_variable_memory, variable_lists, value: str, name: str, giving: str, modifier = '', remainder_var = ''):
-    curr_val = Get_Variable_Value(main_variable_memory, variable_lists, name, name)
-    var = None
-    for var_list in variable_lists:
-        var = _find_variable(var_list, name)
-        if var != None:
-            break
-
-    if var == None:
-        curr_val = int(name)
-    elif var.data_type not in NUMERIC_DATA_TYPES:
-        return False
-
-    value = _arithmetic_value(value)
-    curr_val = _arithmetic_value(curr_val)
-    if modifier == EMPTY_STRING:
-        curr_val = value + curr_val
-    elif modifier == MULTIPLICATION_OPERATOR:
-        curr_val = value * curr_val
-    elif modifier == DIVISION_OPERATOR:
-        if isinstance(value, int) and isinstance(curr_val, int):
-            remainder = value % curr_val
-            if remainder_var != EMPTY_STRING:
-                main_variable_memory = Set_Variable(main_variable_memory, variable_lists, str(remainder_var), str(remainder), remainder_var, 0)[1]
-            curr_val = str(int(value / curr_val))
-        else:
-            curr_val = Decimal(value) / Decimal(curr_val)
-    else:
-        curr_val = (value * _arithmetic_value(modifier)) + curr_val
-    if isinstance(curr_val, Decimal):
-        curr_val = format(curr_val, "f")
-
-    result = Set_Variable(main_variable_memory, variable_lists, giving, str(curr_val), giving)
-
-    return result
 
 def Inspect_Replacing(main_variable_memory, variable_lists, name: str, phrases):
     """INSPECT name REPLACING ... phrases: a list of (mode, from, to), mode one of
@@ -1467,7 +1427,10 @@ def _scaled_digits(value: str, var) -> str:
         return value
     scaled = int((abs(number) * (Decimal(10) ** var.decimal_length)).to_integral_value(rounding=ROUND_DOWN))
     digits = str(scaled)
-    if var.unpacked_length > 0 and len(digits) > var.unpacked_length:
+    if var.comp_indicator in BINARY_COMP_LIST:
+        # a binary field holds what its bytes hold, as with IBM's TRUNC(BIN)
+        pass
+    elif var.unpacked_length > 0 and len(digits) > var.unpacked_length:
         digits = digits[-var.unpacked_length:]
     if number < 0 and scaled != 0:
         return MINUS_SIGN + digits
@@ -1561,9 +1524,15 @@ def Build_Comm_Area(module_name: str, data, variable_lists,eib_memory: str, term
     return eib_memory    
 
 def Retrieve_Comm_Area(main_variable_memory, variable_lists, variables, module_name: str):
+    """The comm area back into the USING items: each item its own slice."""
     data = _read_file(module_name + COMM_AREA_EXT)
+    if len(variables) == 1:
+        return Set_Variable(main_variable_memory, variable_lists, variables[0], data, variables[0])[1]
+    start = 0
     for variable in variables:
-        main_variable_memory = Set_Variable(main_variable_memory, variable_lists, variable, data, variable)[1]
+        length = Get_Variable_Length(variable_lists, variable)
+        main_variable_memory = Set_Variable(main_variable_memory, variable_lists, variable, data[start:start + length], variable)[1]
+        start = start + length
     return main_variable_memory
 
 def Retrieve_EIB_Area(module_name: str):
@@ -1653,7 +1622,9 @@ def gen_rand(length: int):
     return ''.join(random.choices(string.ascii_lowercase + string.ascii_uppercase + string.digits, k=length))
 
 def gen_rand_number(limit):
-    return randint(0,limit)
+    """FUNCTION RANDOM(n), as this runtime has it: a whole number from 1 to n
+    (a position in an n-character list, as RANDSTR uses it)."""
+    return randint(1, limit)
 
 def Check_Value_Numeric(value):
     return str(value).isnumeric()
@@ -1758,6 +1729,11 @@ class Computed:
     expression divides by zero, or (Store_Computed) the value does not fit."""
     def __init__(self, expression):
         self.size_error = False
+        self.evaluate(expression)
+
+    def evaluate(self, expression):
+        """The next receiving item's value (ADD a TO x y: x + a, then y + a);
+        size_error stays set once set."""
         try:
             self.value = expression()
         except (ZeroDivisionError, ArithmeticError):
@@ -1781,8 +1757,12 @@ def Store_Computed(main_variable_memory, variable_lists, name: str, computed: Co
     if var != None and var.data_type in NUMERIC_DATA_TYPES:
         places = Decimal(1).scaleb(-var.decimal_length)
         value = value.quantize(places, rounding=ROUND_HALF_UP if rounded else ROUND_DOWN)
-        whole_digits = getattr(var, "digits", var.unpacked_length) - var.decimal_length
-        if abs(value) >= Decimal(10) ** whole_digits:
+        if var.comp_indicator in BINARY_COMP_LIST:
+            # a binary field holds what its bytes hold, as with IBM's TRUNC(BIN)
+            limit = Decimal(2) ** (8 * var.length - (1 if var.data_type == NUMERIC_SIGNED_DATA_TYPE else 0))
+        else:
+            limit = Decimal(10) ** (getattr(var, "digits", var.unpacked_length) - var.decimal_length)
+        if abs(value) * (Decimal(10) ** var.decimal_length if var.comp_indicator in BINARY_COMP_LIST else 1) >= limit:
             computed.size_error = True
             if size_error_phrase:
                 return [False, main_variable_memory]

@@ -99,10 +99,8 @@ class LKGBCALLClass:
             self.LKGBCALLMemory = Retrieve_Comm_Area(self.LKGBCALLMemory,self.variables_list,['WS-N'],'LKGBSUB')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', LKGBSUB_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.LKGBCALLMemory,self.variables_list,'WS-N', cr ,'WS-N')
-                    self.LKGBCALLMemory = result[1]
+                for param, value in zip(['WS-N'], call_result):
+                    self.LKGBCALLMemory = Set_Variable(self.LKGBCALLMemory,self.variables_list,param,value,param)[1]
             self.debug_line = '11'
             Display_Variable(self.calling_module, self.LKGBCALLMemory,self.variables_list,'caller continues after GOBACK, WS-N = ','literal',True,False)
             Display_Variable(self.calling_module, self.LKGBCALLMemory,self.variables_list,'WS-N','WS-N',False,False)
@@ -125,10 +123,8 @@ class LKGBCALLClass:
             self.LKGBCALLMemory = Retrieve_Comm_Area(self.LKGBCALLMemory,self.variables_list,['WS-N'],'LKGBSUB')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', LKGBSUB_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.LKGBCALLMemory,self.variables_list,'WS-N', cr ,'WS-N')
-                    self.LKGBCALLMemory = result[1]
+                for param, value in zip(['WS-N'], call_result):
+                    self.LKGBCALLMemory = Set_Variable(self.LKGBCALLMemory,self.variables_list,param,value,param)[1]
             self.debug_line = '14'
             Display_Variable(self.calling_module, self.LKGBCALLMemory,self.variables_list,'after STOP RUN in subprogram - should not print','literal',True,False)
             self.debug_line = '15'

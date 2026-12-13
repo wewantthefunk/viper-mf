@@ -99,8 +99,7 @@ class HELLOW34Class:
             self.HELLOW34Memory = Retrieve_Comm_Area(self.HELLOW34Memory,self.variables_list,[],module_name)
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', module_instance.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
+                pass
             self.debug_line = '18'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()

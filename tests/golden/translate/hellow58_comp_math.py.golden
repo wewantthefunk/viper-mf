@@ -92,7 +92,7 @@ class HELLOW58Class:
             Display_Variable(self.calling_module, self.HELLOW58Memory,self.variables_list,'NUMBER-FIELD','NUMBER-FIELD',False,False)
             self.debug_line = '25'
             Display_Variable(self.calling_module, self.HELLOW58Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW58Memory = Update_Variable(self.HELLOW58Memory,self.variables_list,'1', 'NUMBER-FIELD', 'NUMBER-FIELD','','')[1]
+            self.HELLOW58Memory = Set_Variable(self.HELLOW58Memory,self.variables_list,'NUMBER-FIELD',str(Get_Variable_Value(self.HELLOW58Memory,self.variables_list,'NUMBER-FIELD','NUMBER-FIELD') + 1),'NUMBER-FIELD')[1]
             self.debug_line = '27'
             Display_Variable(self.calling_module, self.HELLOW58Memory,self.variables_list,'expected value is 0011','literal',True,False)
             self.debug_line = '28'
@@ -101,7 +101,7 @@ class HELLOW58Class:
             Display_Variable(self.calling_module, self.HELLOW58Memory,self.variables_list,'NUMBER-FIELD','NUMBER-FIELD',False,False)
             self.debug_line = '30'
             Display_Variable(self.calling_module, self.HELLOW58Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW58Memory = Update_Variable(self.HELLOW58Memory,self.variables_list,'2', 'NUMBER-FIELD-2', 'NUMBER-FIELD-2','*','')[1]
+            self.HELLOW58Memory = Set_Variable(self.HELLOW58Memory,self.variables_list,'NUMBER-FIELD-2',str(Get_Variable_Value(self.HELLOW58Memory,self.variables_list,'NUMBER-FIELD-2','NUMBER-FIELD-2') * 2),'NUMBER-FIELD-2')[1]
             self.debug_line = '32'
             Display_Variable(self.calling_module, self.HELLOW58Memory,self.variables_list,'expected value is 0001FE64','literal',True,False)
             self.debug_line = '33'

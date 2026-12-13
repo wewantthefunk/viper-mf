@@ -15,6 +15,14 @@
        01 WS-RESULT   PIC 9(3) VALUE 0.
        01 WS-AMOUNT   PIC S9(3)V99 VALUE 0.
        01 WS-SMALL    PIC 9 VALUE 0.
+       01 WS-A        PIC 99 VALUE 10.
+       01 WS-B        PIC 99 VALUE 20.
+       01 WS-Q        PIC 99 VALUE 0.
+       01 WS-R        PIC 99 VALUE 0.
+       01 WS-PRICE    PIC 9(3)V99 VALUE 10.
+       01 WS-QUOTED   PIC X(12) VALUE 'IT''S (OK)'.
+       01 WS-LONG     PIC X(64) VALUE 'KEEPS                            
+      -    'END'.
        01 WS-NEG      PIC S9(3) VALUE -5.
        01 WS-FLAG     PIC X VALUE 'Y'.
           88 FLAG-ON  VALUE 'Y'.
@@ -85,4 +93,40 @@
            END-IF
            MOVE WS-ITEM(2)(1:1) TO WS-FLAG
            DISPLAY 'ok 20 MOVE WS-ITEM(2)(1:1) gives B: ' WS-FLAG
+           ADD 1 2 TO WS-A WS-B
+           DISPLAY 'ok 21 ADD 1 2 TO A B gives 13 23: ' WS-A ' ' WS-B
+           ADD WS-A TO WS-B GIVING WS-Q
+           DISPLAY 'ok 22 ADD A TO B GIVING Q is 36: ' WS-Q
+           SUBTRACT 3 WS-SMALL FROM WS-B
+           DISPLAY 'ok 23 SUBTRACT 3 5 FROM 23 is 15: ' WS-B
+           SUBTRACT WS-A FROM WS-B GIVING WS-Q
+           DISPLAY 'ok 24 15 - 13 GIVING is 02: ' WS-Q
+           MULTIPLY 2 BY WS-A WS-Q
+           DISPLAY 'ok 25 MULTIPLY 2 BY A Q is 26 04: ' WS-A ' ' WS-Q
+           DIVIDE 4 INTO WS-A
+           DISPLAY 'ok 26 DIVIDE 4 INTO 26 is 06: ' WS-A
+           DIVIDE WS-B BY 4 GIVING WS-Q REMAINDER WS-R
+           DISPLAY 'ok 27 15 BY 4 is 03 rem 03: ' WS-Q ' ' WS-R
+           DIVIDE 4 INTO WS-B GIVING WS-B REMAINDER WS-R
+           DISPLAY 'ok 28 GIVING the dividend: 03 rem 03: '
+              WS-B ' ' WS-R
+           DIVIDE 3 INTO WS-PRICE ROUNDED
+           DISPLAY 'ok 29 10 / 3 ROUNDED is 003.33: ' WS-PRICE
+           MULTIPLY 3 BY WS-PRICE
+           DISPLAY 'ok 30 3.33 * 3 is 009.99: ' WS-PRICE
+           ADD 95 TO WS-A
+              ON SIZE ERROR DISPLAY 'ok 31 ADD size error; A still '
+                 WS-A
+              NOT ON SIZE ERROR DISPLAY 'FAIL 31'
+           END-ADD
+           ADD 95 TO WS-A
+           DISPLAY 'ok 32 no SIZE ERROR phrase: 101 truncates to 01: '
+              WS-A
+           DISPLAY 'ok 33 doubled quote, parenthesis: IT''S (OK): '
+              WS-QUOTED
+           MOVE 'A (B)  ''C''' TO WS-QUOTED
+           DISPLAY 'ok 34 MOVE keeps A (B)  ''C'': ' WS-QUOTED
+           IF WS-LONG(6:31) = '                            END'
+              DISPLAY 'ok 35 continued literal: spaces to column 72'
+           END-IF
            STOP RUN.

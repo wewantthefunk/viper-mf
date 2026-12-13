@@ -100,8 +100,7 @@ class HELLOW78Class:
             self.HELLOW78Memory = Retrieve_Comm_Area([],module_name)
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', module_instance.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
+                pass
             self.debug_line = '18'
             Display_Variable(self.calling_module, self.HELLOW78Memory,self.variables_list,'expected message:','literal',True,False)
             self.debug_line = '19'
@@ -127,8 +126,7 @@ class HELLOW78Class:
             self.HELLOW78Memory = Retrieve_Comm_Area([],'HELLOW37')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', HELLOW37_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
+                pass
             self.debug_line = '23'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()

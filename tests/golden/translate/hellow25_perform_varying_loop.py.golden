@@ -81,7 +81,7 @@ class HELLOW25Class:
                 Display_Variable(self.calling_module, self.HELLOW25Memory,self.variables_list,'TEST-COUNT','TEST-COUNT',False,False)
                 self.debug_line = '18'
                 Display_Variable(self.calling_module, self.HELLOW25Memory,self.variables_list,'','literal',True,True)
-                self.HELLOW25Memory = Update_Variable(self.HELLOW25Memory,self.variables_list,'1', 'TEST-COUNT', 'TEST-COUNT','','')[1]
+                self.HELLOW25Memory = Set_Variable(self.HELLOW25Memory,self.variables_list,'TEST-COUNT',str(Get_Variable_Value(self.HELLOW25Memory,self.variables_list,'TEST-COUNT','TEST-COUNT') + 1),'TEST-COUNT')[1]
             self.debug_line = '20'
             Display_Variable(self.calling_module, self.HELLOW25Memory,self.variables_list,'expecting numbers 10 - 1 printed from loop','literal',True,False)
             self.debug_line = '21'
@@ -92,7 +92,7 @@ class HELLOW25Class:
                 Display_Variable(self.calling_module, self.HELLOW25Memory,self.variables_list,'TEST-COUNT','TEST-COUNT',False,False)
                 self.debug_line = '24'
                 Display_Variable(self.calling_module, self.HELLOW25Memory,self.variables_list,'','literal',True,True)
-                self.HELLOW25Memory = Update_Variable(self.HELLOW25Memory,self.variables_list,'-1', 'TEST-COUNT', 'TEST-COUNT','','')[1]
+                self.HELLOW25Memory = Set_Variable(self.HELLOW25Memory,self.variables_list,'TEST-COUNT',str(Get_Variable_Value(self.HELLOW25Memory,self.variables_list,'TEST-COUNT','TEST-COUNT') + -1),'TEST-COUNT')[1]
             self.debug_line = '26'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()

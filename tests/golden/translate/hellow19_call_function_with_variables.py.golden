@@ -98,10 +98,8 @@ class HELLOW19Class:
             self.HELLOW19Memory = Retrieve_Comm_Area(self.HELLOW19Memory,self.variables_list,['PASSED-VARIABLE'],'HELLOW20')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', HELLOW20_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.HELLOW19Memory,self.variables_list,'PASSED-VARIABLE', cr ,'PASSED-VARIABLE')
-                    self.HELLOW19Memory = result[1]
+                for param, value in zip(['PASSED-VARIABLE'], call_result):
+                    self.HELLOW19Memory = Set_Variable(self.HELLOW19Memory,self.variables_list,param,value,param)[1]
             self.debug_line = '19'
             Display_Variable(self.calling_module, self.HELLOW19Memory,self.variables_list,'expecting returned value of HELLOW20','literal',True,False)
             self.debug_line = '20'

@@ -28,9 +28,8 @@ class SourceLine:
 
     @property
     def raw(self) -> str:
-        """The line as prep_source() produced it, with the "^^^<number>" marker.
-        The legacy lookahead code (statement assembly, COPY ... REPLACING) still
-        reads these, and its results depend on the marker being there."""
+        """The line as prep_source() produced it, with the "^^^<number>" marker
+        (the entry handlers strip it again)."""
         if self.number is None:
             return self.text
         return self.text + LINE_NUMBER_MARKER + self.number

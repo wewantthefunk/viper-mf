@@ -154,7 +154,7 @@ class LKFLOWClass:
         try:
             self.debug_line = '32'
             self.debug_line = '33'
-            self.LKFLOWMemory = Update_Variable(self.LKFLOWMemory,self.variables_list,'1', 'WS-N', 'WS-N','','')[1]
+            self.LKFLOWMemory = Set_Variable(self.LKFLOWMemory,self.variables_list,'WS-N',str(Get_Variable_Value(self.LKFLOWMemory,self.variables_list,'WS-N','WS-N') + 1),'WS-N')[1]
         except Exception as e:
             self._error_handler(e)
 

@@ -100,10 +100,8 @@ class HELLOW63Class:
             self.HELLOW63Memory = Retrieve_Comm_Area(self.HELLOW63Memory,self.variables_list,['TEST-DATA'],'HELLOW20')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', HELLOW20_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.HELLOW63Memory,self.variables_list,'TEST-DATA', cr ,'TEST-DATA')
-                    self.HELLOW63Memory = result[1]
+                for param, value in zip(['TEST-DATA'], call_result):
+                    self.HELLOW63Memory = Set_Variable(self.HELLOW63Memory,self.variables_list,param,value,param)[1]
             self.debug_line = '21'
             Display_Variable(self.calling_module, self.HELLOW63Memory,self.variables_list,'expected value commarea','literal',True,False)
             self.debug_line = '22'
@@ -129,10 +127,8 @@ class HELLOW63Class:
             self.HELLOW63Memory = Retrieve_Comm_Area(self.HELLOW63Memory,self.variables_list,['TEST-DATA'],module_name)
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', module_instance.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.HELLOW63Memory,self.variables_list,'TEST-DATA', cr ,'TEST-DATA')
-                    self.HELLOW63Memory = result[1]
+                for param, value in zip(['TEST-DATA'], call_result):
+                    self.HELLOW63Memory = Set_Variable(self.HELLOW63Memory,self.variables_list,param,value,param)[1]
             self.debug_line = '26'
             Display_Variable(self.calling_module, self.HELLOW63Memory,self.variables_list,'expected commarea response','literal',True,False)
             self.debug_line = '27'

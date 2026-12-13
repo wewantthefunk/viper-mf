@@ -4,8 +4,7 @@ from util import *
 from cobol_verb_process import translate_simple_statement
 from cobol_copy import parse_copy_statement, expand_copy
 from cobol_source import SourceLine, LineReader
-from cobol_statements import continue_data_entry
-from cobol_lexer import lex_lines
+from cobol_lexer import lex_lines, data_entry_words
 from codegen import CodeWriter
 from translation_context import TranslationContext
 
@@ -189,11 +188,10 @@ def create_variable(line: str, current_line: LexicalInfo, name: str, current_sec
     if context is None:
         raise ValueError("create_variable requires context")
 
-    tokens = parse_line_tokens(line, SPACE, EMPTY_STRING, False)
+    tokens = [w for w in data_entry_words([line] + [l.split("^^^")[0] for l in next_few_lines]) if w != PERIOD]
     if len(tokens) == 0 or tokens[0].isnumeric() == False:
         return
 
-    continue_data_entry(line, tokens, next_few_lines)
     data_division = data_division_for(name, context, writer, is_eib)
     data_division.writer = writer
     item = data_division.add_entry(tokens)

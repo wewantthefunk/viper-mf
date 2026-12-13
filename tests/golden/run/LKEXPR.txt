@@ -18,4 +18,19 @@ ok 17 division by zero
 ok 18 5 fits: 5
 ok 19 subscript then reference modification
 ok 20 MOVE WS-ITEM(2)(1:1) gives B: B
+ok 21 ADD 1 2 TO A B gives 13 23: 13 23
+ok 22 ADD A TO B GIVING Q is 36: 36
+ok 23 SUBTRACT 3 5 FROM 23 is 15: 15
+ok 24 15 - 13 GIVING is 02: 02
+ok 25 MULTIPLY 2 BY A Q is 26 04: 26 04
+ok 26 DIVIDE 4 INTO 26 is 06: 06
+ok 27 15 BY 4 is 03 rem 03: 03 03
+ok 28 GIVING the dividend: 03 rem 03: 03 03
+ok 29 10 / 3 ROUNDED is 003.33: 003.33
+ok 30 3.33 * 3 is 009.99: 009.99
+ok 31 ADD size error; A still 06
+ok 32 no SIZE ERROR phrase: 101 truncates to 01: 01
+ok 33 doubled quote, parenthesis: IT'S (OK): IT'S (OK)   
+ok 34 MOVE keeps A (B)  'C': A (B)  'C'  
+ok 35 continued literal: spaces to column 72
 [exit code 0]

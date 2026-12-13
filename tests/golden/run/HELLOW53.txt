@@ -1,7 +1,11 @@
-
-error encountered:
-Invalid value assigned to numeric datatype: '_hex_75110C'
-<class 'Exception'> HELLOW53.py 76
-COBOL Source File:      examples/hellow53_comp_3_fields.cbl
-COBOL File Line Number: 15
-[exit code 12]
+expected value +75110
+actual value   +75110
+expected value +12345
+actual value   +12345
+expected value +01234
+actual value   +01234
+expected value -11111
+actual value   -11111
+expected value 01234
+actual value   01234
+[exit code 0]

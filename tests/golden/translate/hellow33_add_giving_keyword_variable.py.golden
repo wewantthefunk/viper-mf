@@ -84,7 +84,7 @@ class HELLOW33Class:
             Display_Variable(self.calling_module, self.HELLOW33Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
             self.debug_line = '20'
             Display_Variable(self.calling_module, self.HELLOW33Memory,self.variables_list,'','literal',True,True)
-            self.HELLOW33Memory = Update_Variable(self.HELLOW33Memory,self.variables_list,Get_Variable_Value(self.HELLOW33Memory,self.variables_list,'ADDITION-VAL','ADDITION-VAL'), 'FILE-STATUS', 'NEW-FILE-STATUS','','')[1]
+            self.HELLOW33Memory = Set_Variable(self.HELLOW33Memory,self.variables_list,'NEW-FILE-STATUS',str(Get_Variable_Value(self.HELLOW33Memory,self.variables_list,'ADDITION-VAL','ADDITION-VAL') + Get_Variable_Value(self.HELLOW33Memory,self.variables_list,'FILE-STATUS','FILE-STATUS')),'NEW-FILE-STATUS')[1]
             self.debug_line = '22'
             Display_Variable(self.calling_module, self.HELLOW33Memory,self.variables_list,'expected value is 00','literal',True,False)
             self.debug_line = '23'

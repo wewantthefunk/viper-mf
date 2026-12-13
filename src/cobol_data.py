@@ -1,8 +1,8 @@
 """
 DATA DIVISION: entries -> tree of data items -> Add_Variable calls.
 
-Each data description entry (its tokens gathered over continuation lines by
-cobol_statements.continue_data_entry) becomes a DataItem, placed in the tree by
+Each data description entry (its words, from all its lines, split by
+cobol_lexer.data_entry_words) becomes a DataItem, placed in the tree by
 its level number: an item belongs to the nearest item before it with a lower
 level number, a level 88 to the item before it, and levels 01 and 77 start a
 new record.

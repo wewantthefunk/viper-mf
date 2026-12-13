@@ -135,10 +135,8 @@ class HELLOW82Class:
                 self.HELLOW82Memory = Retrieve_Comm_Area(self.HELLOW82Memory,self.variables_list,['KEY-LEN','NEW-KEY'],'RANDSTR')
                 self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', RANDSTR_obj.get_return_code(),'RETURN-CODE')[1]
                 if call_result != None and str(sig_args) != '()':
-                    for cr in call_result:
-                        x = 0
-                        result = Set_Variable(self.HELLOW82Memory,self.variables_list,'NEW-KEY', cr ,'NEW-KEY')
-                        self.HELLOW82Memory = result[1]
+                    for param, value in zip(['KEY-LEN','NEW-KEY'], call_result):
+                        self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,param,value,param)[1]
                 self.debug_line = '60'
                 self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'NEW-KEY', '1234','NEW-KEY')[1]
                 self.debug_line = '61'
@@ -159,10 +157,8 @@ class HELLOW82Class:
                 self.HELLOW82Memory = Retrieve_Comm_Area(self.HELLOW82Memory,self.variables_list,['KEY-LEN','NEW-KEY'],'RANDSTR')
                 self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', RANDSTR_obj.get_return_code(),'RETURN-CODE')[1]
                 if call_result != None and str(sig_args) != '()':
-                    for cr in call_result:
-                        x = 0
-                        result = Set_Variable(self.HELLOW82Memory,self.variables_list,'NEW-KEY', cr ,'NEW-KEY')
-                        self.HELLOW82Memory = result[1]
+                    for param, value in zip(['KEY-LEN','NEW-KEY'], call_result):
+                        self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,param,value,param)[1]
                 self.debug_line = '65'
                 self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'SORT-SUB-KEY', Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'NEW-KEY','NEW-KEY'),'SORT-SUB-KEY')[1]
                 self.debug_line = '67'
@@ -175,7 +171,7 @@ class HELLOW82Class:
                 Display_Variable(self.calling_module, self.HELLOW82Memory,self.variables_list,'','literal',True,True)
                 Append_Data_To_File(self._FILE_CONTROLVars, 'SORT-RECORD-1', Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'SORT-RECORD-1','SORT-RECORD-1'))
                 self.debug_line = '75'
-                self.HELLOW82Memory = Update_Variable(self.HELLOW82Memory,self.variables_list,'1', 'COUNTER', 'COUNTER','','')[1]
+                self.HELLOW82Memory = Set_Variable(self.HELLOW82Memory,self.variables_list,'COUNTER',str(Get_Variable_Value(self.HELLOW82Memory,self.variables_list,'COUNTER','COUNTER') + 1),'COUNTER')[1]
         except Exception as e:
             self._error_handler(e)
 

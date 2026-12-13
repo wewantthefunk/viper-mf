@@ -109,7 +109,7 @@ class FIZZBUZZClass:
                 Display_Variable(self.calling_module, self.FIZZBUZZMemory,self.variables_list,'CURRENT-RESULT','CURRENT-RESULT',False,False)
                 self.debug_line = '38'
                 Display_Variable(self.calling_module, self.FIZZBUZZMemory,self.variables_list,'','literal',True,True)
-                self.FIZZBUZZMemory = Update_Variable(self.FIZZBUZZMemory,self.variables_list,'1', 'CURRENT-NUMBER', 'CURRENT-NUMBER','','')[1]
+                self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER',str(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER') + 1),'CURRENT-NUMBER')[1]
             self.debug_line = '39'
             raise GoBack()
         except Exception as e:
@@ -171,7 +171,9 @@ class FIZZBUZZClass:
         try:
             self.debug_line = '75'
             self.debug_line = '76'
-            self.FIZZBUZZMemory = Update_Variable(self.FIZZBUZZMemory,self.variables_list,Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER'), 'THE-DIVISOR', 'GIVING','/','THE-REMAINDER')[1]
+            remainder = Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER') - (Divide(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER'), Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR','THE-DIVISOR'), 0)) * Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR','THE-DIVISOR')
+            self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-QUOTIENT',str(Divide(Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'CURRENT-NUMBER','CURRENT-NUMBER'), Get_Variable_Value(self.FIZZBUZZMemory,self.variables_list,'THE-DIVISOR','THE-DIVISOR'), 0)),'THE-QUOTIENT')[1]
+            self.FIZZBUZZMemory = Set_Variable(self.FIZZBUZZMemory,self.variables_list,'THE-REMAINDER',str(remainder),'THE-REMAINDER')[1]
         except Exception as e:
             self._error_handler(e)
 

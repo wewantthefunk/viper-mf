@@ -51,8 +51,11 @@ SENTENCE_KEYWORD = "SENTENCE"
 SCOPE_WORDS = {
     COBOL_VERB_ELSE, COBOL_VERB_WHEN, COBOL_VERB_IF_END, COBOL_VERB_EVALUATE_END,
     COBOL_VERB_PERFORM_END, COBOL_VERB_READ_END, END_SEARCH, COBOL_VERB_EXEC_END,
-    END_RETURN_KEYWORD, "END-COMPUTE",
+    END_RETURN_KEYWORD, "END-COMPUTE", "END-ADD", "END-SUBTRACT", "END-MULTIPLY",
+    "END-DIVIDE",
 }
+
+ARITHMETIC_VERBS = ("COMPUTE", "ADD", "SUBTRACT", "MULTIPLY", "DIVIDE")
 
 
 @dataclass(frozen=True)
@@ -123,8 +126,9 @@ class AtEndStatement:
 
 
 @dataclass
-class ComputeStatement:
-    """COMPUTE with ON SIZE ERROR / NOT ON SIZE ERROR phrases."""
+class ArithmeticStatement:
+    """COMPUTE, ADD, SUBTRACT, MULTIPLY or DIVIDE, with its ON SIZE ERROR /
+    NOT ON SIZE ERROR phrases."""
     head: List[Token]
     on_size_error: list = field(default_factory=list)
     not_on_size_error: list = field(default_factory=list)
@@ -279,8 +283,8 @@ class ProcedureParser:
             return self.at_end_statement()
         if word == EXEC_KEYWORD:
             return self.exec_statement()
-        if word == COBOL_VERB_COMPUTE:
-            return self.compute_statement()
+        if word in ARITHMETIC_VERBS:
+            return self.arithmetic_statement()
         return self.simple_statement()
 
     def simple_statement(self) -> Statement:
@@ -365,22 +369,23 @@ class ProcedureParser:
             self.take_period(node.head)
         return node
 
-    def compute_statement(self) -> ComputeStatement:
-        node = ComputeStatement([self.take()])
+    def arithmetic_statement(self) -> ArithmeticStatement:
+        end_word = "END-" + self.peek()
+        node = ArithmeticStatement([self.take()])
         while not self.ends_statement():
             node.head.append(self.take())
         while True:
             if self.size_error_phrase(0):
                 node.size_error_phrase = True
                 self.take_phrase([], self.size_error_phrase(0))
-                node.on_size_error = self.statements({NOT_KEYWORD, "END-COMPUTE"}, imperative_only=True)
+                node.on_size_error = self.statements({NOT_KEYWORD, end_word}, imperative_only=True)
             elif self.peek() == NOT_KEYWORD and self.size_error_phrase(1):
                 node.size_error_phrase = True
                 self.take_phrase([], 1 + self.size_error_phrase(1))
-                node.not_on_size_error = self.statements({"END-COMPUTE"}, imperative_only=True)
+                node.not_on_size_error = self.statements({end_word}, imperative_only=True)
             else:
                 break
-        node.end = self.end_of_scope("END-COMPUTE")
+        node.end = self.end_of_scope(end_word)
         if not node.end and not node.size_error_phrase:
             self.take_period(node.head)
         return node
@@ -443,7 +448,7 @@ def child_blocks(node) -> list:
         return [node.body]
     if isinstance(node, AtEndStatement):
         return [node.at_end, node.not_at_end]
-    if isinstance(node, ComputeStatement):
+    if isinstance(node, ArithmeticStatement):
         return [node.on_size_error, node.not_on_size_error]
     if isinstance(node, Sentence):
         return [node.statements]
@@ -465,6 +470,112 @@ def paragraph_method(paragraph_name: str) -> str:
 def perform_call(first: str, last: str) -> str:
     """Python that performs paragraphs first through last."""
     return SELF_REFERENCE + "_run_paragraphs('" + paragraph_method(first) + "', '" + paragraph_method(last) + "')"
+
+
+def arithmetic_targets(words: List[str]):
+    """The receiving items of an arithmetic statement (its words, without the
+    SIZE ERROR phrases): [(item, rounded, expression words)], and DIVIDE's
+    REMAINDER as (item, expression words), or None.
+
+    COMPUTE x [ROUNDED]... = e           x = e
+    ADD a b TO x [ROUNDED]...            x = x + (a + b)
+    ADD a b [TO c] GIVING x...           x = a + b [+ c]
+    SUBTRACT a b FROM x...               x = x - (a + b)
+    SUBTRACT a FROM b GIVING x...        x = b - a
+    MULTIPLY a BY x...                   x = a * x
+    MULTIPLY a BY b GIVING x...          x = a * b
+    DIVIDE a INTO x...                   x = x / a
+    DIVIDE a INTO b GIVING x...          x = b / a
+    DIVIDE a BY b GIVING x...            x = a / b
+    ... REMAINDER r                      r = dividend - (dividend / divisor) * divisor,
+                                         the quotient truncated as x holds it
+    """
+    verb = words[0]
+    if "CORRESPONDING" in words or "CORR" in words:
+        raise NotImplementedError(verb + " CORRESPONDING is not supported: " + " ".join(words))
+
+    def receiving(items):
+        result = []
+        for item in items:
+            if item == "ROUNDED":
+                result[-1][1] = True
+            elif item not in ("MODE", "IS", "NEAREST-AWAY-FROM-ZERO", "TRUNCATION"):
+                result.append([item, False])
+        return result
+
+    def operands(items):
+        """Operand words, LENGTH OF x kept together, joined with +."""
+        groups = []
+        i = 0
+        while i < len(items):
+            if items[i] == "LENGTH" and i + 1 < len(items) and items[i + 1] == "OF":
+                groups.append(items[i:i + 3])
+                i += 3
+            else:
+                groups.append([items[i]])
+                i += 1
+        joined = []
+        for group in groups:
+            joined += (["+"] if joined else []) + group
+        return joined, len(groups)
+
+    def group(expression, count):
+        return ["("] + expression + [")"] if count > 1 else expression
+
+    if verb == "COMPUTE":
+        equals = words.index("=") if "=" in words else words.index("EQUAL")
+        return [(t, r, words[equals + 1:]) for t, r in receiving(words[1:equals])], None
+
+    remainder = remainder_item = None
+    if "REMAINDER" in words:
+        at = words.index("REMAINDER")
+        remainder_item, words = words[at + 1], words[:at]
+    giving = []
+    if "GIVING" in words:
+        at = words.index("GIVING")
+        giving, words = receiving(words[at + 1:]), words[:at]
+    keyword = {"ADD": "TO", "SUBTRACT": "FROM", "MULTIPLY": "BY", "DIVIDE": "INTO" if "INTO" in words else "BY"}[verb]
+    if keyword in words:
+        at = words.index(keyword)
+        before, after = words[1:at], words[at + 1:]
+    else:
+        before, after = words[1:], []
+    first, count = operands(before)
+
+    targets = []
+    if giving:
+        second, second_count = operands([w for w in after if w != "ROUNDED"])
+        if verb == "ADD":
+            expression = first + (["+"] + second if second else [])
+        elif verb == "SUBTRACT":
+            expression = second + ["-"] + group(first, count)
+        elif verb == "MULTIPLY":
+            expression = first + ["*"] + second
+        elif keyword == "INTO":
+            expression = second + ["/"] + first
+        else:
+            expression = first + ["/"] + second
+        targets = [(t, r, expression) for t, r in giving]
+    else:
+        for target, rounded in receiving(after):
+            if verb == "ADD":
+                expression = [target, "+"] + group(first, count)
+            elif verb == "SUBTRACT":
+                expression = [target, "-"] + group(first, count)
+            elif verb == "MULTIPLY":
+                expression = first + ["*", target]
+            else:
+                expression = [target, "/"] + first
+            targets.append((target, rounded, expression))
+
+    if remainder_item is not None:
+        if keyword == "INTO":
+            dividend, divisor = (operands([w for w in after if w != "ROUNDED"])[0] if giving else [targets[0][0]]), first
+        else:
+            dividend, divisor = first, operands([w for w in after if w != "ROUNDED"])[0]
+        quotient = ["("] + dividend + ["/"] + divisor + [")"]
+        remainder = (remainder_item, dividend + ["-"] + quotient + ["*"] + divisor, targets[0][0])
+    return targets, remainder
 
 
 class ProcedureEmitter:
@@ -509,37 +620,48 @@ class ProcedureEmitter:
         """A COBOL condition as a Python expression."""
         return self.expressions().condition([t.text for t in tokens])
 
-    def compute(self, node: ComputeStatement, level: int) -> int:
-        """COMPUTE target [ROUNDED]... = expression [ON SIZE ERROR ...]
-        [NOT ON SIZE ERROR ...]: each target set to the expression's value.
-        A plain COMPUTE is one Set_Variable per target; ROUNDED or a SIZE
-        ERROR phrase goes through Store_Computed, which rounds and checks the
-        value fits."""
+    def add_to(self, value: str, variable: str, level: int) -> None:
+        """ADD value TO variable (a PERFORM VARYING step, a SEARCH VARYING item)."""
+        targets, _ = arithmetic_targets(["ADD", value, "TO", variable])
+        from cobol_verb_process import memory_area_for
+        memory = memory_area_for(self.name, variable.split("(")[0])
+        expression = self.expressions().arithmetic(targets[0][2], 0)
+        self.write(level, memory + " = Set_Variable(" + memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + variable + "',str(" + expression + "),'" + variable + "')[1]")
+
+    def arithmetic(self, node: ArithmeticStatement, level: int) -> int:
+        """COMPUTE, ADD, SUBTRACT, MULTIPLY, DIVIDE: each receiving item set
+        to its expression's value (arithmetic_targets). A plain statement is
+        one Set_Variable per receiving item; ROUNDED or a SIZE ERROR phrase
+        goes through Store_Computed, which rounds and checks the value fits.
+        DIVIDE's REMAINDER is the dividend less the stored quotient times the
+        divisor."""
         from cobol_verb_process import memory_area_for
         self.begin_statement(node.head, level)
-        words = [t.text for t in node.head if t.text != PERIOD]
-        equals = words.index("=") if "=" in words else words.index("EQUAL")
-        targets = []
-        for word in words[1:equals]:
-            if word == "ROUNDED":
-                targets[-1][1] = True
-            else:
-                targets.append([word, False])
+        targets, remainder = arithmetic_targets([t.text for t in node.head if t.text != PERIOD])
         translator = self.expressions()
-        receiving_places = max([translator.decimal_places.get(t.split("(")[0], 0) for t, _ in targets] + [0])
-        if any(rounded for _, rounded in targets):
-            receiving_places += 1   # a digit more, to round on
-        value = translator.arithmetic(words[equals + 1:], receiving_places)
         variables = SELF_REFERENCE + VARIABLES_LIST_NAME
-        if not node.size_error_phrase and not any(rounded for _, rounded in targets):
-            for target, _ in targets:
-                memory = memory_area_for(self.name, target.split("(")[0])
-                self.write(level, memory + " = Set_Variable(" + memory + "," + variables + ",'" + target + "',str(" + value + "),'" + target + "')[1]")
-            return level
-        self.write(level, "computed = Computed(lambda: " + value + ")")
-        for target, rounded in targets:
+        plain = not node.size_error_phrase and not any(rounded for _, rounded, _ in targets)
+        if remainder is not None:
+            # from the dividend as it is before the quotient is stored
+            _, expression, quotient = remainder
+            value = translator.arithmetic(expression, translator.decimal_places.get(quotient.split("(")[0], 0))
+            self.write(level, "remainder = " + value)
+        for n, (target, rounded, expression) in enumerate(targets):
+            places = translator.decimal_places.get(target.split("(")[0], 0) + (1 if rounded else 0)
+            value = translator.arithmetic(expression, places)
             memory = memory_area_for(self.name, target.split("(")[0])
+            if plain:
+                self.write(level, memory + " = Set_Variable(" + memory + "," + variables + ",'" + target + "',str(" + value + "),'" + target + "')[1]")
+                continue
+            if n == 0:
+                self.write(level, "computed = Computed(lambda: " + value + ")")
+            else:
+                self.write(level, "computed.evaluate(lambda: " + value + ")")
             self.write(level, memory + " = Store_Computed(" + memory + "," + variables + ",'" + target + "',computed," + str(rounded) + "," + str(node.size_error_phrase) + ")[1]")
+        if remainder is not None:
+            target = remainder[0]
+            memory = memory_area_for(self.name, target.split("(")[0])
+            self.write(level, memory + " = Set_Variable(" + memory + "," + variables + ",'" + target + "',str(remainder),'" + target + "')[1]")
         if node.on_size_error:
             self.write(level, "if computed.size_error:")
             self.block(node.on_size_error, level + 1)
@@ -699,7 +821,7 @@ class ProcedureEmitter:
         """VARYING x FROM a BY b UNTIL c [AFTER y FROM ... UNTIL ...]...: for
         each VARYING / AFTER phrase, MOVE a TO x, then while not c: (inner
         phrases or body(level)), ADD b TO x."""
-        from cobol_verb_process import process_math_verb, process_move_verb
+        from cobol_verb_process import process_move_verb
         phrases = [[]]
         for t in varying:
             if t.text == "AFTER" and phrases[-1]:
@@ -720,7 +842,7 @@ class ProcedureEmitter:
                 loop(index + 1, level + 1)
             else:
                 body(level + 1)
-            process_math_verb(["ADD", step, "TO", variable], self.name, level + 1, self.writer)
+            self.add_to(step, variable, level + 1)
 
         loop(0, level)
 
@@ -802,8 +924,7 @@ class ProcedureEmitter:
         self.write(level + 1, "else:" if node.whens else "if True:")
         set_index(level + 2, "int(" + index + ") + 1")
         if varying is not None:
-            from cobol_verb_process import process_math_verb
-            process_math_verb(["ADD", "1", "TO", varying], self.name, level + 2, self.writer)
+            self.add_to("1", varying, level + 2)
         self.write(level, "if " + prefix + "_when == 0:")
         self.block(node.at_end, level + 1)
         for number, when in enumerate(node.whens, start=1):
@@ -926,8 +1047,8 @@ class ProcedureEmitter:
             if first == COBOL_VERB_PERFORM:
                 return self.out_of_line_perform(node, level)
             return self.simple_statement(node.tokens, level)
-        if isinstance(node, ComputeStatement):
-            return self.compute(node, level)
+        if isinstance(node, ArithmeticStatement):
+            return self.arithmetic(node, level)
         if isinstance(node, InlinePerform):
             return self.inline_perform(node, level)
         if isinstance(node, AtEndStatement):

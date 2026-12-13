@@ -168,10 +168,8 @@ class HELLOW76Class:
             self.HELLOW76Memory = Retrieve_Comm_Area(self.HELLOW76Memory,self.variables_list,['KEY-LEN','NEW-KEY'],'RANDSTR')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', RANDSTR_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.HELLOW76Memory,self.variables_list,'NEW-KEY', cr ,'NEW-KEY')
-                    self.HELLOW76Memory = result[1]
+                for param, value in zip(['KEY-LEN','NEW-KEY'], call_result):
+                    self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,param,value,param)[1]
             self.debug_line = '75'
             self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,'SEARCH-KEY', Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'NEW-KEY','NEW-KEY'),'SEARCH-KEY')[1]
             self.debug_line = '76'
@@ -181,23 +179,21 @@ class HELLOW76Class:
             self.debug_line = '78'
             call_result = None
             RANDSTR_obj = RANDSTRClass()
-            self.EIBMemory = Build_Comm_Area('RANDSTR',[Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'PARM-LENGTH','PARM-LENGTH',True),Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'KEY-LEN','KEY-LEN',True),Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'TEST-REC-D-2','TEST-REC-D-2',True)],self.variables_list,self.EIBMemory,Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTERM','EIBTERM'),Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTRANS','EIBTRANS'))
+            self.EIBMemory = Build_Comm_Area('RANDSTR',[Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'KEY-LEN','KEY-LEN',True),Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'TEST-REC-D-2','TEST-REC-D-2',True)],self.variables_list,self.EIBMemory,Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTERM','EIBTERM'),Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTRANS','EIBTRANS'))
             sig_args = inspect.signature(RANDSTR_obj.main)
-            cargs = Translate_Arguments(str(sig_args),[Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'PARM-LENGTH','PARM-LENGTH',True),Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'KEY-LEN','KEY-LEN',True),Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'TEST-REC-D-2','TEST-REC-D-2',True)])
+            cargs = Translate_Arguments(str(sig_args),[Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'KEY-LEN','KEY-LEN',True),Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'TEST-REC-D-2','TEST-REC-D-2',True)])
             if cargs != '':
-                call_result = RANDSTR_obj.main(self,Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'PARM-LENGTH','PARM-LENGTH',True),Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'KEY-LEN','KEY-LEN',True),Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'TEST-REC-D-2','TEST-REC-D-2',True))
+                call_result = RANDSTR_obj.main(self,Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'KEY-LEN','KEY-LEN',True),Get_Variable_Value(self.HELLOW76Memory,self.variables_list,'TEST-REC-D-2','TEST-REC-D-2',True))
             else:
                 call_result = RANDSTR_obj.main(self)
             if self.terminate:
                 self.calling_module.terminate_on_callback()
                 return
-            self.HELLOW76Memory = Retrieve_Comm_Area(self.HELLOW76Memory,self.variables_list,['PARM-LENGTH','KEY-LEN','TEST-REC-D-2'],'RANDSTR')
+            self.HELLOW76Memory = Retrieve_Comm_Area(self.HELLOW76Memory,self.variables_list,['KEY-LEN','TEST-REC-D-2'],'RANDSTR')
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', RANDSTR_obj.get_return_code(),'RETURN-CODE')[1]
             if call_result != None and str(sig_args) != '()':
-                for cr in call_result:
-                    x = 0
-                    result = Set_Variable(self.HELLOW76Memory,self.variables_list,'TEST-REC-D-2', cr ,'TEST-REC-D-2')
-                    self.HELLOW76Memory = result[1]
+                for param, value in zip(['KEY-LEN','TEST-REC-D-2'], call_result):
+                    self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,param,value,param)[1]
             self.debug_line = '79'
             self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,'TEST-REC-D-1', 'test record','TEST-REC-D-1')[1]
             self.debug_line = '81'
