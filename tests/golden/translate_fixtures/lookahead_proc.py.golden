@@ -1,4 +1,4 @@
-from SUBPGM import *
+from LKSUB import *
 from cobol_variable import *
 import importlib, inspect, os, sys
 # PROGRAM-ID: LKPROC
@@ -140,18 +140,18 @@ class LKPROCClass:
                 Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
             self.debug_line = '44'
             call_result = None
-            SUBPGM_obj = SUBPGMClass()
-            self.EIBMemory = Build_Comm_Area('SUBPGM',[Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A',True),Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B',True)],self.variables_list,self.EIBMemory,Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTERM','EIBTERM'),Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTRANS','EIBTRANS'))
-            sig_args = inspect.signature(SUBPGM_obj.main)
+            LKSUB_obj = LKSUBClass()
+            self.EIBMemory = Build_Comm_Area('LKSUB',[Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A',True),Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B',True)],self.variables_list,self.EIBMemory,Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTERM','EIBTERM'),Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTRANS','EIBTRANS'))
+            sig_args = inspect.signature(LKSUB_obj.main)
             cargs = Translate_Arguments(str(sig_args),[Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A',True),Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B',True)])
             if cargs != '':
-                call_result = SUBPGM_obj.main(self,Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A',True),Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B',True))
+                call_result = LKSUB_obj.main(self,Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-A','WS-A',True),Get_Variable_Value(self.LKPROCMemory,self.variables_list,'WS-B','WS-B',True))
             else:
-                call_result = SUBPGM_obj.main(self)
+                call_result = LKSUB_obj.main(self)
             if self.terminate:
                 self.calling_module.terminate_on_callback()
                 return
-            self.LKPROCMemory = Retrieve_Comm_Area(self.LKPROCMemory,self.variables_list,['WS-A','WS-B'],'SUBPGM')
+            self.LKPROCMemory = Retrieve_Comm_Area(self.LKPROCMemory,self.variables_list,['WS-A','WS-B'],'LKSUB')
             if call_result != None and str(sig_args) != '()':
                 for cr in call_result:
                     x = 0
@@ -178,21 +178,21 @@ class LKPROCClass:
             self.debug_line = '49'
             Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'SECOND','literal',True,False)
             Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,' PARA','literal',True,False)
-
-    def _ae1(self):
-        try:
             Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
-            Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'NOT FOUND','literal',True,False)
-            Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
-            return
-        except Exception as e:
-            self._error_handler()
-
             if fallthru:
                 self.fallthrough('_SECOND_PARA')
 
         except Exception as e:
             self._error_handler(e)
+
+    def _ae1(self):
+        try:
+            Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'NOT FOUND','literal',True,False)
+            Display_Variable(self.calling_module, self.LKPROCMemory,self.variables_list,'','literal',True,True)
+            return
+        except Exception as e:
+            self._error_handler(e)
+
 
     def initialize2(self):
         self.is_batch = True

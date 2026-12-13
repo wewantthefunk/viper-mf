@@ -153,7 +153,7 @@ class HELLOW23Class:
             Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
             return
         except Exception as e:
-            self._error_handler()
+            self._error_handler(e)
 
 
     def _ae2(self):
@@ -162,7 +162,7 @@ class HELLOW23Class:
             Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
             return
         except Exception as e:
-            self._error_handler()
+            self._error_handler(e)
 
 
     def _ae3(self):
@@ -171,7 +171,7 @@ class HELLOW23Class:
             Display_Variable(self.calling_module, self.HELLOW23Memory,self.variables_list,'','literal',True,True)
             return
         except Exception as e:
-            self._error_handler()
+            self._error_handler(e)
 
 
     def initialize2(self):

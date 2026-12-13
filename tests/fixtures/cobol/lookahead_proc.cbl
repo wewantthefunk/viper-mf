@@ -41,7 +41,7 @@
               WHEN WS-KEY(WS-IDX) = 'ABC'
                  DISPLAY 'FOUND'
            END-SEARCH
-           CALL 'SUBPGM' USING WS-A
+           CALL 'LKSUB' USING WS-A
                                WS-B
            PERFORM SECOND-PARA
            STOP RUN.

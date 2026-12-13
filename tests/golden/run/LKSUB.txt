@@ -1,0 +1,8 @@
+
+error encountered:
+Invalid value assigned to numeric datatype: 'arg1'
+<class 'Exception'> LKSUB.py 76
+COBOL Source File:      fixtures/lookahead_sub.cbl
+COBOL File Line Number: 0
+None
+[exit code 0]

@@ -10,8 +10,9 @@ These tests catch any change in behavior while the translator is being redesigne
    tests/golden/translate_fixtures/<source-stem>.py.golden.
 2. JCL translation snapshots: every examples/*.jcl is converted by Boa and the
    generated job must match tests/golden/translate_jcl/<source-stem>.py.golden.
-3. Run snapshots: every converted batch program is run on its own (no DDs set)
-   and its console output must match tests/golden/run/<PROGRAM-ID>.txt.
+3. Run snapshots: every converted batch program (examples and fixtures) is run
+   on its own (no DDs set) and its console output must match
+   tests/golden/run/<PROGRAM-ID>.txt.
 4. Job snapshots: every converted JCL job is run, as `strike.sh <JOB>_jcl` would,
    in a fresh copy of the workspace. Its console output (which includes the JES
    log) plus every file it creates, changes or deletes must match
@@ -250,7 +251,7 @@ class GoldenTestBase(unittest.TestCase):
             shutil.copy(data_file, converted / data_file.name)
         for dep in DEPENDENCY_SOURCES:
             _convert_quietly("dependencies/" + dep, target)
-        for source in cls.example_sources():
+        for source in cls.example_sources() + cls.fixture_sources():
             _convert_quietly(source.as_posix(), target)
         return converted
 

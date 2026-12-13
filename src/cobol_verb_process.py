@@ -183,7 +183,7 @@ def process_verb(tokens, name: str, indent: bool, level: int, args, current_line
             process_evaluate_verb(tokens, name, level, current_line, writer, context)
             level = level + 1
     elif verb == COBOL_VERB_INSPECT:
-        process_inspect_verb(tokens, name, level, writer) 
+        process_inspect_verb(tokens, name, level, current_line, writer)
     elif verb == COBOL_VERB_CONTINUE:
         writer.write( writer.indent(level) + "x = 0" + NEWLINE)
     elif verb == COBOL_VERB_OPEN:
@@ -979,19 +979,99 @@ def process_cics_link(tokens, name, indent, level, args, current_line, writer: C
 
     return
 
-def process_inspect_verb(tokens, name: str, level: int, writer: CodeWriter):
+INSPECT_REPLACING_MODES = [ALL_KEYWORD, "LEADING", FIRST_KEYWORD, CHARACTERS_KEYWORD]
+INSPECT_REGION_KEYWORDS = ["BEFORE", "AFTER"]
+INSPECT_FIGURATIVE_CONSTANTS = {
+    SPACE_KEYWORD: " ", SPACES_KEYWORD: " ",
+    ZERO_KEYWORD: "0", ZEROS_KEYWORD: "0", "ZEROES": "0",
+    "LOW-VALUE": "\x00", LOW_VALUES_KEYWORD: "\x00",
+    "HIGH-VALUE": "\xff", HIGH_VALUES_KEYWORD: "\xff",
+    "QUOTE": DOUBLE_QUOTE, "QUOTES": DOUBLE_QUOTE,
+}
+
+
+def inspect_operand(token: str, name: str):
+    """The Python expression for an INSPECT operand, or None if it isn't supported."""
+    if token.startswith(SINGLE_QUOTE) and token.endswith(SINGLE_QUOTE) and len(token) > 1:
+        return repr(token[1:-1].replace(SINGLE_QUOTE + SINGLE_QUOTE, SINGLE_QUOTE))
+    if token in INSPECT_FIGURATIVE_CONSTANTS:
+        return repr(INSPECT_FIGURATIVE_CONSTANTS[token])
+    if token == PERIOD or token.startswith("X" + SINGLE_QUOTE) or SINGLE_QUOTE in token:
+        return None
+    return "str(Get_Variable_Value(" + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + token + "','" + token + "',True))"
+
+
+def parse_inspect_replacing(tokens, start: int, name: str):
+    """Parse the REPLACING phrases starting at tokens[start]: returns a list of
+    (mode, from-expression, to-expression), or None if a phrase is not supported."""
+    phrases = []
+    i = start
+    mode = None
+    while i < len(tokens):
+        token = tokens[i]
+        if token in INSPECT_REPLACING_MODES:
+            mode = token
+            i = i + 1
+            continue
+        if token in INSPECT_REGION_KEYWORDS:
+            return None
+        if mode is None:
+            return None
+        if mode == CHARACTERS_KEYWORD:
+            if token != BY_KEYWORD or i + 1 >= len(tokens):
+                return None
+            replacement = inspect_operand(tokens[i + 1], name)
+            if replacement is None:
+                return None
+            phrases.append((mode, "''", replacement))
+            i = i + 2
+        else:
+            if i + 2 >= len(tokens) or tokens[i + 1] != BY_KEYWORD:
+                return None
+            original = inspect_operand(token, name)
+            replacement = inspect_operand(tokens[i + 2], name)
+            if original is None or replacement is None:
+                return None
+            phrases.append((mode, original, replacement))
+            i = i + 3
+        # the statement ends unless another phrase (or another pair for this mode) follows
+        if i >= len(tokens) or tokens[i] == PERIOD:
+            break
+        next_token = tokens[i]
+        if next_token in INSPECT_REPLACING_MODES or next_token in INSPECT_REGION_KEYWORDS:
+            continue
+        if mode != CHARACTERS_KEYWORD and i + 1 < len(tokens) and tokens[i + 1] == BY_KEYWORD:
+            continue
+        break
+    return phrases if len(phrases) > 0 else None
+
+
+def _unsupported_inspect(tokens, level: int, current_line: LexicalInfo, writer: CodeWriter):
+    writer.write(writer.indent(level) + "# unsupported INSPECT statement " + str(tokens) + NEWLINE)
+    current_line.unknown_cobol_verbs = current_line.unknown_cobol_verbs + 1
+
+
+def process_inspect_verb(tokens, name: str, level: int, current_line: LexicalInfo, writer: CodeWriter):
+    memory = SELF_REFERENCE + name + MEMORY
     if tokens[2] == CONVERTING_KEYWORD:
-        func = SELF_REFERENCE + name + MEMORY +  " = Replace_Variable_Value(" + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ", '" + tokens[1] + "'," + tokens[3] + COMMA + tokens[5] + CLOSE_PARENS + OPEN_BRACKET + "1" + CLOSE_BRACKET
+        original = inspect_operand(tokens[3], name)
+        replacement = inspect_operand(tokens[5], name) if len(tokens) > 5 and tokens[4] == TO_KEYWORD else None
+        if original is None or replacement is None or (len(tokens) > 6 and tokens[6] in INSPECT_REGION_KEYWORDS):
+            _unsupported_inspect(tokens, level, current_line, writer)
+            return
+        func = memory + " = Replace_Variable_Value(" + memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ", '" + tokens[1] + "'," + original + COMMA + replacement + CLOSE_PARENS + OPEN_BRACKET + "1" + CLOSE_BRACKET
         writer.write( writer.indent(level) + func + NEWLINE)
     elif tokens[2] == REPLACING_KEYWORD:
-        only_first = "False"
-        offset = 0
-        if tokens[3] == FIRST_KEYWORD:
-            only_first = "True"
-            offset = 1
-        func = SELF_REFERENCE + name + MEMORY +  " = Replace_Variable_Value(" + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ", '" + tokens[1] + "'," + tokens[3 + offset] + COMMA + tokens[5 + offset] + COMMA + only_first + CLOSE_PARENS + OPEN_BRACKET + "1" + CLOSE_BRACKET
+        phrases = parse_inspect_replacing(tokens, 3, name)
+        if phrases is None:
+            _unsupported_inspect(tokens, level, current_line, writer)
+            return
+        phrase_list = "[" + ",".join("('" + mode + "'," + original + "," + replacement + ")" for mode, original, replacement in phrases) + "]"
+        func = memory + " = Inspect_Replacing(" + memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ", '" + tokens[1] + "'," + phrase_list + ")[1]"
         writer.write( writer.indent(level) + func + NEWLINE)
-
+    else:
+        # TALLYING (and TALLYING ... REPLACING) is not translated yet
+        _unsupported_inspect(tokens, level, current_line, writer)
 
     return
 

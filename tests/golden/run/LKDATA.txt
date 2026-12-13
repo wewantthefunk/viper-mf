@@ -1,0 +1,2 @@
+SPLIT VALUE                   
+[exit code 0]

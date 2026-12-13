@@ -100,7 +100,7 @@ class CICS03Class:
         try:
             self.debug_line = '30'
             Display_Variable(self.calling_module, self.CICS03Memory,self.variables_list,'ABEND Handled by CICS Command','literal',True,False)
-            Display_Variable(self.CICS03Memory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.CICS03Memory,self.variables_list,'','literal',True,True)
             if fallthru:
                 self.fallthrough('_9990_ABEND_INTERCEPT')
 

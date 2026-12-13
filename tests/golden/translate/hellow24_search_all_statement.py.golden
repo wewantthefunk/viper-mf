@@ -119,7 +119,7 @@ class HELLOW24Class:
             Display_Variable(self.calling_module, self.HELLOW24Memory,self.variables_list,'','literal',True,True)
             return
         except Exception as e:
-            self._error_handler()
+            self._error_handler(e)
 
 
     def initialize2(self):

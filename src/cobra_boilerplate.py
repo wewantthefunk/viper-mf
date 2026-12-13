@@ -104,6 +104,21 @@ def emit_class_footer(context) -> None:
     current_line = context.lexical_info
     indent = writer.indent
 
+    if len(current_line.paragraph_list) > 0:
+        if current_line.last_cmd_display:
+            # end the line the paragraph's last DISPLAY started
+            writer.write(indent(BASE_LEVEL) + "Display_Variable(self.calling_module, " + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'','literal',True,True)" + NEWLINE)
+            current_line.last_cmd_display = False
+            context.last_cmd_display = False
+        writer.write(indent(BASE_LEVEL) + "if fallthru:" + NEWLINE)
+        writer.write(indent(BASE_LEVEL + 1) + "self.fallthrough('" + current_line.last_known_paragraph + SINGLE_QUOTE + CLOSE_PARENS + NEWLINE)
+
+    if current_line.needs_except_block:
+        writer.write(NEWLINE)
+        writer.write(indent(BASE_LEVEL - 1) + "except Exception as e:" + NEWLINE)
+        writer.write(indent(BASE_LEVEL) + SELF_REFERENCE + MAIN_ERROR_FUNCTION + OPEN_PARENS + "e" + CLOSE_PARENS + NEWLINE)
+
+    # SEARCH ... AT END helpers: written after the last paragraph's try block is closed
     lc = 0
     for lambda_func in current_line.lambda_functions:
         lc = lc + 1
@@ -114,19 +129,8 @@ def emit_class_footer(context) -> None:
         process_verb([VERB_RESET], name, True, BASE_LEVEL, [], current_line, [], writer, context)
         writer.write(indent(BASE_LEVEL) + "return" + NEWLINE)
         writer.write(indent(BASE_LEVEL - 1) + "except Exception as e:" + NEWLINE)
-        writer.write(indent(BASE_LEVEL) + SELF_REFERENCE + MAIN_ERROR_FUNCTION + OPEN_PARENS + CLOSE_PARENS + NEWLINE)
-        writer.write(NEWLINE)
-
-    if len(current_line.paragraph_list) > 0:
-        if current_line.last_cmd_display:
-            writer.write(indent(BASE_LEVEL) + "Display_Variable(" + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'','literal',True,True)" + NEWLINE)
-        writer.write(indent(BASE_LEVEL) + "if fallthru:" + NEWLINE)
-        writer.write(indent(BASE_LEVEL + 1) + "self.fallthrough('" + current_line.last_known_paragraph + SINGLE_QUOTE + CLOSE_PARENS + NEWLINE)
-
-    if current_line.needs_except_block:
-        writer.write(NEWLINE)
-        writer.write(indent(BASE_LEVEL - 1) + "except Exception as e:" + NEWLINE)
         writer.write(indent(BASE_LEVEL) + SELF_REFERENCE + MAIN_ERROR_FUNCTION + OPEN_PARENS + "e" + CLOSE_PARENS + NEWLINE)
+        writer.write(NEWLINE)
 
     writer.write(NEWLINE)
     writer.write(indent(BASE_LEVEL - 2) + "def initialize2(self):" + NEWLINE)

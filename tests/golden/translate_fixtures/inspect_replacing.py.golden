@@ -43,10 +43,16 @@ class LKINSPClass:
 # DATA DIVISION
 # WORKING-STORAGE SECTION.
         self._DataDivisionVars = Add_Variable(self.LKINSPMemory,self._DataDivisionVars,'WS-TEXT', 20, 'X','WS-TEXT','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKINSPMemory,self._DataDivisionVars,'WS-DASH', 1, 'X','WS-DASH','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKINSPMemory,self._DataDivisionVars,'WS-PLUS', 1, 'X','WS-PLUS','',0,0,'','01','',False,'')[0]
+        self._DataDivisionVars = Add_Variable(self.LKINSPMemory,self._DataDivisionVars,'WS-COUNT', 4, '9','WS-COUNT','',0,0,'','01','',False,'')[0]
         result = Allocate_Memory(self._DataDivisionVars,self.LKINSPMemory)
         self._DataDivisionVars = result[0]
         self.LKINSPMemory = result[1]
         self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-TEXT', 'A-B-C','WS-TEXT')[1]
+        self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-DASH', '-','WS-DASH')[1]
+        self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-PLUS', '+','WS-PLUS')[1]
+        self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-COUNT', 0,'WS-COUNT')[1]
 # EIB Fields
 # Inserted Copybook: copybooks/EIB.CPY
         self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIB-FIELDS', 0, 'X','EIB-FIELDS','',0,0,'','01','',False,'')[0]
@@ -72,12 +78,119 @@ class LKINSPClass:
             self.calling_module = caller
             self._INTERNALVars[1].value = '&&*'
             self._INTERNALVars[1].address_module = AddressModule(caller, 0)
-            self.debug_line = '8'
-            self.LKINSPMemory = Replace_Variable_Value(self.LKINSPMemory,self.variables_list, 'WS-TEXT',ALL,BY,False)[1]
-            self.debug_line = '10'
-            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'WS-TEXT','WS-TEXT',False,False)
-            self.debug_line = '11'
+            self.debug_line = '12'
+            self.LKINSPMemory = Inspect_Replacing(self.LKINSPMemory,self.variables_list, 'WS-TEXT',[('ALL','-',' ')])[1]
+            self.debug_line = '14'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'ALL       expected [A B C               ]','literal',True,False)
+            self.debug_line = '15'
             Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'          actual   [','literal',True,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'WS-TEXT','WS-TEXT',False,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,']','literal',True,False)
+            self.debug_line = '16'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-TEXT', 'AABAAB','WS-TEXT')[1]
+            self.debug_line = '17'
+            self.LKINSPMemory = Inspect_Replacing(self.LKINSPMemory,self.variables_list, 'WS-TEXT',[('ALL','AB','XY')])[1]
+            self.debug_line = '18'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'ALL 2     expected [AXYAXY              ]','literal',True,False)
+            self.debug_line = '19'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'          actual   [','literal',True,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'WS-TEXT','WS-TEXT',False,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,']','literal',True,False)
+            self.debug_line = '20'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-TEXT', 'AABAAB','WS-TEXT')[1]
+            self.debug_line = '21'
+            self.LKINSPMemory = Inspect_Replacing(self.LKINSPMemory,self.variables_list, 'WS-TEXT',[('FIRST','AA','ZZ')])[1]
+            self.debug_line = '22'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'FIRST     expected [ZZBAAB              ]','literal',True,False)
+            self.debug_line = '23'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'          actual   [','literal',True,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'WS-TEXT','WS-TEXT',False,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,']','literal',True,False)
+            self.debug_line = '24'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-TEXT', '**12*3','WS-TEXT')[1]
+            self.debug_line = '25'
+            self.LKINSPMemory = Inspect_Replacing(self.LKINSPMemory,self.variables_list, 'WS-TEXT',[('LEADING','*','0')])[1]
+            self.debug_line = '26'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'LEADING   expected [0012*3              ]','literal',True,False)
+            self.debug_line = '27'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'          actual   [','literal',True,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'WS-TEXT','WS-TEXT',False,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,']','literal',True,False)
+            self.debug_line = '28'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-TEXT', 'ABCD','WS-TEXT')[1]
+            self.debug_line = '29'
+            self.LKINSPMemory = Inspect_Replacing(self.LKINSPMemory,self.variables_list, 'WS-TEXT',[('CHARACTERS','','#')])[1]
+            self.debug_line = '30'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'CHARS     expected [####################]','literal',True,False)
+            self.debug_line = '31'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'          actual   [','literal',True,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'WS-TEXT','WS-TEXT',False,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,']','literal',True,False)
+            self.debug_line = '32'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-TEXT', 'A-B C','WS-TEXT')[1]
+            self.debug_line = '33'
+            self.LKINSPMemory = Inspect_Replacing(self.LKINSPMemory,self.variables_list, 'WS-TEXT',[('ALL',str(Get_Variable_Value(self.LKINSPMemory,self.variables_list,'WS-DASH','WS-DASH',True)),str(Get_Variable_Value(self.LKINSPMemory,self.variables_list,'WS-PLUS','WS-PLUS',True)))])[1]
+            self.debug_line = '34'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'VARIABLES expected [A+B C               ]','literal',True,False)
+            self.debug_line = '35'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'          actual   [','literal',True,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'WS-TEXT','WS-TEXT',False,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,']','literal',True,False)
+            self.debug_line = '36'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-TEXT', 'A B','WS-TEXT')[1]
+            self.debug_line = '37'
+            self.LKINSPMemory = Inspect_Replacing(self.LKINSPMemory,self.variables_list, 'WS-TEXT',[('ALL',' ','0')])[1]
+            self.debug_line = '38'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'FIGURATIVEexpected [A0B00000000000000000]','literal',True,False)
+            self.debug_line = '39'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'          actual   [','literal',True,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'WS-TEXT','WS-TEXT',False,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,']','literal',True,False)
+            self.debug_line = '40'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-TEXT', 'ABAB','WS-TEXT')[1]
+            self.debug_line = '41'
+            self.LKINSPMemory = Inspect_Replacing(self.LKINSPMemory,self.variables_list, 'WS-TEXT',[('ALL','A','X'),('ALL','B','Y')])[1]
+            self.debug_line = '42'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'PAIRS     expected [XYXY                ]','literal',True,False)
+            self.debug_line = '43'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'          actual   [','literal',True,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'WS-TEXT','WS-TEXT',False,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,']','literal',True,False)
+            self.debug_line = '44'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-TEXT', 'ABAB','WS-TEXT')[1]
+            self.debug_line = '45'
+            self.LKINSPMemory = Inspect_Replacing(self.LKINSPMemory,self.variables_list, 'WS-TEXT',[('ALL','A','X'),('FIRST','B','Y')])[1]
+            self.debug_line = '47'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'MODES     expected [XYXB                ]','literal',True,False)
+            self.debug_line = '48'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'          actual   [','literal',True,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'WS-TEXT','WS-TEXT',False,False)
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,']','literal',True,False)
+            self.debug_line = '49'
+            Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
+            self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-TEXT', 'ABAB','WS-TEXT')[1]
+            self.debug_line = '50'
+            # unsupported INSPECT statement ['INSPECT', 'WS-TEXT', 'TALLYING', 'WS-COUNT', 'FOR', 'ALL', "'A'", '.']
+            self.debug_line = '51'
+            # unsupported INSPECT statement ['INSPECT', 'WS-TEXT', 'REPLACING', 'ALL', "'A'", 'BY', "'X'", 'AFTER', 'INITIAL', "'B'", '.']
+            self.debug_line = '53'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
             return []

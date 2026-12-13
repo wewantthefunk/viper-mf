@@ -110,7 +110,7 @@ class HELLOW94Class:
         try:
             self.debug_line = '25'
             Display_Variable(self.calling_module, self.HELLOW94Memory,self.variables_list,'performed 3000-THIRD-PARA','literal',True,False)
-            Display_Variable(self.HELLOW94Memory,self.variables_list,'','literal',True,True)
+            Display_Variable(self.calling_module, self.HELLOW94Memory,self.variables_list,'','literal',True,True)
             if fallthru:
                 self.fallthrough('_3000_THIRD_PARA')
 

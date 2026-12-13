@@ -1033,6 +1033,56 @@ def Update_Variable(main_variable_memory, variable_lists, value: str, name: str,
 
     return result
 
+def Inspect_Replacing(main_variable_memory, variable_lists, name: str, phrases):
+    """INSPECT name REPLACING ... phrases: a list of (mode, from, to), mode one of
+    'ALL', 'LEADING', 'FIRST', 'CHARACTERS' (from is ignored for CHARACTERS).
+
+    COBOL rules: the field is scanned left to right; at each position the phrases
+    are tried in order and the first that matches replaces its characters, and the
+    scan continues after them. FIRST applies once; LEADING only to occurrences
+    contiguous from the start of the field; CHARACTERS replaces one character.
+    The replacement is made the same length as what it replaces, so the field
+    length never changes (a one-character replacement, e.g. a figurative
+    constant, is repeated)."""
+    value = str(Get_Variable_Value(main_variable_memory, variable_lists, name, name, True))
+    result = list(value)
+    first_done = [False] * len(phrases)
+    leading_active = [True] * len(phrases)
+    pos = 0
+    while pos < len(value):
+        matched_by = -1
+        size = 1
+        for i, (mode, orig, rep) in enumerate(phrases):
+            if mode == 'CHARACTERS':
+                size = 1
+            else:
+                orig = str(orig)
+                if orig == EMPTY_STRING:
+                    continue
+                if mode == 'FIRST' and first_done[i]:
+                    continue
+                if mode == 'LEADING' and not leading_active[i]:
+                    continue
+                if not value.startswith(orig, pos):
+                    continue
+                size = len(orig)
+            rep = str(rep)
+            if len(rep) == 1:
+                rep = rep * size
+            rep = rep[:size].ljust(size)
+            result[pos:pos + size] = list(rep)
+            if mode == 'FIRST':
+                first_done[i] = True
+            matched_by = i
+            break
+        for i, (mode, orig, rep) in enumerate(phrases):
+            if mode == 'LEADING' and matched_by != i:
+                leading_active[i] = False
+        pos = pos + (size if matched_by > -1 else 1)
+
+    main_variable_memory = Set_Variable(main_variable_memory, variable_lists, name, EMPTY_STRING.join(result), name)[1]
+    return [True, main_variable_memory]
+
 def Replace_Variable_Value(main_variable_memory, variable_lists, name: str, orig: str, rep: str, only_first = False):
     result = Get_Variable_Value(main_variable_memory, variable_lists, name, name, False)
     if result != EMPTY_STRING:

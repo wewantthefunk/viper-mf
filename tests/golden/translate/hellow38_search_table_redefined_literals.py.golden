@@ -183,7 +183,7 @@ class HELLOW38Class:
             self.HELLOW38Memory = Set_Variable(self.HELLOW38Memory,self.variables_list,'ST-INDEX', 1,'ST-INDEX')[1]
             return
         except Exception as e:
-            self._error_handler()
+            self._error_handler(e)
 
 
     def initialize2(self):
