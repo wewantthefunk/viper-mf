@@ -2,7 +2,7 @@
 
 Small COBOL programs and copybooks used only by `tests/test_golden.py`. They exercise
 translator paths the examples don't cover: statements and data entries spread over
-several lines, COPY ... REPLACING, and INSPECT ... REPLACING.
+several lines, COPY ... REPLACING, and INSPECT ... REPLACING and TALLYING.
 
 Their snapshots (`tests/golden/translate_fixtures/`) record what the translator
 currently produces, including known bugs. `lookahead_data.cbl` has a one-line

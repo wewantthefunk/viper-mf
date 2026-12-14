@@ -1,0 +1,13 @@
+ALL A expected 0005: 0005
+LEADING A expected 0002: 0002
+CHARACTERS expected 0020: 0020
+CHARACTERS BEFORE C expected 0004: 0004
+ALL A AFTER C expected 0002: 0002
+AA then A expected 0001 0003: 0001 0003
+ALL SPACES expected 0012: 0012
+counter added to expected 0006: 0006
+with REPLACING expected 0004 **X**: 0004 **X**
+LEADING SPACES expected 0002: 0002
+ALL B C expected 0002: 0002
+ALL data item expected 0001: 0001
+[exit code 0]

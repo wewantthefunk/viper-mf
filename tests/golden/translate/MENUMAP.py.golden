@@ -310,7 +310,7 @@ class MENUMAPClass:
             self.debug_line = '177'
             if Compare(Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBCALEN','EIBCALEN'), '>', 0):
                 self.debug_line = '178'
-                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-COM-AREA', Get_Variable_Value(self.MENUMAPMemory,self.variables_list,'DFHCOMMAREA','DFHCOMMAREA',True),'WS-COM-AREA')[1]
+                self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-COM-AREA', Get_Variable_Text(self.MENUMAPMemory,self.variables_list,'DFHCOMMAREA'),'WS-COM-AREA')[1]
             else:
                 self.debug_line = '180'
                 self.MENUMAPMemory = Set_Variable(self.MENUMAPMemory,self.variables_list,'WS-COM-AREA', '____spaces','WS-COM-AREA')[1]

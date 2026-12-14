@@ -187,7 +187,7 @@ class LKINSPClass:
             Display_Variable(self.calling_module, self.LKINSPMemory,self.variables_list,'','literal',True,True)
             self.LKINSPMemory = Set_Variable(self.LKINSPMemory,self.variables_list,'WS-TEXT', 'ABAB','WS-TEXT')[1]
             self.debug_line = '50'
-            # unsupported INSPECT statement ['INSPECT', 'WS-TEXT', 'TALLYING', 'WS-COUNT', 'FOR', 'ALL', "'A'", '.']
+            self.LKINSPMemory = Inspect_Tallying(self.LKINSPMemory,self.variables_list, 'WS-TEXT',[('WS-COUNT',[('ALL','A',None,None)])])[1]
             self.debug_line = '51'
             # unsupported INSPECT statement ['INSPECT', 'WS-TEXT', 'REPLACING', 'ALL', "'A'", 'BY', "'X'", 'AFTER', 'INITIAL', "'B'", '.']
             self.debug_line = '53'

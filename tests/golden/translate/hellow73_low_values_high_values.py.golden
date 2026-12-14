@@ -46,7 +46,7 @@ class HELLOW73Class:
         result = Allocate_Memory(self._DataDivisionVars,self.HELLOW73Memory)
         self._DataDivisionVars = result[0]
         self.HELLOW73Memory = result[1]
-        self.HELLOW73Memory = Set_Variable(self.HELLOW73Memory,self.variables_list,'TEST-VAR', Get_Variable_Value(self.HELLOW73Memory,self.variables_list,'LOW-VALUES','LOW-VALUES',True),'TEST-VAR')[1]
+        self.HELLOW73Memory = Set_Variable(self.HELLOW73Memory,self.variables_list,'TEST-VAR', Get_Variable_Text(self.HELLOW73Memory,self.variables_list,'LOW-VALUES'),'TEST-VAR')[1]
 # EIB Fields
 # Inserted Copybook: copybooks/EIB.CPY
         self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIB-FIELDS', 0, 'X','EIB-FIELDS','',0,0,'','01','',False,'')[0]
@@ -85,7 +85,7 @@ class HELLOW73Class:
                 Display_Variable(self.calling_module, self.HELLOW73Memory,self.variables_list,'actual value:   false','literal',True,False)
                 Display_Variable(self.calling_module, self.HELLOW73Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '19'
-            self.HELLOW73Memory = Set_Variable(self.HELLOW73Memory,self.variables_list,'TEST-VAR', Get_Variable_Value(self.HELLOW73Memory,self.variables_list,'HIGH-VALUES','HIGH-VALUES',True),'TEST-VAR')[1]
+            self.HELLOW73Memory = Set_Variable(self.HELLOW73Memory,self.variables_list,'TEST-VAR', Get_Variable_Text(self.HELLOW73Memory,self.variables_list,'HIGH-VALUES'),'TEST-VAR')[1]
             self.debug_line = '21'
             Display_Variable(self.calling_module, self.HELLOW73Memory,self.variables_list,'expected value: true','literal',True,False)
             self.debug_line = '22'

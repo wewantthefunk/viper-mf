@@ -22,7 +22,7 @@ if __name__ == "__main__":
                 prefix = ""
                 break
     if len(sys.argv) > 1:
-        print("Converting COBOL: " + prefix + sys.argv[1] + " --> " + prefix + sys.argv[2])
+        print("Converting COBOL: " + sys.argv[1] + " --> " + sys.argv[2])
         parse_cobol_file(sys.argv[1], sys.argv[2], prefix)
     else:
         main(prefix)

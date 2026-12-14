@@ -135,4 +135,6 @@
            MOVE WS-PRICE TO WS-QUOTED
            DISPLAY 'ok 37 PIC 9(3)V99 9.99 to text is 00999: '
               WS-QUOTED
+           MOVE WS-NEG TO WS-QUOTED
+           DISPLAY 'ok 38 S9(3) -5 to text is 005, no sign: ' WS-QUOTED
            STOP RUN.

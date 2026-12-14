@@ -6,7 +6,7 @@ job_name = EMPTY_STRING
 
 def parse_jcl_file(file: str, target_dir: str, dep_dir = EMPTY_STRING):
 
-    print("Converting JCL: " + file + " --> " + prefix + target_dir)
+    print("Converting JCL: " + file + " --> " + target_dir)
 
     r_lines = read_raw_file_lines(file, 0)
 

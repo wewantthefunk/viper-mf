@@ -73,6 +73,7 @@ DEPENDENCY_SOURCES = ["CEE3ABD.cbl", "CEE3AB2.cbl", "RANDSTR.cbl", "GETDSNS.cbl"
 # Programs that are not run, with the reason.
 RUN_EXCLUDED = {
     "HELLOW15": "displays the current date and time",
+    "HELLOW52": "displays the current date (ACCEPT FROM DATE)",
     "MENUMAP": "CICS program, needs the Krait emulator",
 }
 RUN_EXCLUDED_PREFIXES = ("CICS",)  # CICS programs need the Krait emulator
@@ -80,6 +81,10 @@ RUN_EXCLUDED_PREFIXES = ("CICS",)  # CICS programs need the Krait emulator
 # Data files in the repository's converted/ folder (the indexed test file).
 # Jobs run from the project root, so they are placed in the job's root as well.
 DATA_FILE_GLOB = "*.txt.*"
+
+# Input files at the project root that example JCL names by a plain DSN
+# (HELLOW79: DSN=test-records.txt).
+ROOT_DATA_FILES = ["test-records.txt"]
 
 RUN_TIMEOUT_SECONDS = 20
 RANDOM_SEED = 1234
@@ -96,8 +101,7 @@ def _convert_quietly(source: str, target_dir: str) -> None:
 
 
 def _convert_jcl(source: str, target_dir: str, cwd: Path) -> None:
-    """Run Boa as boa.sh does. (parse_jcl_file can't be imported: it reads a global
-    `prefix` that only exists when the module is run as a script.)"""
+    """Run Boa as boa.sh does, as a script."""
     result = subprocess.run(
         [sys.executable, str(SRC_DIR / "parse_jcl_file.py"), source, target_dir],
         cwd=str(cwd), capture_output=True, text=True, timeout=RUN_TIMEOUT_SECONDS,
@@ -350,6 +354,8 @@ class TestJobSnapshots(GoldenTestBase):
         shutil.copytree(cls.workdir / "DATA", cls.job_base / "DATA")
         for data_file in (PROJECT_ROOT / "converted").glob(DATA_FILE_GLOB):
             shutil.copy(data_file, cls.job_base / data_file.name)
+        for name in ROOT_DATA_FILES:
+            shutil.copy(PROJECT_ROOT / name, cls.job_base / name)
 
     def test_every_jcl_example_converts_to_one_job(self):
         for source in self.jcl_sources():

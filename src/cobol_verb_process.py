@@ -750,6 +750,64 @@ def parse_inspect_replacing(tokens, start: int, name: str):
     return phrases if len(phrases) > 0 else None
 
 
+INSPECT_TALLYING_MODES = [ALL_KEYWORD, "LEADING", CHARACTERS_KEYWORD]
+
+
+def parse_inspect_tallying(tokens, start: int, name: str):
+    """Parse the TALLYING phrases starting at tokens[start]: returns
+    (counters, index after them) where counters is a list of
+    (counter, [(mode, operand, before, after)]) as Python expression text,
+    or None if a phrase is not supported."""
+    counters = []
+    i = start
+    while i + 1 < len(tokens) and tokens[i] not in (PERIOD, REPLACING_KEYWORD):
+        counter = tokens[i]
+        if tokens[i + 1] != "FOR":
+            return None
+        i = i + 2
+        phrases = []
+        mode = None
+        while i < len(tokens) and tokens[i] not in (PERIOD, REPLACING_KEYWORD):
+            if i + 1 < len(tokens) and tokens[i + 1] == "FOR":
+                break  # the next counter
+            token = tokens[i]
+            if token in INSPECT_TALLYING_MODES:
+                mode = token
+                i = i + 1
+                if mode != CHARACTERS_KEYWORD:
+                    continue
+                operand = "None"
+            elif token in INSPECT_REGION_KEYWORDS:
+                if len(phrases) == 0:
+                    return None
+                i = i + 1
+                if i < len(tokens) and tokens[i] == "INITIAL":
+                    i = i + 1
+                if i >= len(tokens):
+                    return None
+                region = inspect_operand(tokens[i], name)
+                if region is None:
+                    return None
+                last_mode, last_operand, before, after = phrases[-1]
+                phrases[-1] = (last_mode, last_operand, region, after) if token == "BEFORE" else (last_mode, last_operand, before, region)
+                i = i + 1
+                continue
+            elif mode is None or mode == CHARACTERS_KEYWORD:
+                return None
+            else:
+                operand = inspect_operand(token, name)
+                if operand is None:
+                    return None
+                i = i + 1
+            phrases.append((mode, operand, "None", "None"))
+        if len(phrases) == 0:
+            return None
+        counters.append((counter, phrases))
+    if len(counters) == 0:
+        return None
+    return counters, i
+
+
 def _unsupported_inspect(tokens, level: int, current_line: LexicalInfo, writer: CodeWriter):
     writer.write(writer.indent(level) + "# unsupported INSPECT statement " + str(tokens) + NEWLINE)
     current_line.unknown_cobol_verbs = current_line.unknown_cobol_verbs + 1
@@ -773,8 +831,22 @@ def process_inspect_verb(tokens, name: str, level: int, current_line: LexicalInf
         phrase_list = "[" + ",".join("('" + mode + "'," + original + "," + replacement + ")" for mode, original, replacement in phrases) + "]"
         func = memory + " = Inspect_Replacing(" + memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ", '" + tokens[1] + "'," + phrase_list + ")[1]"
         writer.write( writer.indent(level) + func + NEWLINE)
+    elif tokens[2] == TALLYING_KEYWORD:
+        parsed = parse_inspect_tallying(tokens, 3, name)
+        phrases = None
+        if parsed is not None and parsed[1] < len(tokens) and tokens[parsed[1]] == REPLACING_KEYWORD:
+            phrases = parse_inspect_replacing(tokens, parsed[1] + 1, name)
+            if phrases is None:
+                parsed = None
+        if parsed is None:
+            _unsupported_inspect(tokens, level, current_line, writer)
+            return
+        counter_list = "[" + ",".join("('" + counter + "',[" + ",".join("('" + mode + "'," + operand + "," + before + "," + after + ")" for mode, operand, before, after in counter_phrases) + "])" for counter, counter_phrases in parsed[0]) + "]"
+        writer.write(writer.indent(level) + memory + " = Inspect_Tallying(" + memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ", '" + tokens[1] + "'," + counter_list + ")[1]" + NEWLINE)
+        if phrases is not None:
+            phrase_list = "[" + ",".join("('" + mode + "'," + original + "," + replacement + ")" for mode, original, replacement in phrases) + "]"
+            writer.write(writer.indent(level) + memory + " = Inspect_Replacing(" + memory + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ", '" + tokens[1] + "'," + phrase_list + ")[1]" + NEWLINE)
     else:
-        # TALLYING (and TALLYING ... REPLACING) is not translated yet
         _unsupported_inspect(tokens, level, current_line, writer)
 
     return
@@ -895,7 +967,8 @@ def process_move_verb(tokens, name: str, indent: bool, level: int, writer: CodeW
     target_name = target.split(OPEN_PARENS)[0]
     is_text_target = target_name in text_items or (COLON in target and OPEN_PARENS in target)
     if is_text_target and value.startswith("Get_Variable_Value(") and value.endswith("')") and value.count("Get_Variable_Value(") == 1:
-        value = value[:-1] + ",True)"
+        # Get_Variable_Value(memory,list,'A','A') -> Get_Variable_Text(memory,list,'A')
+        value = "Get_Variable_Text(" + value[len("Get_Variable_Value("):value.rindex(",")] + ")"
 
     target_memory = memory_area_for(name, target)
     writer.write( do_indent + target_memory + " = " + set_func_name + target_memory + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + target + "', " + value + ",'" + target + "'" + suffix + ")[1]" + NEWLINE)

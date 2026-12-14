@@ -989,6 +989,72 @@ def _set_variable(main_variable_memory, var_list, name: str, value: str, parent,
 
     return [False, main_variable_memory]
 
+def _inspect_region(value: str, before, after):
+    """The [start, end) region of value an INSPECT phrase looks at: after the
+    first occurrence of `after` (none: empty region) and up to the first
+    occurrence of `before` that follows (none: the end of the value)."""
+    start = 0
+    if after is not None:
+        found = value.find(str(after))
+        if found < 0:
+            return (len(value), len(value))
+        start = found + len(str(after))
+    end = len(value)
+    if before is not None:
+        found = value.find(str(before), start)
+        if found > -1:
+            end = found
+    return (start, end)
+
+def Inspect_Tallying(main_variable_memory, variable_lists, name: str, counters):
+    """INSPECT name TALLYING ...: counters is a list of (counter, phrases), each
+    phrase (mode, operand, before, after), mode one of 'ALL', 'LEADING',
+    'CHARACTERS' (operand None), before/after the BEFORE/AFTER INITIAL
+    operands or None.
+
+    COBOL rules: one left-to-right scan for all the phrases; at each position
+    the phrases are tried in the order written and the first that matches
+    within its region adds 1 to its counter, and the scan continues after the
+    characters it matched. LEADING counts only occurrences contiguous from the
+    start of its region. Counters are added to, not reset."""
+    value = str(Get_Variable_Value(main_variable_memory, variable_lists, name, name, True))
+    phrases = []
+    for counter_index, (counter, counter_phrases) in enumerate(counters):
+        for mode, operand, before, after in counter_phrases:
+            phrases.append((counter_index, mode, None if operand is None else str(operand), _inspect_region(value, before, after)))
+    counts = [0] * len(counters)
+    leading_active = [True] * len(phrases)
+    pos = 0
+    while pos < len(value):
+        matched_by = -1
+        size = 1
+        for i, (counter_index, mode, operand, (start, end)) in enumerate(phrases):
+            if pos < start:
+                continue
+            if mode == 'CHARACTERS':
+                size = 1
+            else:
+                if operand == EMPTY_STRING or (mode == 'LEADING' and not leading_active[i]):
+                    continue
+                if not value.startswith(operand, pos):
+                    continue
+                size = len(operand)
+            if pos + size > end:
+                continue
+            counts[counter_index] = counts[counter_index] + 1
+            matched_by = i
+            break
+        for i, (counter_index, mode, operand, (start, end)) in enumerate(phrases):
+            if mode == 'LEADING' and matched_by != i and pos >= start:
+                leading_active[i] = False
+        pos = pos + (size if matched_by > -1 else 1)
+
+    for (counter, counter_phrases), count in zip(counters, counts):
+        if count > 0:
+            current = Get_Variable_Value(main_variable_memory, variable_lists, counter, counter)
+            main_variable_memory = Set_Variable(main_variable_memory, variable_lists, counter, str(int(current) + count), counter)[1]
+    return [True, main_variable_memory]
+
 def Inspect_Replacing(main_variable_memory, variable_lists, name: str, phrases):
     """INSPECT name REPLACING ... phrases: a list of (mode, from, to), mode one of
     'ALL', 'LEADING', 'FIRST', 'CHARACTERS' (from is ignored for CHARACTERS).
@@ -1118,6 +1184,20 @@ def _reference_modified(value: str, start: str, length: str, main_variable_memor
     if length == EMPTY_STRING:
         return [begin, len(value)]
     return [begin, begin + _subscript_value(length, main_variable_memory, variable_lists)]
+
+def Get_Variable_Text(main_variable_memory, variable_lists, name: str) -> str:
+    """A data item as a MOVE to an alphanumeric item sees it: the characters
+    it holds; a numeric item's digits as stored (PIC 99 holding 1 is 01),
+    without a sign, as COBOL moves only the digits."""
+    value = Get_Variable_Value(main_variable_memory, variable_lists, name, name, True)
+    var = None
+    for var_list in variable_lists:
+        var = _find_variable(var_list, name.split(OPEN_PARENS)[0])
+        if var != None:
+            break
+    if var != None and var.data_type == NUMERIC_SIGNED_DATA_TYPE and value[:1] in (MINUS_SIGN, PLUS_SIGN):
+        value = value[1:]
+    return value
 
 def Get_Variable_Value(main_variable_memory, variable_lists, name: str, parent: str, force_str = False):
     t = EMPTY_STRING

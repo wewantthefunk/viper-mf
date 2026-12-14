@@ -1,26 +1,23 @@
 ### console
-
-error encountered:
-[Errno 2] No such file or directory: 'test-records.txt'
-<class 'FileNotFoundError'> HELLOW79.py 97
-COBOL Source File:      examples/hellow79_sequential_file_access_into.cbl
-COBOL File Line Number: 40
 Executing Job: HELLOW79
 --------------------
 Executing    Step: STEP01
           Program: HELLOW79
-      Return Code: 12
+      Return Code: 0
 --------------------
 
 expected value test record 1
                test record 2
                test record 3
+test record 1 
+test record 2 
+test record 3 
 --------------------
 Job Complete
               Start: <TIME>
                 End: <TIME>
            Duration: <TIME>
-Highest Return Code: 12
+Highest Return Code: 0
 
 Job Results stored in file: JES2/OUTPUT/HELLOW79_<TIMESTAMP>
 [exit code 0]
