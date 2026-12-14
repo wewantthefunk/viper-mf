@@ -78,6 +78,33 @@ RUN_EXCLUDED = {
 }
 RUN_EXCLUDED_PREFIXES = ("CICS",)  # CICS programs need the Krait emulator
 
+# Programs whose stand-alone run is expected to end with a non-zero exit code,
+# with the reason. Run on its own, a program with no input file, an unset DD or
+# no caller abends, as it does on an IBM mainframe; that is correct behaviour.
+# Every other program must exit with 0, so a new abend fails the test even
+# when the snapshots are regenerated with VIPER_UPDATE_GOLDEN=1.
+RUN_EXPECTED_EXIT_CODES = {
+    "FIZZBUZZ": (12, "needs its JCL PARM (fizzbuzz.jcl job)"),
+    "HELLOW75": (12, "needs its TESTFILE DD (hellow75_indexed_file_access.jcl job)"),
+    "HELLOW76": (12, "needs its TESTFILE DD (hellow76_indexed_file_write.jcl job)"),
+    "HELLOW81": (12, "subprogram, needs the address HELLOW80 passes"),
+    "HELLOW83": (12, "needs its WORKFILE/OUTPUTFILE DDs (hellow83_sort_2.jcl job)"),
+    "LKGBSUB": (12, "subprogram, needs the numeric argument its caller passes"),
+    "LKRCSUB": (12, "subprogram, needs the numeric argument its caller passes"),
+    "LKSUB": (12, "subprogram, needs the numeric argument its caller passes"),
+    "LKRC": (4, "sets RETURN-CODE 4 on purpose"),
+    "LKRCMAIN": (16, "returns its subprogram's RETURN-CODE 16 on purpose"),
+}
+
+# Jobs expected to end with a non-zero highest return code, with the reason.
+JOB_EXPECTED_RETURN_CODES = {
+    "hellow83_sort_2": (8, "IDCAMS DELETE of a dataset that doesn't exist yet returns 8"),
+    "return_code_job": (16, "tests RETURN-CODE through a job on purpose"),
+}
+
+_EXIT_CODE = re.compile(r"\[exit code (-?\d+)\]\n?$")
+_HIGHEST_RETURN_CODE = re.compile(r"^Highest Return Code: (\d+)$", re.MULTILINE)
+
 # Data files in the repository's converted/ folder (the indexed test file).
 # Jobs run from the project root, so they are placed in the job's root as well.
 DATA_FILE_GLOB = "*.txt.*"
@@ -324,12 +351,18 @@ class TestRunSnapshots(GoldenTestBase):
         for program in programs:
             with self.subTest(program=program):
                 output = _run_python(program + ".py", self.converted, self.seed_dir)
+                expected_code, reason = RUN_EXPECTED_EXIT_CODES.get(program, (0, "should run cleanly"))
+                self.assertEqual(expected_code, int(_EXIT_CODE.search(output).group(1)),
+                                 f"{program} exit code ({reason}):\n{output}")
                 _compare_or_update(self, RUN_GOLDEN_DIR / (program + ".txt"),
                                    _mask(output, self.workdir).encode("utf-8"))
 
     def test_no_stale_snapshots(self):
         """Every run snapshot belongs to a program that is still run."""
         _check_no_stale(self, RUN_GOLDEN_DIR, ".txt", self._example_programs())
+
+    def test_expected_exit_codes_name_programs_that_run(self):
+        self.assertEqual([], sorted(set(RUN_EXPECTED_EXIT_CODES) - set(self._example_programs())))
 
 
 class TestJobSnapshots(GoldenTestBase):
@@ -373,12 +406,20 @@ class TestJobSnapshots(GoldenTestBase):
                 before = _file_hashes(job_dir)
                 output = _run_python("converted/" + job + ".py", job_dir, self.seed_dir)
                 after = _file_hashes(job_dir)
+                expected_code, reason = JOB_EXPECTED_RETURN_CODES.get(stem, (0, "should run cleanly"))
+                highest = _HIGHEST_RETURN_CODE.search(output)
+                self.assertEqual(expected_code, int(highest.group(1)) if highest else None,
+                                 f"{stem} highest return code ({reason}):\n{output}")
+                self.assertEqual(0, int(_EXIT_CODE.search(output).group(1)), f"{stem} job runner failed:\n{output}")
                 report = (
                     "### console\n" + output
                     + "### files\n" + _describe_file_changes(job_dir, before, after)
                 )
                 _compare_or_update(self, JOB_GOLDEN_DIR / (stem + ".txt"),
                                    _mask(report, job_dir).encode("utf-8"))
+
+    def test_expected_return_codes_name_jobs(self):
+        self.assertEqual([], sorted(set(JOB_EXPECTED_RETURN_CODES) - set(self.job_names)))
 
     def test_no_stale_snapshots(self):
         """Every job snapshot belongs to a JCL example that still exists."""
