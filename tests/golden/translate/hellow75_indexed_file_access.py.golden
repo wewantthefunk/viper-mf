@@ -102,7 +102,7 @@ class HELLOW75Class:
                 Display_Variable(self.calling_module, self.HELLOW75Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
                 Display_Variable(self.calling_module, self.HELLOW75Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '51'
-            Close_File(self._FILE_CONTROLVars, 'INPUTFILE')
+            self.HELLOW75Memory = Close_File(self._FILE_CONTROLVars, 'INPUTFILE', self.HELLOW75Memory, self.variables_list)
             self.debug_line = '53'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
@@ -212,7 +212,8 @@ class HELLOW75Class:
         else:
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 12,'RETURN-CODE')[1]
             for line in Abend_Report(e, 'HELLOW75', self.debug_line, 'examples/hellow75_indexed_file_access.cbl', sys.exc_info()[2]):
-                print(line)
+                self.print_out(line, NEWLINE)
+            raise RunUnitAbend(e.code if isinstance(e, Abend) else None)
         return
 
 if __name__ == '__main__':
@@ -223,6 +224,9 @@ if __name__ == '__main__':
     except StopRun as stop:
         result = stop.result
         return_code = stop.return_code
+    except RunUnitAbend as abend:
+        result = None
+        return_code = abend.return_code
     Cleanup()
     sys.exit(min(int(return_code), 255))
 

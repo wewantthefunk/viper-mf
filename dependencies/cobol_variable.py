@@ -157,6 +157,27 @@ class Abend(Exception):
         self.code = code
         self.messages = messages
 
+class RunUnitAbend(BaseException):
+    """Ends the run unit after an abend, however deeply nested the CALLs: no
+    caller carries on, as on a mainframe. Raised by a program's error handler
+    once the abend has been reported; caught by the program's __main__
+    block, a JCL job step (which reports the abend code and skips the job's
+    remaining steps), or Krait. code is the abend code (S0C7, U4038, ...),
+    or None for an internal viper-mf error, which ends the step with
+    return code 12."""
+    def __init__(self, code = None, return_code = 12):
+        super().__init__(code)
+        self.code = code
+        self.return_code = return_code
+
+def Abend_Job_Message(job_name: str, step_name: str, code: str):
+    """The system's message for a job step that abended (IEF450I)."""
+    if code.startswith('U'):
+        completion = 'S000 ' + code
+    else:
+        completion = code + ' U0000'
+    return 'IEF450I ' + job_name + ' ' + step_name + ' - ABEND=' + completion + ' REASON=00000000'
+
 def Data_Exception():
     """S0C7: a numeric item holds data that is not a valid number."""
     return Abend('S0C7', ['CEE3207S The system detected a data exception (System Completion Code=0C7).'])
@@ -668,14 +689,26 @@ def Open_File(main_variable_memory, variables_list, var_list, name: str, method:
 
     return success
 
-def Close_File(var_list, name: str):
+def Close_File(var_list, name: str, main_variable_memory = None, variables_list = None):
+    """CLOSE: with the program's memory given, returns it with the FILE
+    STATUS set. A CLOSE of a file that isn't open is status 42, an abend
+    (U4038) when the file has no FILE STATUS."""
     success = False
     for var in var_list:
         if var.name == name:
+            status = '00'
+            if var.file_pointer == None and not var.is_in_memory:
+                status = '42'
+                if var.file_status == EMPTY_STRING and main_variable_memory != None:
+                    raise File_Abend('IGZ0035S', 'There was an unsuccessful CLOSE of', var.name, status)
             var.close_file()
-            success = True
+            success = status == '00'
+            if main_variable_memory != None and var.file_status != EMPTY_STRING:
+                main_variable_memory = Set_Variable(main_variable_memory, variables_list, var.file_status, status, var.file_status)[1]
             break
 
+    if main_variable_memory != None:
+        return main_variable_memory
     return success
 
 def Get_Sort_Array(var_list, name: str):
@@ -806,15 +839,24 @@ def Read_File(main_variable_memory, var_list, file_rec_var_list, name: str, into
     return read_result
 
 def Write_File(var_list, variables_list, main_variable_memory: str, name: str):
+    """WRITE record: returns the memory, with the FILE STATUS set. A WRITE to
+    a file that isn't open is status 48, an abend (U4038) when the file has
+    no FILE STATUS."""
     for var in var_list:
         if var.record == name:
+            if var.file_pointer == None and not var.is_in_memory:
+                if var.file_status == EMPTY_STRING:
+                    raise File_Abend('IGZ0020S', 'A logic error occurred for', var.name, '48')
+                return Set_Variable(main_variable_memory, variables_list, var.file_status, '48', var.file_status)[1]
             data = Get_Variable_Value(main_variable_memory, variables_list, name, name, True)
             key_value = Get_Variable_Value(main_variable_memory, variables_list, var.record_key, var.record_key, True)
             # write the value from the variable indicated in 'name' parameter
             var.write(data, key_value)
+            if var.file_status != EMPTY_STRING:
+                main_variable_memory = Set_Variable(main_variable_memory, variables_list, var.file_status, '00', var.file_status)[1]
             break
 
-    return
+    return main_variable_memory
 
 def Set_File_Record(var_list, name: str, record: str):
     is_in_memory_array = False

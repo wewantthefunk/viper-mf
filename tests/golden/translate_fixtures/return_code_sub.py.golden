@@ -162,7 +162,8 @@ class LKRCSUBClass:
         else:
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 12,'RETURN-CODE')[1]
             for line in Abend_Report(e, 'LKRCSUB', self.debug_line, 'fixtures/return_code_sub.cbl', sys.exc_info()[2]):
-                print(line)
+                self.print_out(line, NEWLINE)
+            raise RunUnitAbend(e.code if isinstance(e, Abend) else None)
         return
 
 if __name__ == '__main__':
@@ -173,7 +174,11 @@ if __name__ == '__main__':
     except StopRun as stop:
         result = stop.result
         return_code = stop.return_code
-    print(result)
+    except RunUnitAbend as abend:
+        result = None
+        return_code = abend.return_code
+    if result is not None:
+        print(result)
     Cleanup()
     sys.exit(min(int(return_code), 255))
 

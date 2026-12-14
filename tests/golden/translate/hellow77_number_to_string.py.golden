@@ -158,7 +158,8 @@ class HELLOW77Class:
         else:
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 12,'RETURN-CODE')[1]
             for line in Abend_Report(e, 'HELLOW77', self.debug_line, 'examples/hellow77_number_to_string.cbl', sys.exc_info()[2]):
-                print(line)
+                self.print_out(line, NEWLINE)
+            raise RunUnitAbend(e.code if isinstance(e, Abend) else None)
         return
 
 if __name__ == '__main__':
@@ -169,6 +170,9 @@ if __name__ == '__main__':
     except StopRun as stop:
         result = stop.result
         return_code = stop.return_code
+    except RunUnitAbend as abend:
+        result = None
+        return_code = abend.return_code
     Cleanup()
     sys.exit(min(int(return_code), 255))
 

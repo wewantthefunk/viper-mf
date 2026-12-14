@@ -177,7 +177,7 @@ def process_close_verb(name: str, tokens: list, level: int, writer: CodeWriter):
         if tokens[x].endswith(PERIOD):
             tokens[x] = tokens[x][0:len(tokens) - 1]
 
-        writer.write( writer.indent(level) + "Close_File(self._FILE_CONTROLVars, '" + tokens[x] + "')" + NEWLINE)
+        writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + " = Close_File(self._FILE_CONTROLVars, '" + tokens[x] + "', " + SELF_REFERENCE + name + MEMORY + ", " + SELF_REFERENCE + VARIABLES_LIST_NAME + ")" + NEWLINE)
 
 def process_cics_return(level: int, name: str, tokens: list, current_line: LexicalInfo, writer: CodeWriter):
     func_params = "(True)"
@@ -262,11 +262,11 @@ def process_get_dd(tokens, level: int, name: str, current_line: LexicalInfo, wri
 
 def process_write_verb(name, level, tokens, writer: CodeWriter):
     if FROM_KEYWORD not in tokens:
-        writer.write( writer.indent(level) + "Write_File(self._FILE_CONTROLVars," + SELF_REFERENCE + VARIABLES_LIST_NAME + COMMA + SELF_REFERENCE + name + MEMORY + COMMA + " '" + tokens[1] + "')" + NEWLINE)
+        writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + " = Write_File(self._FILE_CONTROLVars," + SELF_REFERENCE + VARIABLES_LIST_NAME + COMMA + SELF_REFERENCE + name + MEMORY + COMMA + " '" + tokens[1] + "')" + NEWLINE)
     else:
         idx = tokens.index(FROM_KEYWORD)
         process_move_verb([COBOL_VERB_MOVE, tokens[idx + 1], TO_KEYWORD, tokens[1]], name, True, level, writer)
-        writer.write( writer.indent(level) + "Write_File(self._FILE_CONTROLVars," + SELF_REFERENCE + VARIABLES_LIST_NAME + COMMA + SELF_REFERENCE + name + MEMORY + COMMA + " '" + tokens[1] + "')" + NEWLINE)
+        writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + " = Write_File(self._FILE_CONTROLVars," + SELF_REFERENCE + VARIABLES_LIST_NAME + COMMA + SELF_REFERENCE + name + MEMORY + COMMA + " '" + tokens[1] + "')" + NEWLINE)
 
 def process_release_verb(tokens, level: int, name: str, current_line: LexicalInfo, writer: CodeWriter):
     writer.write( writer.indent(level) + "Append_Data_To_File(self._FILE_CONTROLVars, '" + tokens[1] + "', Get_Variable_Value(" + SELF_REFERENCE + name + MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + COMMA + SINGLE_QUOTE + tokens[1] + SINGLE_QUOTE + COMMA + SINGLE_QUOTE + tokens[1] + SINGLE_QUOTE + CLOSE_PARENS + CLOSE_PARENS + NEWLINE)
@@ -350,7 +350,7 @@ def process_sort_verb(tokens, level: int, name: str, current_line: LexicalInfo, 
         writer.write( writer.indent(level) + "sort_array = Get_Sort_Array(" + SELF_REFERENCE + "_FILE_CONTROLVars,'" + tokens[1] + "')" + NEWLINE)
         writer.write( writer.indent(level) + "for rec in sort_array:\n")
         writer.write( writer.indent(level + 1) + "self." + name + MEMORY + " = Set_Variable(self." + name + MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ", out_rec, rec, out_rec)[1]\n")
-        writer.write( writer.indent(level + 1) + "Write_File(self._FILE_CONTROLVars,self." + VARIABLES_LIST_NAME + COMMA + SELF_REFERENCE + name + MEMORY  + ",out_rec)\n")
+        writer.write( writer.indent(level + 1) + "self." + name + MEMORY + " = Write_File(self._FILE_CONTROLVars,self." + VARIABLES_LIST_NAME + COMMA + SELF_REFERENCE + name + MEMORY  + ",out_rec)\n")
         writer.write( writer.indent(level) + "Close_File(" + SELF_REFERENCE + "_FILE_CONTROLVars,'" + tokens[using_index + 1] + "')" + NEWLINE)
         writer.write( writer.indent(level) + "Close_File(" + SELF_REFERENCE + "_FILE_CONTROLVars,'" + tokens[giving_index + 1] + "')" + NEWLINE)
 

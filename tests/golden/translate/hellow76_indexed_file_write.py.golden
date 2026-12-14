@@ -109,7 +109,7 @@ class HELLOW76Class:
                 Display_Variable(self.calling_module, self.HELLOW76Memory,self.variables_list,'FILE-STATUS','FILE-STATUS',False,False)
                 Display_Variable(self.calling_module, self.HELLOW76Memory,self.variables_list,'','literal',True,True)
             self.debug_line = '58'
-            Close_File(self._FILE_CONTROLVars, 'INPUTFILE')
+            self.HELLOW76Memory = Close_File(self._FILE_CONTROLVars, 'INPUTFILE', self.HELLOW76Memory, self.variables_list)
             self.debug_line = '60'
             #inform calling module that termination has happened
             self.calling_module.terminate_on_callback()
@@ -197,7 +197,7 @@ class HELLOW76Class:
             self.debug_line = '79'
             self.HELLOW76Memory = Set_Variable(self.HELLOW76Memory,self.variables_list,'TEST-REC-D-1', 'test record','TEST-REC-D-1')[1]
             self.debug_line = '81'
-            Write_File(self._FILE_CONTROLVars,self.variables_list,self.HELLOW76Memory, 'TEST-REC')
+            self.HELLOW76Memory = Write_File(self._FILE_CONTROLVars,self.variables_list,self.HELLOW76Memory, 'TEST-REC')
         except Exception as e:
             self._error_handler(e)
 
@@ -285,7 +285,8 @@ class HELLOW76Class:
         else:
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 12,'RETURN-CODE')[1]
             for line in Abend_Report(e, 'HELLOW76', self.debug_line, 'examples/hellow76_indexed_file_write.cbl', sys.exc_info()[2]):
-                print(line)
+                self.print_out(line, NEWLINE)
+            raise RunUnitAbend(e.code if isinstance(e, Abend) else None)
         return
 
 if __name__ == '__main__':
@@ -296,6 +297,9 @@ if __name__ == '__main__':
     except StopRun as stop:
         result = stop.result
         return_code = stop.return_code
+    except RunUnitAbend as abend:
+        result = None
+        return_code = abend.return_code
     Cleanup()
     sys.exit(min(int(return_code), 255))
 

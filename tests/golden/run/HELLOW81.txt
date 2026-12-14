@@ -1,4 +1,3 @@
 CEE3204S The system detected a protection exception (System Completion Code=0C4).
          From compile unit HELLOW81 at entry point HELLOW81.
-['']
 [exit code 12]

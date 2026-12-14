@@ -91,6 +91,7 @@ RUN_EXPECTED_EXIT_CODES = {
     "LKRCSUB": (12, "subprogram, needs the numeric argument its caller passes"),
     "LKSUB": (12, "subprogram, needs the numeric argument its caller passes"),
     "LKABEND": (12, "opens a file with no DD and no FILE STATUS: U4038 on purpose"),
+    "LKFSTAT": (12, "CLOSE of a file that isn't open, with no FILE STATUS: U4038 on purpose"),
     "LKRC": (4, "sets RETURN-CODE 4 on purpose"),
     "LKRCMAIN": (16, "returns its subprogram's RETURN-CODE 16 on purpose"),
 }
@@ -99,10 +100,11 @@ RUN_EXPECTED_EXIT_CODES = {
 JOB_EXPECTED_RETURN_CODES = {
     "hellow83_sort_2": (8, "IDCAMS DELETE of a dataset that doesn't exist yet returns 8"),
     "return_code_job": (16, "tests RETURN-CODE through a job on purpose"),
+    "abend_job": ("ABEND=U4038", "step 2 abends (U4038) on purpose; step 3 is not run"),
 }
 
 _EXIT_CODE = re.compile(r"\[exit code (-?\d+)\]\n?$")
-_HIGHEST_RETURN_CODE = re.compile(r"^Highest Return Code: (\d+)$", re.MULTILINE)
+_HIGHEST_RETURN_CODE = re.compile(r"^Highest Return Code: (\S+)$", re.MULTILINE)
 
 # Data files in the repository's converted/ folder (the indexed test file).
 # Jobs run from the project root, so they are placed in the job's root as well.
@@ -407,7 +409,7 @@ class TestJobSnapshots(GoldenTestBase):
                 after = _file_hashes(job_dir)
                 expected_code, reason = JOB_EXPECTED_RETURN_CODES.get(stem, (0, "should run cleanly"))
                 highest = _HIGHEST_RETURN_CODE.search(output)
-                self.assertEqual(expected_code, int(highest.group(1)) if highest else None,
+                self.assertEqual(str(expected_code), highest.group(1) if highest else None,
                                  f"{stem} highest return code ({reason}):\n{output}")
                 self.assertEqual(0, int(_EXIT_CODE.search(output).group(1)), f"{stem} job runner failed:\n{output}")
                 report = (

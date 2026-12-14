@@ -501,6 +501,8 @@ class KRAIT:
             x = 0
         except cobol_variable.StopRun as e:
             x = 0
+        except cobol_variable.RunUnitAbend as e:
+            x = 0
         finally:
             try:
                 if module_instance != None:

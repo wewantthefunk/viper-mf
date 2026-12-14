@@ -117,6 +117,8 @@ def write_out_job_info(job_name, target_dir):
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 1) + "def main(self, caller_module):\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "start_time = datetime.now()\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "highest_return_code = 0\n")
+    # the abend code of the step that abended; the job's later steps are not run
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "job_abend = None\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + 'Path("JES2/OUTPUT/").mkdir(parents=True, exist_ok=True)\n')
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "jes_result_file = 'JES2/OUTPUT/" + job_name + "_' + datetime.strftime(start_time, '%d-%b-%Y-%H-%M-%S')" + NEWLINE)
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "self.jes_out_file = jes_result_file\n")
@@ -133,7 +135,10 @@ def write_out_final_job_info(job_name, target_dir):
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "append_file_data(jes_result_file, '              Start: {}'.format(start_time) + NEWLINE)\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "append_file_data(jes_result_file, '                End: {}'.format(end_time) + NEWLINE)\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "append_file_data(jes_result_file, '           Duration: {}'.format(end_time - start_time) + NEWLINE)\n")
-    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "append_file_data(jes_result_file, 'Highest Return Code: ' + str(highest_return_code) + NEWLINE)\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "if job_abend != None:\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "append_file_data(jes_result_file, 'Highest Return Code: ABEND=' + job_abend + NEWLINE)\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "else:\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "append_file_data(jes_result_file, 'Highest Return Code: ' + str(highest_return_code) + NEWLINE)\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "cat_file(jes_result_file)\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "print('Job Results stored in file: ' + jes_result_file)\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, "if __name__ == '__main__':\n")
@@ -181,6 +186,7 @@ def write_out_step_info(job_name, step_name, program_name, args, target_dir, par
             append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "os.environ['" + a[0] + "'] = '" + filename + "'\n")
             environment_vars.append(a[0])
 
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "abend_code = None\n")
     if parm == EMPTY_STRING:
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "try:\n")
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "step.main(self)\n")
@@ -197,10 +203,19 @@ def write_out_step_info(job_name, step_name, program_name, args, target_dir, par
     # RETURN-CODE of the program that stopped the run.
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "except StopRun as stop:\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "rc = stop.return_code\n")
+    # an abend ends the step with its abend code (an internal viper-mf error
+    # has none: return code 12)
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "except RunUnitAbend as abend:\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "rc = abend.return_code\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "abend_code = abend.code\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "if abend_code != None:\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "job_abend = abend_code\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "append_file_data(jes_result_file, Abend_Job_Message('" + job_name + "', '" + step_name + "', abend_code) + NEWLINE + '       Abend Code: ' + abend_code + NEWLINE + '--------------------' + NEWLINE + NEWLINE)\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "else:\n")
     # write the RETURN-CODE from the called program to the output 
-    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "if rc > highest_return_code:\n")
-    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "highest_return_code = rc\n")
-    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "append_file_data(jes_result_file, '      Return Code: ' + str(rc) + NEWLINE + '--------------------' + NEWLINE + NEWLINE)\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "if rc > highest_return_code:\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 4) + "highest_return_code = rc\n")
+    append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "append_file_data(jes_result_file, '      Return Code: ' + str(rc) + NEWLINE + '--------------------' + NEWLINE + NEWLINE)\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + NEWLINE)
 
     cleanup_normal = []
@@ -271,6 +286,25 @@ def write_out_step_info(job_name, step_name, program_name, args, target_dir, par
             append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "if os.path.exists('" + a + "'):\n")
             append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 4) + "os.remove('" + a + "')\n")
 
+    skip_step_after_abend(job_name, step_name, target_dir)
+    return
+
+def skip_step_after_abend(job_name: str, step_name: str, target_dir: str):
+    """Wrap the step just written so it runs only if no earlier step abended;
+    otherwise the job log says it was not executed (IEF272I), as on a
+    mainframe. (COND=EVEN/ONLY is not supported.)"""
+    path = target_dir + job_name + CONVERTED_JCL_EXT
+    with open(path) as file:
+        text = file.read()
+    marker = "# STEP: " + step_name + NEWLINE
+    start = text.rindex(marker)
+    start = text.index(NEWLINE, start + len(marker)) + 1  # after the '#  PGM:' line
+    body = [(pad(len(INDENT)) + line if line.strip() != EMPTY_STRING else line) for line in text[start:].split(NEWLINE)]
+    guard = pad(len(INDENT) * 2) + "if job_abend != None:" + NEWLINE \
+        + pad(len(INDENT) * 3) + "append_file_data(jes_result_file, '" + pad_char(20, DASH) + "' + NEWLINE + 'IEF272I " + job_name + " " + step_name + " - STEP WAS NOT EXECUTED.' + NEWLINE)" + NEWLINE \
+        + pad(len(INDENT) * 2) + "else:" + NEWLINE
+    with open(path, "w") as file:
+        file.write(text[:start] + guard + NEWLINE.join(body))
     return
 
 def process_idcams_cmd(job_name: str, step_name: str, inline_args: str, target_dir: str, program_name: str):
@@ -300,6 +334,7 @@ def process_idcams_cmd(job_name: str, step_name: str, inline_args: str, target_d
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "append_file_data(jes_result_file, '      Return Code: ' + str(rc) + NEWLINE)\n")
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "if rc > highest_return_code:\n")
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "highest_return_code = rc\n")
+        skip_step_after_abend(job_name, step_name, target_dir)
 
     return
 

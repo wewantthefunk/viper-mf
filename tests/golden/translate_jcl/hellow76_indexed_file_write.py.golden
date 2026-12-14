@@ -23,6 +23,7 @@ class HELLOW76JCLClass:
     def main(self, caller_module):
         start_time = datetime.now()
         highest_return_code = 0
+        job_abend = None
         Path("JES2/OUTPUT/").mkdir(parents=True, exist_ok=True)
         jes_result_file = 'JES2/OUTPUT/HELLOW76_' + datetime.strftime(start_time, '%d-%b-%Y-%H-%M-%S')
         self.jes_out_file = jes_result_file
@@ -30,32 +31,43 @@ class HELLOW76JCLClass:
 
 # STEP: STEP01
 #  PGM: HELLOW76
-        append_file_data(jes_result_file, '--------------------' + NEWLINE)
-        append_file_data(jes_result_file, 'Executing    Step: STEP01' + NEWLINE)
-        append_file_data(jes_result_file, '          Program: HELLOW76' + NEWLINE)
-        step = HELLOW76Class()
-        step.job_name = 'HELLOW76'
-        step.job_step = 'STEP01'
-        sysout_file = jes_result_file + ".SYSOUT"
-        sysout_start = os.path.getsize(sysout_file) if os.path.exists(sysout_file) else 0
-        step.dd_name_list.append(['TESTFILE','test-records-indexed.txt'])
-        os.environ['TESTFILE'] = 'test-records-indexed.txt'
-        try:
-            step.main(self)
-            rc = step.get_return_code()
-        except StopRun as stop:
-            rc = stop.return_code
-        if rc > highest_return_code:
-            highest_return_code = rc
-        append_file_data(jes_result_file, '      Return Code: ' + str(rc) + NEWLINE + '--------------------' + NEWLINE + NEWLINE)
+        if job_abend != None:
+            append_file_data(jes_result_file, '--------------------' + NEWLINE + 'IEF272I HELLOW76 STEP01 - STEP WAS NOT EXECUTED.' + NEWLINE)
+        else:
+            append_file_data(jes_result_file, '--------------------' + NEWLINE)
+            append_file_data(jes_result_file, 'Executing    Step: STEP01' + NEWLINE)
+            append_file_data(jes_result_file, '          Program: HELLOW76' + NEWLINE)
+            step = HELLOW76Class()
+            step.job_name = 'HELLOW76'
+            step.job_step = 'STEP01'
+            sysout_file = jes_result_file + ".SYSOUT"
+            sysout_start = os.path.getsize(sysout_file) if os.path.exists(sysout_file) else 0
+            step.dd_name_list.append(['TESTFILE','test-records-indexed.txt'])
+            os.environ['TESTFILE'] = 'test-records-indexed.txt'
+            abend_code = None
+            try:
+                step.main(self)
+                rc = step.get_return_code()
+            except StopRun as stop:
+                rc = stop.return_code
+            except RunUnitAbend as abend:
+                rc = abend.return_code
+                abend_code = abend.code
+            if abend_code != None:
+                job_abend = abend_code
+                append_file_data(jes_result_file, Abend_Job_Message('HELLOW76', 'STEP01', abend_code) + NEWLINE + '       Abend Code: ' + abend_code + NEWLINE + '--------------------' + NEWLINE + NEWLINE)
+            else:
+                if rc > highest_return_code:
+                    highest_return_code = rc
+                append_file_data(jes_result_file, '      Return Code: ' + str(rc) + NEWLINE + '--------------------' + NEWLINE + NEWLINE)
         
-        if os.path.exists(sysout_file):
-            with open(sysout_file, mode="rb") as file:
-                file.seek(sysout_start)
-                for line in file:
-                    line = str(line, encoding="utf-8")
-                    append_file_data(jes_result_file, line if line.endswith(NEWLINE) else line + NEWLINE)
-        os.unsetenv('TESTFILE')
+            if os.path.exists(sysout_file):
+                with open(sysout_file, mode="rb") as file:
+                    file.seek(sysout_start)
+                    for line in file:
+                        line = str(line, encoding="utf-8")
+                        append_file_data(jes_result_file, line if line.endswith(NEWLINE) else line + NEWLINE)
+            os.unsetenv('TESTFILE')
 
         Cleanup()
         end_time = datetime.now()
@@ -64,7 +76,10 @@ class HELLOW76JCLClass:
         append_file_data(jes_result_file, '              Start: {}'.format(start_time) + NEWLINE)
         append_file_data(jes_result_file, '                End: {}'.format(end_time) + NEWLINE)
         append_file_data(jes_result_file, '           Duration: {}'.format(end_time - start_time) + NEWLINE)
-        append_file_data(jes_result_file, 'Highest Return Code: ' + str(highest_return_code) + NEWLINE)
+        if job_abend != None:
+            append_file_data(jes_result_file, 'Highest Return Code: ABEND=' + job_abend + NEWLINE)
+        else:
+            append_file_data(jes_result_file, 'Highest Return Code: ' + str(highest_return_code) + NEWLINE)
         cat_file(jes_result_file)
         print('Job Results stored in file: ' + jes_result_file)
 if __name__ == '__main__':

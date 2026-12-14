@@ -1,0 +1,7 @@
+OPEN with no DD expected 35: 35
+WRITE when not open expected 48: 48
+CLOSE when not open expected 42: 42
+IGZ0035S There was an unsuccessful CLOSE of file NOSTATUS in program LKFSTAT. Neither FILE STATUS nor an ERROR declarative were specified. The status code was 42.
+         From compile unit LKFSTAT at entry point LKFSTAT at statement 30.
+CEE3250C The system or user abend U4038 R=00000000 was issued.
+[exit code 12]

@@ -113,7 +113,7 @@ class HELLOW83Class:
             sort_array = Get_Sort_Array(self._FILE_CONTROLVars,'SORT-WORK-1')
             for rec in sort_array:
                 self.HELLOW83Memory = Set_Variable(self.HELLOW83Memory,self.variables_list, out_rec, rec, out_rec)[1]
-                Write_File(self._FILE_CONTROLVars,self.variables_list,self.HELLOW83Memory,out_rec)
+                self.HELLOW83Memory = Write_File(self._FILE_CONTROLVars,self.variables_list,self.HELLOW83Memory,out_rec)
             Close_File(self._FILE_CONTROLVars,'WORK-FILE')
             Close_File(self._FILE_CONTROLVars,'OUTPUT-FILE')
             self.debug_line = '51'
@@ -195,7 +195,8 @@ class HELLOW83Class:
         else:
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 12,'RETURN-CODE')[1]
             for line in Abend_Report(e, 'HELLOW83', self.debug_line, 'examples/hellow83_sort_2.cbl', sys.exc_info()[2]):
-                print(line)
+                self.print_out(line, NEWLINE)
+            raise RunUnitAbend(e.code if isinstance(e, Abend) else None)
         return
 
 if __name__ == '__main__':
@@ -206,6 +207,9 @@ if __name__ == '__main__':
     except StopRun as stop:
         result = stop.result
         return_code = stop.return_code
+    except RunUnitAbend as abend:
+        result = None
+        return_code = abend.return_code
     Cleanup()
     sys.exit(min(int(return_code), 255))
 
