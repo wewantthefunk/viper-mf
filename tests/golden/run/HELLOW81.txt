@@ -1,8 +1,4 @@
-
-error encountered:
-'COBOLVariable' object has no attribute 'address_module'
-<class 'AttributeError'> HELLOW81.py 76
-COBOL Source File:      examples/hellow81_address_received.cbl
-COBOL File Line Number: 0
+CEE3204S The system detected a protection exception (System Completion Code=0C4).
+         From compile unit HELLOW81 at entry point HELLOW81.
 ['']
 [exit code 12]

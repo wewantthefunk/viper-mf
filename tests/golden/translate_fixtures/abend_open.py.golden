@@ -1,0 +1,181 @@
+from cobol_variable import *
+import importlib, inspect, os, sys
+# PROGRAM-ID: LKABEND
+class LKABENDClass:
+    def __init__(self):
+        self.is_batch = True
+        self.call_result = None
+        self.terminate = False
+        self.paragraph_list = []
+        self.last_fallthrough_paragraph = 0
+        self.debug_line = '0'
+        self.error_triggered = False
+        self.calling_module = None
+        self.LKABENDMemory = EMPTY_STRING
+        self.EIBMemory = EMPTY_STRING
+        self.SPECIALREGISTERSMemory = EMPTY_STRING
+        self.variables_list = []
+        self._INTERNALVars = []
+        self.variables_list.append(self._INTERNALVars)
+        self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'MODULE-NAME', 0, 'X', 'MODULE-NAME', '', 0, 0, '', '01')[0]
+        self._INTERNALVars[0].value = 'LKABEND'
+        self._INTERNALVars[0].address_module = AddressModule(self, 0)
+        self._INTERNALVars = Add_Variable('', self._INTERNALVars, 'CALLING-MODULE-NAME', 0, 'X', 'CALLING-MODULE-NAME', '', 0, 0, '', '01')[0]
+        self._INTERNALVars = Add_Variable(self.SPECIALREGISTERSMemory, self._INTERNALVars, 'SORT-RETURN', 4, '9', 'SORT-RETURN', '', 0, 0, '', '01')[0]
+        self._INTERNALVars = Add_Variable(self.SPECIALREGISTERSMemory, self._INTERNALVars, 'RETURN-CODE', 4, '9', 'RETURN-CODE', '', 0, 0, '', '01')[0]
+        result = Allocate_Memory(self._INTERNALVars,self.SPECIALREGISTERSMemory)
+        self._INTERNALVars = result[0]
+        self.SPECIALREGISTERSMemory = result[1]
+        self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'SORT-RETURN', 0,'SORT-RETURN')[1]
+        self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 0,'RETURN-CODE')[1]
+        self.error_func = None
+        self.calling_module = None
+        self.job_name = EMPTY_STRING
+        self.job_step = EMPTY_STRING
+        self.dd_name_list = []
+        self._DataDivisionVars = []
+        self.variables_list.append(self._DataDivisionVars)
+        self.EIBList = []
+        self.variables_list.append(self.EIBList)
+        self._FILE_CONTROLVars = []
+        initialize()
+        self.initialize2()
+# ENVIRONMENT DIVISION
+# INPUT-OUTPUT SECTION.
+# FILE-CONTROL.
+        result = Add_File_Variable(self._FILE_CONTROLVars, 'INPUTFILE','NODDSET','LINE SEQUENTIAL','','','')
+        self._FILE_CONTROLVars = result
+# DATA DIVISION
+# FILE SECTION.
+        self._DataDivisionVars = Add_Variable(self.LKABENDMemory,self._DataDivisionVars,'IN-REC', 10, 'X','IN-REC','',0,0,'','01','',False,'')[0]
+# this is where we will associate the record IN-REC to the file INPUTFILE
+        self._FILE_CONTROLVars = Set_File_Record(self._FILE_CONTROLVars, 'INPUTFILE','IN-REC')
+        result = Allocate_Memory(self._DataDivisionVars,self.LKABENDMemory)
+        self._DataDivisionVars = result[0]
+        self.LKABENDMemory = result[1]
+# EIB Fields
+# Inserted Copybook: copybooks/EIB.CPY
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIB-FIELDS', 0, 'X','EIB-FIELDS','',0,0,'','01','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBAID', 1, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBCALEN', 4, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBDATE', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'IEBRCODE', 6, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTASKN', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTIME', 7, 'S9','EIB-FIELDS','',0,0,'COMP-3','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTRMID', 4, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBTRNID', 4, 'X','EIB-FIELDS','',0,0,'','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBRESP', 8, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+        self.EIBList = Add_Variable(self.EIBMemory,self.EIBList,'EIBRESP2', 8, 'S9','EIB-FIELDS','',0,0,'COMP','05','',False,'')[0]
+
+
+        result = Allocate_Memory(self.EIBList,self.EIBMemory)
+        self.EIBList = result[0]
+        self.EIBMemory = result[1]
+# PROCEDURE DIVISION
+    def _procedure_division(self,caller,*therest):
+        try:
+            self.EIBMemory=Retrieve_EIB_Area(self._INTERNALVars[0].value)
+            self.calling_module = caller
+            self._INTERNALVars[1].value = '&&*'
+            self._INTERNALVars[1].address_module = AddressModule(caller, 0)
+            self.debug_line = '16'
+            Display_Variable(self.calling_module, self.LKABENDMemory,self.variables_list,'before OPEN','literal',True,False)
+            self.debug_line = '17'
+            Display_Variable(self.calling_module, self.LKABENDMemory,self.variables_list,'','literal',True,True)
+            self.LKABENDMemory = Open_File(self.LKABENDMemory,self.variables_list, self._FILE_CONTROLVars, 'INPUTFILE','INPUT')
+            self.debug_line = '18'
+            Display_Variable(self.calling_module, self.LKABENDMemory,self.variables_list,'after OPEN: must not appear','literal',True,False)
+            self.debug_line = '19'
+            Display_Variable(self.calling_module, self.LKABENDMemory,self.variables_list,'','literal',True,True)
+            #inform calling module that termination has happened
+            self.calling_module.terminate_on_callback()
+            raise StopRun([], self.get_return_code())
+
+        except Exception as e:
+            self._error_handler(e)
+
+    def main(self,caller,*therest):
+        try:
+            self._procedure_division(caller,*therest)
+        except GoBack:
+            pass
+        return []
+
+    def initialize2(self):
+        self.is_batch = True
+        return
+
+    def _run_paragraphs(self, first, last):
+        index = self.paragraph_list.index(first)
+        while index < len(self.paragraph_list):
+            paragraph = self.paragraph_list[index]
+            target = getattr(self, paragraph)()
+            if self.error_triggered:
+                return
+            if target is not None:
+                index = self.paragraph_list.index(target)
+            elif paragraph == last:
+                return
+            else:
+                index = index + 1
+
+    def retrieve_pointer(self, name):
+        return Get_Variable_Value(self.LKABENDMemory,self.variables_list,name, name)
+
+    def set_value(self, name, value):
+        self.LKABENDMemory = Set_Variable(self.LKABENDMemory,self.variables_list,name, value, name)[1]
+        return
+
+    def get_value(self, name):
+        return Get_Variable_Value(self.LKABENDMemory, self.variables_list, name, name)
+
+    def print_out(self, val, end_l):
+        if self.calling_module is not None and self.calling_module is not self and hasattr(self.calling_module, 'print_out'):
+            self.calling_module.print_out(val, end_l)
+        else:
+            print(val, end=end_l)
+        return
+
+    def receive_control(self):
+        pass
+
+    def get_return_code(self):
+        return Get_Variable_Value(self.SPECIALREGISTERSMemory,self.variables_list,"RETURN-CODE", "RETURN-CODE")
+
+    def terminate_on_callback(self):
+        self.terminate = True
+        return
+
+    def get_dd_value(self, value: str):
+        result = 'UNKNOWN'
+        for dd in self.dd_name_list:
+            if len(dd) > 1:
+                if dd[0].strip() == value.strip():
+                    result = dd[1].strip()
+                    break
+        return result
+
+    def process_key(self, keycode: int):
+        return CheckAttentionKey(keycode)
+
+    def _error_handler(self, e):
+        self.error_triggered = True
+        if self.error_func != None:
+            self.error_func()
+        else:
+            self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 12,'RETURN-CODE')[1]
+            for line in Abend_Report(e, 'LKABEND', self.debug_line, 'fixtures/abend_open.cbl', sys.exc_info()[2]):
+                print(line)
+        return
+
+if __name__ == '__main__':
+    main_obj = LKABENDClass()
+    try:
+        result = main_obj.main(main_obj)
+        return_code = main_obj.get_return_code()
+    except StopRun as stop:
+        result = stop.result
+        return_code = stop.return_code
+    Cleanup()
+    sys.exit(min(int(return_code), 255))
+

@@ -148,6 +148,56 @@ class NextSentence(BaseException):
     """NEXT SENTENCE: continues after the period that ends the sentence. The
     generated code catches it right after the sentence."""
 
+class Abend(Exception):
+    """A mainframe abend. code is the completion code (S0C7, U4038, ...),
+    messages the lines the system prints for it; {program} in a message is
+    replaced by the name of the program that abended."""
+    def __init__(self, code: str, messages):
+        super().__init__(messages[-1])
+        self.code = code
+        self.messages = messages
+
+def Data_Exception():
+    """S0C7: a numeric item holds data that is not a valid number."""
+    return Abend('S0C7', ['CEE3207S The system detected a data exception (System Completion Code=0C7).'])
+
+def Protection_Exception():
+    """S0C4: a pointer or address that does not point at valid storage."""
+    return Abend('S0C4', ['CEE3204S The system detected a protection exception (System Completion Code=0C4).'])
+
+def File_Abend(message_id: str, problem: str, file: str, status: str, ddname = None, declared_status = False):
+    """U4038 for an I/O error the program has no FILE STATUS for."""
+    messages = []
+    if ddname != None:
+        messages.append('IEC130I ' + ddname + ' DD STATEMENT MISSING')
+    reason = 'The status code was ' + status + '.' if declared_status else 'Neither FILE STATUS nor an ERROR declarative were specified. The status code was ' + status + '.'
+    messages.append(message_id + ' ' + problem + ' file ' + file + ' in program {program}. ' + reason)
+    messages.append('CEE3250C The system or user abend U4038 R=00000000 was issued.')
+    return Abend('U4038', messages)
+
+def Abend_Report(error, program: str, statement: str, source_file: str, traceback = None):
+    """The lines printed when a program abends: the system's messages and
+    where it happened. An error that isn't an Abend is a fault in viper-mf
+    itself, reported with its Python location so it can be fixed."""
+    where = '         From compile unit ' + program + ' at entry point ' + program
+    if str(statement) not in (EMPTY_STRING, ZERO_STRING):
+        where = where + ' at statement ' + str(statement)
+    where = where + '.'
+    if isinstance(error, Abend):
+        messages = [m.replace('{program}', program) for m in error.messages]
+        # system (IEC) messages come first; the location follows the program's own message
+        at = 0
+        while at < len(messages) - 1 and messages[at].startswith('IEC'):
+            at = at + 1
+        return messages[:at + 1] + [where] + messages[at + 1:]
+    location = EMPTY_STRING
+    if traceback != None:
+        while traceback.tb_next != None:
+            traceback = traceback.tb_next
+        location = ' (' + os.path.split(traceback.tb_frame.f_code.co_filename)[1] + ' line ' + str(traceback.tb_lineno) + ')'
+    return ['VIPR0001S viper-mf internal error: ' + type(error).__name__ + ': ' + str(error) + location,
+            where[:-1] + ' of ' + source_file + '.']
+
 class GoBack(BaseException):
     """GOBACK: returns from the current program to its caller (or ends the run
     unit, for the main program). Caught by the program's own main() method."""
@@ -220,20 +270,32 @@ class COBOLFileVariable:
         self.in_memory_array = []
         self.is_in_memory = False
 
-    def open_file(self, main_variable_memory, variables_list, method: str):
+    def open_file(self, main_variable_memory, variables_list, method: str, implicit = False):
+        """OPEN: status 35 when the DD is missing or an input file doesn't
+        exist. As on a mainframe, that abends (U4038) unless the program has a
+        FILE STATUS for the file; a SORT's USING/GIVING files (implicit) abend
+        either way, as the program never gets to check the status."""
         filename = os.getenv(self.assign)
-
-        if self.organization == "INDEXED":
-            filename = filename + INDEX_FILE_EXT
-
+        status = None
         if filename == None:
-            result = Set_Variable(main_variable_memory, variables_list, self.file_status, '35', self.file_status)
-            return result[1]
-        elif exists(filename) == False and self.method == "INPUT":
-            result = Set_Variable(main_variable_memory, variables_list, self.file_status, '35', self.file_status)
-            return result[1]
+            status = '35'
+        else:
+            if self.organization == "INDEXED":
+                filename = filename + INDEX_FILE_EXT
+            if method == "rb" and exists(filename) == False:
+                status = '35'
+            else:
+                try:
+                    self.file_pointer = open(filename, method)
+                except OSError:
+                    status = '35' if method == "rb" else '30'
 
-        self.file_pointer = open(filename, method)
+        if status != None:
+            if self.file_status == EMPTY_STRING or implicit:
+                raise File_Abend('IGZ0035S', 'There was an unsuccessful OPEN of', self.name, status,
+                                 self.assign if filename == None else None, self.file_status != EMPTY_STRING)
+            result = Set_Variable(main_variable_memory, variables_list, self.file_status, status, self.file_status)
+            return result[1]
 
         result = Set_Variable(main_variable_memory, variables_list, self.file_status, '00', self.file_status)
 
@@ -597,11 +659,11 @@ def _find_all_children(list, name: str):
 
     return result
 
-def Open_File(main_variable_memory, variables_list, var_list, name: str, method: str):
+def Open_File(main_variable_memory, variables_list, var_list, name: str, method: str, implicit = False):
     success = main_variable_memory
     for var in var_list:
         if var.name == name:
-            success = var.open_file(main_variable_memory, variables_list, convert_open_method(method))            
+            success = var.open_file(main_variable_memory, variables_list, convert_open_method(method), implicit)            
             break
 
     return success
@@ -722,6 +784,12 @@ def Read_File(main_variable_memory, var_list, file_rec_var_list, name: str, into
     read_result = [False, main_variable_memory]
     for var in var_list:
         if var.name == name:
+            if var.file_pointer == None and not var.is_in_memory:
+                # READ of a file that isn't open: status 47
+                if var.file_status == EMPTY_STRING:
+                    raise File_Abend('IGZ0020S', 'A logic error occurred for', var.name, '47')
+                main_variable_memory = Set_Variable(main_variable_memory, file_rec_var_list, var.file_status, '47', var.file_status)[1]
+                return [False, main_variable_memory]
             read_result = var.read(main_variable_memory, file_rec_var_list)
             if read_result[1]:
                 main_variable_memory = Set_Variable(main_variable_memory,file_rec_var_list,var.file_status,END_OF_FILE_STATUS,var.file_status)[1]
@@ -887,6 +955,8 @@ def _set_variable(main_variable_memory, var_list, name: str, value: str, parent,
                     var.level88value.append(value)
                 return [True, main_variable_memory]
             elif var.data_type == POINTER_DATATYPE or var.value.startswith(ADDRESS_INDICATOR):
+                if not hasattr(var, 'address_module'):
+                    raise Protection_Exception()
                 var.address_module.module.set_value(var.address_module.position, value)
                 return [True, main_variable_memory]
             else:
@@ -905,7 +975,7 @@ def _set_variable(main_variable_memory, var_list, name: str, value: str, parent,
                     if tval.startswith(DASH):
                         tval = tval[1:]
                     if not tval.isnumeric():
-                        raise Exception("Invalid value assigned to numeric datatype: '" + value + "'")
+                        raise Data_Exception()
                     if var.data_type == NUMERIC_SIGNED_DATA_TYPE:
                         if value.startswith(NEGATIVE_SIGN):
                             var.sign = NEGATIVE_SIGN
@@ -1279,6 +1349,8 @@ def _get_variable_value(main_variable_memory, var_list, name: str, parent, force
                 count = len(var_list)
                 found_count = 1
             elif var.value == ADDRESS_INDICATOR:
+                if not hasattr(var, 'address_module'):
+                    raise Protection_Exception()
                 if var.data_type == POINTER_DATATYPE:
                     result = ADDRESS_INDICATOR + var.address_module.position
                 else:
@@ -1332,7 +1404,10 @@ def _get_variable_value(main_variable_memory, var_list, name: str, parent, force
             if result == EMPTY_STRING:
                 result = ZERO_STRING
                 
-            type_result = int(result)
+            try:
+                type_result = int(result)
+            except ValueError:
+                raise Data_Exception()
             if var.decimal_length > 0:
                 type_result = Decimal(type_result).scaleb(-var.decimal_length)
         else:

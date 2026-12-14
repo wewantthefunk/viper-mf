@@ -169,14 +169,8 @@ class HELLOW32Class:
             self.error_func()
         else:
             self.SPECIALREGISTERSMemory = Set_Variable(self.SPECIALREGISTERSMemory,self.variables_list,'RETURN-CODE', 12,'RETURN-CODE')[1]
-            print('')
-            print('error encountered:')
-            print(e)
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            fname = os.path.split(exc_tb.tb_frame.f_code.co_filename)[1]
-            print(exc_type, fname, exc_tb.tb_lineno)
-            print('COBOL Source File:      examples/hellow32_add_keyword_variable.cbl')
-            print('COBOL File Line Number: ' + self.debug_line)
+            for line in Abend_Report(e, 'HELLOW32', self.debug_line, 'examples/hellow32_add_keyword_variable.cbl', sys.exc_info()[2]):
+                print(line)
         return
 
 if __name__ == '__main__':

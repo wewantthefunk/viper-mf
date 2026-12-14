@@ -1,8 +1,4 @@
-
-error encountered:
-Invalid value assigned to numeric datatype: 'arg1'
-<class 'Exception'> LKSUB.py 75
-COBOL Source File:      fixtures/lookahead_sub.cbl
-COBOL File Line Number: 0
+CEE3207S The system detected a data exception (System Completion Code=0C7).
+         From compile unit LKSUB at entry point LKSUB.
 [0, 0]
 [exit code 12]

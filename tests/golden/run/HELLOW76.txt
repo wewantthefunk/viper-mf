@@ -1,7 +1,2 @@
-
-error encountered:
-unsupported operand type(s) for +: 'NoneType' and 'str'
-<class 'TypeError'> HELLOW76.py 97
-COBOL Source File:      examples/hellow76_indexed_file_write.cbl
-COBOL File Line Number: 48
-[exit code 12]
+error opening file - 35
+[exit code 0]

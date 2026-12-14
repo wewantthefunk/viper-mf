@@ -85,13 +85,12 @@ RUN_EXCLUDED_PREFIXES = ("CICS",)  # CICS programs need the Krait emulator
 # when the snapshots are regenerated with VIPER_UPDATE_GOLDEN=1.
 RUN_EXPECTED_EXIT_CODES = {
     "FIZZBUZZ": (12, "needs its JCL PARM (fizzbuzz.jcl job)"),
-    "HELLOW75": (12, "needs its TESTFILE DD (hellow75_indexed_file_access.jcl job)"),
-    "HELLOW76": (12, "needs its TESTFILE DD (hellow76_indexed_file_write.jcl job)"),
     "HELLOW81": (12, "subprogram, needs the address HELLOW80 passes"),
     "HELLOW83": (12, "needs its WORKFILE/OUTPUTFILE DDs (hellow83_sort_2.jcl job)"),
     "LKGBSUB": (12, "subprogram, needs the numeric argument its caller passes"),
     "LKRCSUB": (12, "subprogram, needs the numeric argument its caller passes"),
     "LKSUB": (12, "subprogram, needs the numeric argument its caller passes"),
+    "LKABEND": (12, "opens a file with no DD and no FILE STATUS: U4038 on purpose"),
     "LKRC": (4, "sets RETURN-CODE 4 on purpose"),
     "LKRCMAIN": (16, "returns its subprogram's RETURN-CODE 16 on purpose"),
 }

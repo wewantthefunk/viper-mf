@@ -1,8 +1,4 @@
-
-error encountered:
-invalid literal for int() with base 10: 'g1'
-<class 'ValueError'> FIZZBUZZ.py 101
-COBOL Source File:      examples/fizzbuzz.cbl
-COBOL File Line Number: 30
+CEE3207S The system detected a data exception (System Completion Code=0C7).
+         From compile unit FIZZBUZZ at entry point FIZZBUZZ at statement 30.
 ['arg1      ']
 [exit code 12]

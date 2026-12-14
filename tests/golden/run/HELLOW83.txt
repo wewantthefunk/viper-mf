@@ -1,7 +1,5 @@
-
-error encountered:
-'NoneType' object has no attribute 'readline'
-<class 'AttributeError'> HELLOW83.py 106
-COBOL Source File:      examples/hellow83_sort_2.cbl
-COBOL File Line Number: 47
+IEC130I WORKFILE DD STATEMENT MISSING
+IGZ0035S There was an unsuccessful OPEN of file WORK-FILE in program HELLOW83. The status code was 35.
+         From compile unit HELLOW83 at entry point HELLOW83 at statement 47.
+CEE3250C The system or user abend U4038 R=00000000 was issued.
 [exit code 12]
