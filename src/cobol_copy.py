@@ -18,6 +18,7 @@ between them. Two exceptions, as in IBM Enterprise COBOL:
 The copybook's comment lines, sequence area (columns 1-6) and columns 73+
 are dropped before replacing.
 """
+import os
 import re
 from dataclasses import dataclass, field
 from os.path import exists
@@ -178,12 +179,18 @@ def _matches(pieces, word_at, w, old: List[str]) -> bool:
 
 # -- the copybook
 
+_PROJECT_COPYBOOKS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), COPYBOOK_FOLDER)
+
+
 def find_copybook(name: str) -> Optional[str]:
     """The copybook's path: name, name.CPY, copybooks/name.CPY or
-    copybooks/name, the first that exists."""
-    for path in (name, name + COPYBOOK_EXT, COPYBOOK_FOLDER + name + COPYBOOK_EXT, COPYBOOK_FOLDER + name):
-        if exists(path):
-            return path
+    copybooks/name, the first that exists, looked for from the current
+    directory, then in the project's own copybooks/ folder (so that the
+    translator finds them when run from src/, as unittest/test_all.sh does)."""
+    for folder in (COPYBOOK_FOLDER, _PROJECT_COPYBOOKS):
+        for path in (name, name + COPYBOOK_EXT, folder + name + COPYBOOK_EXT, folder + name):
+            if exists(path):
+                return path
     return None
 
 
