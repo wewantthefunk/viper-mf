@@ -1,4 +1,5 @@
 from datetime import datetime
+import importlib
 import os, math, string, time
 from pathlib import Path
 from os.path import exists
@@ -181,6 +182,21 @@ def Abend_Job_Message(job_name: str, step_name: str, code: str):
 def Data_Exception():
     """S0C7: a numeric item holds data that is not a valid number."""
     return Abend('S0C7', ['CEE3207S The system detected a data exception (System Completion Code=0C7).'])
+
+def Program_Not_Found(name: str):
+    """S806: a dynamic CALL could not find the program it named."""
+    return Abend('S806', ['CEE3501S The module ' + str(name).strip() + ' was not found.'])
+
+def Load_Called_Program(module_name: str):
+    """The module and class a dynamic CALL names. A program that is not there
+    abends S806, as it does on IBM. The name is stored in a PIC X item, so it
+    may carry trailing spaces."""
+    name = str(module_name).strip()
+    try:
+        module = importlib.import_module(name)
+        return module, getattr(module, name + 'Class')
+    except (ImportError, AttributeError):
+        raise Program_Not_Found(name)
 
 def Protection_Exception():
     """S0C4: a pointer or address that does not point at valid storage."""
@@ -1040,7 +1056,11 @@ def _set_variable(main_variable_memory, var_list, name: str, value: str, parent,
                             else:
                                 value = value + UNSIGNED_HEX_FLAG
                     value = str(value)
-                    value = value.rjust(pad_length, ZERO_STRING)
+                    # Binary COMP stores the integer. Padding the character
+                    # form would push a leading minus into the digits
+                    # ("-1" in a 4-digit field becomes "00-1").
+                    if var.comp_indicator not in BINARY_COMP_LIST:
+                        value = value.rjust(pad_length, ZERO_STRING)
                 if var.comp_indicator == COMP_3_INDICATOR:
                     if value.startswith(HEX_PREFIX):
                         value = value.replace(HEX_PREFIX, EMPTY_STRING)
@@ -1237,16 +1257,23 @@ def Replace_Variable_Value(main_variable_memory, variable_lists, name: str, orig
     return [False, main_variable_memory]
 
 def Build_String(main_variable_memory, variable_lists, target: str, strings):
-
+    """STRING ... INTO target. Each piece is [source, delimiter] for a data
+    name, or [characters, delimiter, 'LITERAL'] for a quoted literal. SIZE
+    takes every character. Any other delimiter takes the characters before
+    the first time it occurs; SPACE is that delimiter. A field with no
+    occurrence contributes all of its characters."""
     concat_string = EMPTY_STRING
-    for string in strings:
-        # [['GREG-MMDD-X', 'SIZE'], ['GREG-YYYY-X', 'SIZE']]
-        val = Get_Variable_Value(main_variable_memory, variable_lists, string[0], string[0], True)
-        if string[1] == "SIZE":
+    for piece in strings:
+        if len(piece) > 2 and piece[2] == "LITERAL":
+            val = piece[0]
+        else:
+            val = Get_Variable_Value(main_variable_memory, variable_lists, piece[0], piece[0], True)
+        delim = piece[1]
+        if delim == "SIZE":
             concat_string = concat_string + val
-        if string[1] == "SPACE":
-            index = val.index(SPACE)
-            concat_string = concat_string + val[:index]
+        else:
+            stop = val.find(SPACE if delim == "SPACE" else delim)
+            concat_string = concat_string + (val if stop < 0 else val[:stop])
 
     main_variable_memory = Set_Variable(main_variable_memory, variable_lists, target, concat_string, target)[1]
 

@@ -1,0 +1,32 @@
+### console
+Executing Job: LKS806J
+--------------------
+Executing    Step: STEP01
+          Program: HELLOWO1
+      Return Code: 0
+--------------------
+
+hello world
+--------------------
+Executing    Step: STEP02
+          Program: LKS806
+IEF450I LKS806J STEP02 - ABEND=S806 U0000 REASON=00000000
+       Abend Code: S806
+--------------------
+
+before CALL
+CEE3501S The module NOSUCHPG was not found.
+         From compile unit LKS806 at entry point LKS806 at statement 11.
+--------------------
+IEF272I LKS806J STEP03 - STEP WAS NOT EXECUTED.
+--------------------
+Job Complete
+              Start: <TIME>
+                End: <TIME>
+           Duration: <TIME>
+Highest Return Code: ABEND=S806
+
+Job Results stored in file: JES2/OUTPUT/LKS806J_<TIMESTAMP>
+[exit code 0]
+### files
+=== no files created, changed or deleted

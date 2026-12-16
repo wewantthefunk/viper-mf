@@ -85,8 +85,7 @@ class HELLOW34Class:
             call_result = None
             module_name = Get_Variable_Value(self.HELLOW34Memory,self.variables_list,'SUB-PROGRAM','SUB-PROGRAM')
             self.EIBMemory = Build_Comm_Area(Get_Variable_Value(self.HELLOW34Memory,self.variables_list,'SUB-PROGRAM','SUB-PROGRAM'),[],self.variables_list,self.EIBMemory,Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTERM','EIBTERM'),Get_Variable_Value(self.EIBMemory,self.variables_list,'EIBTRANS','EIBTRANS'))
-            module = importlib.import_module(module_name)
-            module_class = getattr(module, module_name + 'Class')
+            module, module_class = Load_Called_Program(module_name)
             module_instance = module_class()
             sig_args = inspect.signature(module_instance.main)
             cargs = Translate_Arguments(str(sig_args),[])

@@ -159,7 +159,7 @@ Execute python3 main.py from the terminal.
 
 Converted Python files are put in the converted/ folder. The cobol_variable.py file is copied from the dependencies/ folder to the converted/ folder.
 
-For unit tests of all examples in this repository, navigate to the unittest folder and execute the test_all.sh script. This will delete ALL python files from the converted folder and convert all of the .cbl files in the examples folder and execute each of the converted files.
+For a run of every example, navigate to the unittest folder and execute test_all.sh. It converts every COBOL program (the examples, the dependencies they call, and the fixtures) and every JCL job, then runs each one and checks the exit code. A printed "expected value" must equal the "actual value" beside it. CICS programs are started the way Krait starts them. The run uses a temporary copy of the workspace and deletes that copy when it finishes, so the converted folder is left as it is.
 
 ### Regression tests (Cobra translator)
 

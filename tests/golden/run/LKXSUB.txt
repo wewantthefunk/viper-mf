@@ -1,0 +1,2 @@
+in XCTL target
+[exit code 0]

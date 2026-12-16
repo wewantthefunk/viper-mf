@@ -1,0 +1,4 @@
+before CALL
+CEE3501S The module NOSUCHPG was not found.
+         From compile unit LKS806 at entry point LKS806 at statement 11.
+[exit code 12]

@@ -1,0 +1,15 @@
+//LKCOND    JOB  12345,'COND TEST'
+//* COND=ONLY with no earlier abend is not run. After an abend, COND=EVEN
+//* and COND=ONLY run, and a step with no COND does not.
+//STEP01    EXEC PGM=HELLOWO1,COND=ONLY
+//SYSOUT    DD SYSOUT=*
+//STEP02    EXEC PGM=LKABEND
+//SYSOUT    DD SYSOUT=*
+//STEP03    EXEC PGM=HELLOWO1,
+//             COND=EVEN
+//SYSOUT    DD SYSOUT=*
+//STEP04    EXEC PGM=HELLOWO1,COND=(ONLY)
+//SYSOUT    DD SYSOUT=*
+//STEP05    EXEC PGM=HELLOWO1
+//SYSOUT    DD SYSOUT=*
+//

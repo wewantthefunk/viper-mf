@@ -21,22 +21,28 @@ translated by the original IF code). A sentence containing NEXT SENTENCE is
 wrapped in try / except NextSentence.
 
 PERFORM (every form, VARYING ... AFTER included), GO TO, EXIT, READ, RETURN
-and SEARCH are emitted here too. Statements that contain no other statements
-(MOVE, CALL, SET, ...) are translated by
-cobol_verb_process.translate_simple_statement.
+and SEARCH are emitted here too, as is every other leaf statement: MOVE, SET,
+INITIALIZE, DISPLAY, CONTINUE, OPEN, CLOSE, WRITE, CALL, INSPECT, STRING,
+SORT, ACCEPT, GOBACK, STOP RUN, RELEASE and EXEC CICS. A CICS command this
+translator does not know stays a comment, as before.
 """
 from dataclasses import dataclass, field
 from typing import List, Optional
 
 from cobol_lexicon import (
-    COBOL_COMMENT, COBOL_RETURN_KEYWORD, COBOL_VERB_ELSE, COBOL_VERB_EVALUATE,
-    COBOL_VERB_EVALUATE_END, COBOL_VERB_EXEC_END, COBOL_VERB_IF, COBOL_VERB_IF_END,
-    COBOL_VERB_LIST, COBOL_VERB_PERFORM, COBOL_VERB_PERFORM_END, COBOL_VERB_READ,
-    COBOL_VERB_READ_END, COBOL_VERB_SEARCH, COBOL_VERB_WHEN, EMPTY_STRING,
-    END_RETURN_KEYWORD, EXEC_KEYWORD, NEWLINE, NOT_KEYWORD, PERIOD,
-    PYTHON_TO_COBOL_VERBS, SELF_REFERENCE, SPACE, BASE_LEVEL, MEMORY,
-    VARIABLES_LIST_NAME, THRU_KEYWORD, THROUGH_KEYWORD, UNDERSCORE, DASH,
-    COBOL_VERB_MOVE, COBOL_VERB_COMPUTE,
+    ADDRESS_KEYWORD, ADDRESS_OF_PREFIX, ASSEMBLER_FAKE_VERB_GET_DD, CICS_KEYWORD,
+    COBOL_COMMENT, COBOL_END_BLOCK_VERBS, COBOL_RETURN_KEYWORD, COBOL_VERB_ACCEPT,
+    COBOL_VERB_CALL, COBOL_VERB_CLOSE, COBOL_VERB_CONTINUE, COBOL_VERB_DISPLAY,
+    COBOL_VERB_ELSE, COBOL_VERB_EVALUATE, COBOL_VERB_EVALUATE_END, COBOL_VERB_EXEC_END,
+    COBOL_VERB_GOBACK, COBOL_VERB_IF, COBOL_VERB_IF_END, COBOL_VERB_INITIALIZE,
+    COBOL_VERB_INSPECT, COBOL_VERB_LIST, COBOL_VERB_MOVE, COBOL_VERB_OPEN,
+    COBOL_VERB_PERFORM, COBOL_VERB_PERFORM_END, COBOL_VERB_READ, COBOL_VERB_READ_END,
+    COBOL_VERB_RELEASE, COBOL_VERB_SEARCH, COBOL_VERB_SET, COBOL_VERB_SORT,
+    COBOL_VERB_STOP, COBOL_VERB_STRING, COBOL_VERB_WHEN, COBOL_VERB_WRITE,
+    COBOL_VERB_COMPUTE, EMPTY_STRING, END_RETURN_KEYWORD, EXEC_KEYWORD, HANDLE_KEYWORD,
+    INIT_VALUE, NEWLINE, NOT_KEYWORD, PERIOD, PYTHON_TO_COBOL_VERBS, RUN_KEYWORD,
+    SELF_REFERENCE, SPACE, BASE_LEVEL, MEMORY, VARIABLES_LIST_NAME, THRU_KEYWORD,
+    THROUGH_KEYWORD, TO_KEYWORD, UNDERSCORE, DASH,
 )
 from codegen import CodeWriter
 from string_util import parse_line_tokens
@@ -680,12 +686,220 @@ class ProcedureEmitter:
             return word.lstrip("+")
         return "Get_Variable_Value(" + memory_area_for(self.name, word) + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + word + "','" + word + "')"
 
-    def simple_statement(self, tokens: List[Token], level: int) -> int:
-        """A statement that contains no other statements (MOVE, CALL, ...)."""
-        from cobol_verb_process import translate_simple_statement
-        self.current_line.current_line_number = tokens[0].line
-        self.write(level, SELF_REFERENCE + "debug_line = '" + tokens[0].line + "'")
-        return translate_simple_statement([t.text for t in tokens], self.name, level, self.context.args, self.current_line, self.writer, self.context)
+    def text_items(self):
+        if self.context.data_division is None:
+            return frozenset()
+        return self.context.data_division.text_items()
+
+    def move_statement(self, node: Statement, level: int) -> int:
+        """MOVE source TO target... A move onto an alphanumeric item copies the
+        source's stored characters (PIC 99 holding 1 moves as 01)."""
+        from cobol_verb_process import process_move_verb
+        self.begin_statement(node.tokens, level)
+        process_move_verb([t.text for t in node.tokens], self.name, True, level, self.writer, self.text_items())
+        return level
+
+    def set_statement(self, node: Statement, level: int) -> int:
+        """SET targets TO source, including SET ADDRESS OF."""
+        from cobol_verb_process import process_move_verb
+        self.begin_statement(node.tokens, level)
+        tokens = [t.text for t in node.tokens]
+        to = tokens.index(TO_KEYWORD)
+        offset = 1
+        start = 1
+        prefix = EMPTY_STRING
+        prefix2 = EMPTY_STRING
+        if ADDRESS_KEYWORD in tokens:
+            prefix = ADDRESS_OF_PREFIX
+            address_at = tokens.index(ADDRESS_KEYWORD) + 2
+            if address_at > to:
+                offset = address_at - to
+            else:
+                prefix = EMPTY_STRING
+                prefix2 = ADDRESS_OF_PREFIX
+                start = 3
+        for index in range(start, to):
+            source = prefix + tokens[to + offset]
+            target = prefix2 + tokens[index]
+            process_move_verb([COBOL_VERB_MOVE, source, TO_KEYWORD, target], self.name, True, level, self.writer)
+        return level
+
+    def initialize_statement(self, node: Statement, level: int) -> int:
+        from cobol_verb_process import process_move_verb
+        self.begin_statement(node.tokens, level)
+        target = node.tokens[1].text
+        process_move_verb([COBOL_VERB_MOVE, INIT_VALUE, TO_KEYWORD, target], self.name, True, level, self.writer)
+        return level
+
+    def display_statement(self, node: Statement, level: int) -> int:
+        """DISPLAY leaves the output line open; the next statement closes it."""
+        from cobol_verb_process import process_display_verb
+        self.begin_statement(node.tokens, level)
+        process_display_verb([t.text for t in node.tokens], self.name, level, self.writer)
+        self.current_line.last_cmd_display = True
+        self.context.last_cmd_display = True
+        return level
+
+    def continue_statement(self, node: Statement, level: int) -> int:
+        self.begin_statement(node.tokens, level)
+        self.write(level, "x = 0")
+        return level
+
+    def open_statement(self, node: Statement, level: int) -> int:
+        from cobol_verb_process import process_open_verb
+        self.begin_statement(node.tokens, level)
+        process_open_verb(self.name, [t.text for t in node.tokens], level, self.writer)
+        return level
+
+    def close_statement(self, node: Statement, level: int) -> int:
+        from cobol_verb_process import process_close_verb
+        self.begin_statement(node.tokens, level)
+        process_close_verb(self.name, [t.text for t in node.tokens], level, self.writer)
+        return level
+
+    def write_statement(self, node: Statement, level: int) -> int:
+        from cobol_verb_process import process_write_verb
+        self.begin_statement(node.tokens, level)
+        process_write_verb(self.name, level, [t.text for t in node.tokens], self.writer)
+        return level
+
+    def token_texts(self, tokens: List[Token]) -> List[str]:
+        return [t.text for t in tokens]
+
+    def call_statement(self, node: Statement, level: int) -> int:
+        """CALL. CALL 'P2C-TERMINATE' ends the run, the way STOP RUN does."""
+        from cobol_lexicon import P2C_TERMINATE
+        from cobol_verb_process import process_call_verb, process_exit_verbs
+        self.begin_statement(node.tokens, level)
+        tokens = self.token_texts(node.tokens)
+        if P2C_TERMINATE in tokens[1]:
+            tokens[0] = P2C_TERMINATE
+            process_exit_verbs(level, self.name, tokens, self.current_line, self.context.args, False, self.writer)
+            return level
+        process_call_verb(tokens, self.name, True, level, self.context.args, self.current_line, self.writer)
+        return level
+
+    def exit_run(self, node: Statement, level: int) -> int:
+        """GOBACK, or STOP RUN (recorded as one word for the exit helper)."""
+        from cobol_verb_process import process_exit_verbs
+        self.begin_statement(node.tokens, level)
+        tokens = self.token_texts(node.tokens)
+        if tokens[0] == COBOL_VERB_STOP and len(tokens) > 1 and tokens[1] == RUN_KEYWORD:
+            tokens[0] = tokens[0] + SPACE + RUN_KEYWORD
+        process_exit_verbs(level, self.name, tokens, self.current_line, self.context.args, False, self.writer)
+        return level
+
+    def inspect_statement(self, node: Statement, level: int) -> int:
+        from cobol_verb_process import process_inspect_verb
+        self.begin_statement(node.tokens, level)
+        process_inspect_verb(self.token_texts(node.tokens), self.name, level, self.current_line, self.writer)
+        return level
+
+    def accept_statement(self, node: Statement, level: int) -> int:
+        self.begin_statement(node.tokens, level)
+        tokens = self.token_texts(node.tokens)
+        accept_value = UNDERSCORE + UNDERSCORE + COBOL_VERB_ACCEPT + SPACE
+        if len(tokens) > 3:
+            accept_value = accept_value + tokens[3]
+            if len(tokens) > 4:
+                accept_value = accept_value + SPACE + tokens[4]
+        memory = SELF_REFERENCE + self.name + MEMORY
+        variables = SELF_REFERENCE + VARIABLES_LIST_NAME
+        self.write(level, memory + " = Set_Variable(" + memory + "," + variables + ",'" + tokens[1] + "','" + accept_value + "','" + tokens[1] + "')[1]")
+        return level
+
+    def string_statement(self, node: Statement, level: int) -> int:
+        from cobol_verb_process import process_string_verb
+        self.begin_statement(node.tokens, level)
+        process_string_verb(self.token_texts(node.tokens), level, self.name, self.current_line, self.writer)
+        return level
+
+    def sort_statement(self, node: Statement, level: int) -> int:
+        from cobol_verb_process import process_sort_verb
+        self.begin_statement(node.tokens, level)
+        tokens = self.token_texts(node.tokens)
+        process_sort_verb(tokens, level, self.name, self.current_line, self.context.args, self.writer, self.context)
+        return level
+
+    def release_statement(self, node: Statement, level: int) -> int:
+        from cobol_verb_process import process_release_verb
+        self.begin_statement(node.tokens, level)
+        process_release_verb(self.token_texts(node.tokens), level, self.name, self.current_line, self.writer)
+        return level
+
+    def get_dd_statement(self, node: Statement, level: int) -> int:
+        from cobol_verb_process import process_get_dd
+        self.begin_statement(node.tokens, level)
+        process_get_dd(self.token_texts(node.tokens), level, self.name, self.current_line, self.writer)
+        return level
+
+    def exec_statement_emit(self, node: Statement, level: int) -> int:
+        """EXEC CICS. A command with no emitter is left as a comment, and the
+        program is marked as CICS either way."""
+        from cobol_lexicon import (
+            CICS_VERB_ASKTIME, CICS_VERB_HANDLE_ABEND, CICS_VERB_LINK, CICS_VERB_READQ,
+            CICS_VERB_RECEIVE, CICS_VERB_RETURN, CICS_VERB_SEND, CICS_VERB_WRITEQ,
+            CICS_VERB_XCTL, CLASS_ERROR_FUNCTION_MEMBER, CLOSE_PARENS, COMMA, EIB_MEMORY,
+            EQUALS, LABEL_KEYWORD, OPEN_PARENS,
+        )
+        from cobol_verb_process import (
+            process_cics_link, process_cics_return, process_readq_verb, process_receive_map,
+            process_send_map, process_writeq_verb,
+        )
+        from string_util import format
+        self.begin_statement(node.tokens, level)
+        tokens = self.token_texts(node.tokens)
+        if not (tokens[0] == EXEC_KEYWORD and tokens[1] == CICS_KEYWORD):
+            self.unknown_verb(tokens)
+            return level
+        self.current_line.is_cics = True
+        verb = EXEC_KEYWORD + SPACE + CICS_KEYWORD + SPACE + tokens[2]
+        if tokens[2] == HANDLE_KEYWORD:
+            verb = verb + SPACE + tokens[3]
+        if verb == CICS_VERB_ASKTIME:
+            memory = SELF_REFERENCE + EIB_MEMORY
+            variables = SELF_REFERENCE + VARIABLES_LIST_NAME
+            self.write(level, memory + " = Set_Variable(" + memory + COMMA + variables + ",'EIBTIME',get_current_time(),'EIBTIME')[1]")
+            self.write(level, memory + " = Set_Variable(" + memory + COMMA + variables + ",'EIBDATE',format_date_cyyddd(),'EIBDATE')[1]")
+            if len(tokens) > 3 and tokens[3].startswith("ABSTIME"):
+                abstime = tokens[3].split(OPEN_PARENS)[1].replace(CLOSE_PARENS, EMPTY_STRING)
+                self.write(level, memory + " = Set_Variable(" + memory + COMMA + variables + ",'" + abstime + "',milliseconds_since_1900(),'" + abstime + "')[1]")
+        elif verb == CICS_VERB_LINK or verb == CICS_VERB_XCTL:
+            process_cics_link(tokens, self.name, True, level, self.context.args, self.current_line, self.writer)
+            if verb == CICS_VERB_XCTL:
+                self.write(level, "sys.exit(0)")
+        elif verb == CICS_VERB_HANDLE_ABEND:
+            for token in tokens:
+                if token.startswith(LABEL_KEYWORD):
+                    label = token.split(OPEN_PARENS)[1].replace(CLOSE_PARENS, EMPTY_STRING)
+                    self.write(level, SELF_REFERENCE + CLASS_ERROR_FUNCTION_MEMBER + EQUALS + "lambda: " + SELF_REFERENCE + "_run_paragraphs('" + UNDERSCORE + format(label) + "', None)")
+        elif verb == CICS_VERB_SEND:
+            process_send_map(tokens, level, self.name, self.writer)
+        elif verb == CICS_VERB_RECEIVE:
+            process_receive_map(tokens, level, self.name, self.writer)
+        elif verb == CICS_VERB_RETURN:
+            process_cics_return(level, self.name, tokens, self.current_line, self.writer)
+        elif verb == CICS_VERB_READQ:
+            process_readq_verb(level, self.name, tokens, self.current_line, self.context.args, self.writer)
+        elif verb == CICS_VERB_WRITEQ:
+            process_writeq_verb(level, self.name, tokens, self.current_line, self.context.args, self.writer)
+        else:
+            self.unknown_verb(tokens)
+        return level
+
+    def unknown_statement(self, node: Statement, level: int) -> int:
+        """A word this translator does not emit. An END-xxx with nothing open
+        is skipped; anything else is left as a comment."""
+        self.begin_statement(node.tokens, level)
+        tokens = self.token_texts(node.tokens)
+        if tokens[0] in COBOL_END_BLOCK_VERBS or tokens[0] == END_RETURN_KEYWORD:
+            return level
+        self.unknown_verb(tokens)
+        return level
+
+    def unknown_verb(self, tokens: List[str]) -> None:
+        self.writer.write("# unknown verb " + str(tokens) + NEWLINE)
+        self.current_line.unknown_cobol_verbs = self.current_line.unknown_cobol_verbs + 1
 
     def emit_all(self, nodes, level: int) -> int:
         for node in nodes:
@@ -1046,7 +1260,41 @@ class ProcedureEmitter:
                 return level
             if first == COBOL_VERB_PERFORM:
                 return self.out_of_line_perform(node, level)
-            return self.simple_statement(node.tokens, level)
+            if first == COBOL_VERB_MOVE:
+                return self.move_statement(node, level)
+            if first == COBOL_VERB_SET:
+                return self.set_statement(node, level)
+            if first == COBOL_VERB_INITIALIZE:
+                return self.initialize_statement(node, level)
+            if first == COBOL_VERB_DISPLAY:
+                return self.display_statement(node, level)
+            if first == COBOL_VERB_CONTINUE:
+                return self.continue_statement(node, level)
+            if first == COBOL_VERB_OPEN:
+                return self.open_statement(node, level)
+            if first == COBOL_VERB_CLOSE:
+                return self.close_statement(node, level)
+            if first == COBOL_VERB_WRITE:
+                return self.write_statement(node, level)
+            if first == COBOL_VERB_CALL:
+                return self.call_statement(node, level)
+            if first == COBOL_VERB_GOBACK or (first == COBOL_VERB_STOP and len(node.tokens) > 1 and node.tokens[1].text == RUN_KEYWORD):
+                return self.exit_run(node, level)
+            if first == COBOL_VERB_INSPECT:
+                return self.inspect_statement(node, level)
+            if first == COBOL_VERB_ACCEPT:
+                return self.accept_statement(node, level)
+            if first == COBOL_VERB_STRING:
+                return self.string_statement(node, level)
+            if first == COBOL_VERB_SORT:
+                return self.sort_statement(node, level)
+            if first == COBOL_VERB_RELEASE:
+                return self.release_statement(node, level)
+            if first == ASSEMBLER_FAKE_VERB_GET_DD:
+                return self.get_dd_statement(node, level)
+            if first == EXEC_KEYWORD:
+                return self.exec_statement_emit(node, level)
+            return self.unknown_statement(node, level)
         if isinstance(node, ArithmeticStatement):
             return self.arithmetic(node, level)
         if isinstance(node, InlinePerform):

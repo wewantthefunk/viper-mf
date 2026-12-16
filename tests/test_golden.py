@@ -12,7 +12,9 @@ These tests catch any change in behavior while the translator is being redesigne
    generated job must match tests/golden/translate_jcl/<source-stem>.py.golden.
 3. Run snapshots: every converted batch program (examples and fixtures) is run
    on its own (no DDs set) and its console output must match
-   tests/golden/run/<PROGRAM-ID>.txt.
+   tests/golden/run/<PROGRAM-ID>.txt. A printed "expected value" must equal
+   the "actual value" on the next line. Regenerating snapshots does not
+   waive that check.
 4. Job snapshots: every converted JCL job is run, as `strike.sh <JOB>_jcl` would,
    in a fresh copy of the workspace. Its console output (which includes the JES
    log) plus every file it creates, changes or deletes must match
@@ -91,6 +93,7 @@ RUN_EXPECTED_EXIT_CODES = {
     "LKRCSUB": (12, "subprogram, needs the numeric argument its caller passes"),
     "LKSUB": (12, "subprogram, needs the numeric argument its caller passes"),
     "LKABEND": (12, "opens a file with no DD and no FILE STATUS: U4038 on purpose"),
+    "LKS806": (12, "dynamic CALL of a program that does not exist: S806 on purpose"),
     "LKFSTAT": (12, "CLOSE of a file that isn't open, with no FILE STATUS: U4038 on purpose"),
     "LKRC": (4, "sets RETURN-CODE 4 on purpose"),
     "LKRCMAIN": (16, "returns its subprogram's RETURN-CODE 16 on purpose"),
@@ -101,10 +104,27 @@ JOB_EXPECTED_RETURN_CODES = {
     "hellow83_sort_2": (8, "IDCAMS DELETE of a dataset that doesn't exist yet returns 8"),
     "return_code_job": (16, "tests RETURN-CODE through a job on purpose"),
     "abend_job": ("ABEND=U4038", "step 2 abends (U4038) on purpose; step 3 is not run"),
+    "cond_job": ("ABEND=U4038", "step 2 abends; COND=EVEN and COND=ONLY steps still run"),
+    "s806_job": ("ABEND=S806", "step 2 CALLs a program that does not exist; step 3 is not run"),
 }
 
 _EXIT_CODE = re.compile(r"\[exit code (-?\d+)\]\n?$")
 _HIGHEST_RETURN_CODE = re.compile(r"^Highest Return Code: (\S+)$", re.MULTILINE)
+_EXPECTED_VALUE = re.compile(
+    r"^(?:expecting|expected)\s+value(?:\s+is|\s+of)?\s*:?\s*(.*)$", re.IGNORECASE)
+_ACTUAL_VALUE = re.compile(r"^actual\s+value(?:\s+is)?\s*:?\s*(.*)$", re.IGNORECASE)
+_EXPECTED_ACTUAL_BRACKETS = re.compile(
+    r"expected\s*\[(.*?)\]\s*actual\s*\[(.*?)\]", re.IGNORECASE)
+_NOTE_LINE = re.compile(r"^\(note:", re.IGNORECASE)
+_DATE_PICTURE = re.compile(r"^[YMDHms]+$", re.IGNORECASE)
+_INTEGER_TEXT = re.compile(r"^[+-]?\d+$")
+
+# These examples print an "expected value" that is a hex or raw-byte picture.
+# DISPLAY of COMP and COMP-3 uses the settled form instead, so those pairs
+# are not compared. A new disagreement in any other program fails the run.
+DISPLAY_VALUE_UNCHECKED = {
+    "HELLOW54", "HELLOW55", "HELLOW56", "HELLOW57", "HELLOW58", "HELLOW60",
+}
 
 # Data files in the repository's converted/ folder (the indexed test file).
 # Jobs run from the project root, so they are placed in the job's root as well.
@@ -180,6 +200,58 @@ def _run_python(script: str, cwd: Path, seed_dir: Path) -> str:
         return result.stdout + result.stderr + f"[exit code {result.returncode}]\n"
     except subprocess.TimeoutExpired:
         return f"[timed out after {RUN_TIMEOUT_SECONDS}s]\n"
+
+
+def _same_displayed_value(expected: str, actual: str) -> bool:
+    """True when the printed actual value satisfies the expected text.
+
+    Trailing spaces are ignored. A picture such as YYYYMMDD is a format, not
+    a literal. 00 and 0 are the same integer; other text must match exactly.
+    """
+    if expected == actual:
+        return True
+    if _DATE_PICTURE.match(expected):
+        return True
+    if _INTEGER_TEXT.match(expected) and _INTEGER_TEXT.match(actual):
+        return int(expected) == int(actual)
+    return False
+
+
+def _display_value_mismatches(output: str):
+    """Pairs of (expected, actual) where a program printed both and they differ.
+
+    Trailing spaces are ignored, so a PIC X field that is longer than the
+    literal in the expected line still matches. Spaces inside the value count.
+    """
+    mismatches = []
+    lines = output.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        brackets = _EXPECTED_ACTUAL_BRACKETS.search(line)
+        if brackets:
+            expected = brackets.group(1).rstrip()
+            actual = brackets.group(2).rstrip()
+            if not _same_displayed_value(expected, actual):
+                mismatches.append((expected, actual))
+            i += 1
+            continue
+        expected_match = _EXPECTED_VALUE.match(line)
+        if expected_match:
+            j = i + 1
+            while j < len(lines) and _NOTE_LINE.match(lines[j].strip()):
+                j += 1
+            if j < len(lines):
+                actual_match = _ACTUAL_VALUE.match(lines[j].strip())
+                if actual_match:
+                    expected = expected_match.group(1).rstrip()
+                    actual = actual_match.group(1).rstrip()
+                    if not _same_displayed_value(expected, actual):
+                        mismatches.append((expected, actual))
+                    i = j + 1
+                    continue
+        i += 1
+    return mismatches
 
 
 def _mask(text: str, workdir: Path) -> str:
@@ -355,6 +427,13 @@ class TestRunSnapshots(GoldenTestBase):
                 expected_code, reason = RUN_EXPECTED_EXIT_CODES.get(program, (0, "should run cleanly"))
                 self.assertEqual(expected_code, int(_EXIT_CODE.search(output).group(1)),
                                  f"{program} exit code ({reason}):\n{output}")
+                if program not in DISPLAY_VALUE_UNCHECKED:
+                    mismatches = _display_value_mismatches(output)
+                    self.assertEqual(
+                        [], mismatches,
+                        f"{program} printed an actual value that differs from its expected value:\n"
+                        + "\n".join(f"  expected {expected!r}, actual {actual!r}"
+                                    for expected, actual in mismatches))
                 _compare_or_update(self, RUN_GOLDEN_DIR / (program + ".txt"),
                                    _mask(output, self.workdir).encode("utf-8"))
 

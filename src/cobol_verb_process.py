@@ -5,153 +5,6 @@ from translation_context import TranslationContext
 from decimal import Decimal
 
 
-def _handle_move(tokens, name, indent, level, args, current_line, next_few_lines, writer, context):
-    text_items = context.data_division.text_items() if context.data_division is not None else set()
-    process_move_verb(tokens, name, indent, level, writer, text_items)
-    context.last_cmd_display = False
-    current_line.last_cmd_display = False
-    return level
-
-
-def _handle_display(tokens, name, indent, level, args, current_line, next_few_lines, writer, context):
-    process_display_verb(tokens, name, level, writer)
-    context.last_cmd_display = True
-    current_line.last_cmd_display = True
-    return level
-
-
-VERB_REGISTRY = {
-    COBOL_VERB_MOVE: _handle_move,
-    COBOL_VERB_DISPLAY: _handle_display,
-}
-
-
-def translate_simple_statement(tokens, name: str, level: int, args, current_line: LexicalInfo, writer: CodeWriter, context: TranslationContext):
-    """Translate one statement that contains no other statements (MOVE, CALL,
-    SET, ...). Statements with scopes, paragraphs and control flow are
-    translated by cobol_procedure."""
-    indent = True
-
-    if current_line.last_cmd_display == True:
-        writer.write(writer.indent(level) + "Display_Variable(self.calling_module, " + SELF_REFERENCE + name + MEMORY + "," + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'','literal',True,True)" + NEWLINE)
-        context.last_cmd_display = False
-        current_line.last_cmd_display = False
-
-    if tokens[0] == COBOL_VERB_CALL and P2C_TERMINATE in tokens[1]:
-        tokens[0] = P2C_TERMINATE
-
-    verb = tokens[0]
-
-    if tokens[0] == EXEC_KEYWORD and tokens[1] == CICS_KEYWORD:
-        verb = EXEC_KEYWORD + SPACE + CICS_KEYWORD + SPACE + tokens[2]
-        if tokens[2] == HANDLE_KEYWORD:
-            verb = verb + SPACE + tokens[3]
-        current_line.is_cics = True
-
-    if verb == STOP_KEYWORD:
-        if len(tokens) > 1:
-            if tokens[1] == RUN_KEYWORD:
-                tokens[0] = tokens[0] + SPACE + RUN_KEYWORD
-
-    if verb in VERB_REGISTRY:
-        return VERB_REGISTRY[verb](tokens, name, indent, level, args, current_line, [], writer, context)
-
-    if verb in COBOL_END_BLOCK_VERBS or verb == END_RETURN_KEYWORD:
-        # an END-xxx with nothing open (scopes are handled by cobol_procedure)
-        pass
-    elif verb == COBOL_VERB_SET:
-        ind = tokens.index(TO_KEYWORD)
-
-        offset = 1
-        start = 1
-        prefix = EMPTY_STRING
-        prefix2 = EMPTY_STRING
-
-        if ADDRESS_KEYWORD in tokens:
-            prefix = ADDRESS_OF_PREFIX
-            prefix2 = EMPTY_STRING
-            x = tokens.index(ADDRESS_KEYWORD) + 2
-            if x > ind:
-                offset = x - ind
-            else:
-                prefix = EMPTY_STRING
-                prefix2 = ADDRESS_OF_PREFIX
-                start = 3
-
-        for x in range(start, ind):
-            process_move_verb([COBOL_VERB_MOVE, prefix + tokens[ind + offset], TO_KEYWORD, prefix2 + tokens[x]], name, indent, level, writer)
-    elif verb == COBOL_VERB_GOBACK or tokens[0] == COBOL_VERB_STOPRUN or tokens[0] == P2C_TERMINATE:
-        process_exit_verbs(level, name, tokens, current_line, args, False, writer)
-        
-    elif verb == COBOL_VERB_INSPECT:
-        process_inspect_verb(tokens, name, level, current_line, writer)
-    elif verb == COBOL_VERB_CONTINUE:
-        writer.write( writer.indent(level) + "x = 0" + NEWLINE)
-    elif verb == COBOL_VERB_OPEN:
-        process_open_verb(name, tokens, level, writer)
-    elif verb == COBOL_VERB_CLOSE:
-        process_close_verb(name, tokens, level, writer)
-    elif verb == COBOL_VERB_WRITE:
-        process_write_verb(name, level, tokens, writer)
-    elif verb == COBOL_VERB_CALL:
-        process_call_verb(tokens, name, indent, level, args, current_line, writer)
-    elif verb == COBOL_VERB_INITIALIZE:
-        process_move_verb([COBOL_VERB_MOVE, INIT_VALUE, TO_KEYWORD, tokens[1]], name, indent, level, writer)
-    elif verb == COBOL_VERB_ACCEPT:
-        accept_value = UNDERSCORE + UNDERSCORE + COBOL_VERB_ACCEPT + SPACE
-        if len(tokens) > 2:
-            if len(tokens) > 3:
-                accept_value = accept_value + tokens[3]
-                if len(tokens) > 4:
-                    accept_value = accept_value + SPACE + tokens[4]
-            else:
-                x = 0
-
-        writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + " = Set_Variable(" + SELF_REFERENCE + name + MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + tokens[1] + "','" + accept_value + "','" + tokens[1] + "')[1]" + NEWLINE)
-    elif verb == CICS_VERB_ASKTIME:
-        writer.write( writer.indent(level) + SELF_REFERENCE + EIB_MEMORY + " = Set_Variable(" + SELF_REFERENCE + EIB_MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'EIBTIME',get_current_time(),'EIBTIME')[1]" + NEWLINE)
-        writer.write( writer.indent(level) + SELF_REFERENCE + EIB_MEMORY + " = Set_Variable(" + SELF_REFERENCE + EIB_MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'EIBDATE',format_date_cyyddd(),'EIBDATE')[1]" + NEWLINE)
-        if len(tokens) > 3:
-            if tokens[3].startswith("ABSTIME"):
-                s = tokens[3].split(OPEN_PARENS)
-                writer.write( writer.indent(level) + SELF_REFERENCE + EIB_MEMORY + " = Set_Variable(" + SELF_REFERENCE + EIB_MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + ",'" + s[1].replace(CLOSE_PARENS, EMPTY_STRING) + "',milliseconds_since_1900(),'" + s[1].replace(CLOSE_PARENS, EMPTY_STRING) + "')[1]" + NEWLINE)
-    elif verb == CICS_VERB_LINK or verb == CICS_VERB_XCTL:
-        process_cics_link(tokens, name, indent, level, args, current_line, writer)
-        if verb == CICS_VERB_XCTL:
-            # add a program quit here because XCTL doesn't return control to the calling program.
-            # we will emulate this behavior by quitting the program on return
-            writer.write( writer.indent(level) + "sys.exit(0)" + NEWLINE)
-    elif verb == CICS_VERB_HANDLE_ABEND:
-        for token in tokens:
-            if token.startswith(LABEL_KEYWORD):
-                s = token.split(OPEN_PARENS)
-
-                # an abend continues the program at the label, as a GO TO would
-                writer.write( writer.indent(level) + SELF_REFERENCE + CLASS_ERROR_FUNCTION_MEMBER + EQUALS + "lambda: " + SELF_REFERENCE + "_run_paragraphs('" + UNDERSCORE + format(s[1].replace(CLOSE_PARENS, EMPTY_STRING)) + "', None)" + NEWLINE)
-    elif verb == CICS_VERB_SEND:
-        process_send_map(tokens, level, name, writer)
-    elif verb == CICS_VERB_RECEIVE:
-        process_receive_map(tokens, level, name, writer)
-    elif verb == CICS_VERB_RETURN:
-        process_cics_return(level, name, tokens, current_line, writer)
-    elif verb == CICS_VERB_READQ:
-        process_readq_verb(level, name, tokens, current_line, args, writer)
-    elif verb == CICS_VERB_WRITEQ:
-        process_writeq_verb(level, name, tokens, current_line, args, writer)
-    elif verb == COBOL_VERB_STRING:
-        process_string_verb(tokens, level, name, current_line, writer)
-    elif verb == COBOL_VERB_SORT:
-        process_sort_verb(tokens, level, name, current_line, args, writer, context)
-    elif verb == COBOL_VERB_RELEASE:
-        process_release_verb(tokens, level, name, current_line, writer)
-    elif verb == ASSEMBLER_FAKE_VERB_GET_DD:
-        process_get_dd(tokens, level, name, current_line, writer)
-    else:
-        writer.write( "# unknown verb " + str(tokens) + NEWLINE)
-        current_line.unknown_cobol_verbs = current_line.unknown_cobol_verbs + 1
-
-    return level
-
 def process_open_verb(name: str, tokens: list, level: int, writer: CodeWriter):
     current_open_type = tokens[1]
     for x in range(2,len(tokens)):
@@ -356,36 +209,50 @@ def process_sort_verb(tokens, level: int, name: str, current_line: LexicalInfo, 
 
     return 
 
+def _string_delimiter(token: str) -> str:
+    """The Python literal for a STRING delimiter. A quoted delimiter is its
+    characters; SPACE and SPACES are one space; SIZE is the word SIZE."""
+    from cobol_expressions import python_string
+    if token.startswith(SINGLE_QUOTE):
+        return python_string(token)
+    if token in (SPACE_KEYWORD, SPACES_KEYWORD):
+        return python_string("'" + SPACE + "'")
+    return DOUBLE_QUOTE + token + DOUBLE_QUOTE
+
+
+def _string_piece(operand: str, delim: str) -> str:
+    """One STRING operand: [source, delimiter] for a data name, or
+    [characters, delimiter, 'LITERAL'] for a quoted literal."""
+    from cobol_expressions import python_string
+    delimiter = _string_delimiter(delim)
+    if operand.startswith(SINGLE_QUOTE):
+        return OPEN_BRACKET + python_string(operand) + COMMA + delimiter + COMMA + '"LITERAL"' + CLOSE_BRACKET
+    return OPEN_BRACKET + DOUBLE_QUOTE + operand + DOUBLE_QUOTE + COMMA + delimiter + CLOSE_BRACKET
+
+
 def process_string_verb(tokens, level: int, name: str, current_line: LexicalInfo, writer: CodeWriter):
-
+    """STRING a DELIMITED BY x b DELIMITED BY y INTO target. Each operand is
+    one piece. DELIMITED BY may be omitted and then means SIZE."""
     into_index = tokens.index(INTO_KEYWORD)
-
     target = tokens[into_index + 1]
-
-    string_list = EMPTY_STRING
-
-    indices = [i for i, x in enumerate(tokens) if x == DELIMITED_KEYWORD]
-
-    for x in range(0, len(indices)):
-        start_at = 1
-        end_at = indices[x]
-        if tokens[end_at + 1] == BY_KEYWORD:
-            end_at = end_at + 1
-        for y in range(start_at, end_at):
-            if y > start_at:
-                string_list = string_list + COMMA
-            var_name = DOUBLE_QUOTE + tokens[y] + DOUBLE_QUOTE
-            delim_by = tokens[end_at + 1]
-            if tokens[y].startswith(SINGLE_QUOTE):
-                var_name = tokens[y]
-                delim_by = 'LITERAL'
-
-            string_list = string_list + OPEN_BRACKET + var_name + COMMA + DOUBLE_QUOTE + delim_by + DOUBLE_QUOTE + CLOSE_BRACKET
+    pieces = []
+    i = 1
+    while i < into_index:
+        operand = tokens[i]
+        i += 1
+        delim = SIZE_KEYWORD
+        if i < into_index and tokens[i] == DELIMITED_KEYWORD:
+            i += 1
+            if i < into_index and tokens[i] == BY_KEYWORD:
+                i += 1
+            if i < into_index:
+                delim = tokens[i]
+                i += 1
+        pieces.append(_string_piece(operand, delim))
 
     build_string_func = "Build_String(" + SELF_REFERENCE + name + MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + COMMA \
-        + DOUBLE_QUOTE + target + DOUBLE_QUOTE + COMMA + OPEN_BRACKET + string_list + CLOSE_BRACKET + CLOSE_PARENS
+        + DOUBLE_QUOTE + target + DOUBLE_QUOTE + COMMA + OPEN_BRACKET + COMMA.join(pieces) + CLOSE_BRACKET + CLOSE_PARENS
     writer.write( writer.indent(level) + SELF_REFERENCE + name + MEMORY + SPACE + EQUALS + SPACE + build_string_func + NEWLINE)
-    writer.write( writer.indent(level) + "x = 0" + NEWLINE)
     return
 
 def memory_area_for(name: str, variable: str) -> str:
@@ -639,8 +506,7 @@ def process_call_verb(tokens, name: str, indent: bool, level: int, args, current
                 SELF_REFERENCE + EIB_MEMORY + COMMA + "Get_Variable_Value(" + SELF_REFERENCE + EIB_MEMORY + COMMA + SELF_REFERENCE + VARIABLES_LIST_NAME + \
                 COMMA + "'EIBTERM'" + COMMA + "'EIBTERM'" + CLOSE_PARENS + COMMA + "Get_Variable_Value(" + SELF_REFERENCE + EIB_MEMORY + COMMA + SELF_REFERENCE + \
                 VARIABLES_LIST_NAME + COMMA + "'EIBTRANS'" + COMMA + "'EIBTRANS'" + CLOSE_PARENS + CLOSE_PARENS + NEWLINE)
-        writer.write( writer.indent(level) + "module = importlib.import_module(module_name)" + NEWLINE)
-        writer.write( writer.indent(level) + "module_class = getattr(module, module_name + 'Class')" + NEWLINE)
+        writer.write( writer.indent(level) + "module, module_class = Load_Called_Program(module_name)" + NEWLINE)
         writer.write( writer.indent(level) + "module_instance = module_class()" + NEWLINE)
         writer.write( writer.indent(level) + "sig_args = inspect.signature(module_instance.main)" + NEWLINE)
         writer.write( writer.indent(level) + "cargs = Translate_Arguments" + OPEN_PARENS + "str(sig_args)" + COMMA + OPEN_BRACKET + using_args + CLOSE_BRACKET + CLOSE_PARENS + NEWLINE)

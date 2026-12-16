@@ -1,0 +1,43 @@
+### console
+Executing Job: LKCOND
+--------------------
+IEF272I LKCOND STEP01 - STEP WAS NOT EXECUTED.
+--------------------
+Executing    Step: STEP02
+          Program: LKABEND
+IEF450I LKCOND STEP02 - ABEND=S000 U4038 REASON=00000000
+       Abend Code: U4038
+--------------------
+
+before OPEN
+IEC130I NODDSET DD STATEMENT MISSING
+IGZ0035S There was an unsuccessful OPEN of file INPUTFILE in program LKABEND. Neither FILE STATUS nor an ERROR declarative were specified. The status code was 35.
+         From compile unit LKABEND at entry point LKABEND at statement 17.
+CEE3250C The system or user abend U4038 R=00000000 was issued.
+--------------------
+Executing    Step: STEP03
+          Program: HELLOWO1
+      Return Code: 0
+--------------------
+
+hello world
+--------------------
+Executing    Step: STEP04
+          Program: HELLOWO1
+      Return Code: 0
+--------------------
+
+hello world
+--------------------
+IEF272I LKCOND STEP05 - STEP WAS NOT EXECUTED.
+--------------------
+Job Complete
+              Start: <TIME>
+                End: <TIME>
+           Duration: <TIME>
+Highest Return Code: ABEND=U4038
+
+Job Results stored in file: JES2/OUTPUT/LKCOND_<TIMESTAMP>
+[exit code 0]
+### files
+=== no files created, changed or deleted

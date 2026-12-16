@@ -1,3 +1,5 @@
+.claude/
+.cursor/
 converted/*.py
 converted/maps/*.txt
 __pycache__

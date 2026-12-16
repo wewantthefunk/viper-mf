@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "dependencies"))
 
-from cobol_variable import Abend_Report, Data_Exception, File_Abend  # noqa: E402
+from cobol_variable import Abend_Report, Data_Exception, File_Abend, Program_Not_Found  # noqa: E402
 
 
 class TestAbendReport(unittest.TestCase):
@@ -28,6 +28,12 @@ class TestAbendReport(unittest.TestCase):
              "CEE3250C The system or user abend U4038 R=00000000 was issued."],
             Abend_Report(File_Abend("IGZ0035S", "There was an unsuccessful OPEN of", "IN-FILE", "35", "INDD"),
                          "PGM", "12", "pgm.cbl"))
+
+    def test_missing_called_program(self):
+        self.assertEqual(
+            ["CEE3501S The module NOSUCHPG was not found.",
+             "         From compile unit PGM at entry point PGM at statement 8."],
+            Abend_Report(Program_Not_Found("NOSUCHPG  "), "PGM", "8", "pgm.cbl"))
 
     def test_internal_error_keeps_python_location(self):
         try:

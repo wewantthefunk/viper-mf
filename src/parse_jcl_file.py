@@ -16,6 +16,8 @@ def parse_jcl_file(file: str, target_dir: str, dep_dir = EMPTY_STRING):
     program_name = EMPTY_STRING
     args = []
     parm = EMPTY_STRING
+    cond = EMPTY_STRING
+    reading_exec = False
     is_getting_inline = False
     is_getting_dd_info = False
     is_setting_vars = False
@@ -39,12 +41,14 @@ def parse_jcl_file(file: str, target_dir: str, dep_dir = EMPTY_STRING):
                 is_setting_vars = False
                 is_getting_joblib = False
                 if program_name == "IDCAMS":
-                    process_idcams_cmd(job_name, step_name, inline_args.strip(), target_dir, program_name)
+                    process_idcams_cmd(job_name, step_name, inline_args.strip(), target_dir, program_name, cond)
                 elif step_name != EMPTY_STRING:
-                    write_out_step_info(job_name, step_name, program_name, args, target_dir, parm)
+                    write_out_step_info(job_name, step_name, program_name, args, target_dir, parm, cond)
                 step_name = EMPTY_STRING
                 program_name = EMPTY_STRING
                 args = []
+                cond = exec_abend_cond(rl)
+                reading_exec = True
                 step_name = temp
                 if JCL_PGM_NAME in rl:
                     s = rl.split(JCL_PGM_NAME)
@@ -72,7 +76,12 @@ def parse_jcl_file(file: str, target_dir: str, dep_dir = EMPTY_STRING):
                 append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + i[len(i) - 1].replace(COMMA, EMPTY_STRING).replace(PERIOD, FORWARD_SLASH) + "\n")
             elif is_getting_inline:
                 inline_args = inline_args + rl.strip() + SPACE
+            elif reading_exec and "COND" in rl.upper():
+                found = exec_abend_cond(rl)
+                if found != EMPTY_STRING:
+                    cond = found
             elif JCL_DD_INDICATOR in rl:
+                reading_exec = False
                 is_getting_dd_info = True
                 t = rl.split(JCL_DD_INDICATOR)
                 dd_target = t[1].replace(NEWLINE, EMPTY_STRING).strip()
@@ -87,7 +96,7 @@ def parse_jcl_file(file: str, target_dir: str, dep_dir = EMPTY_STRING):
 
         count = count + 1
 
-    write_out_step_info(job_name, step_name, program_name, args, target_dir, parm)
+    write_out_step_info(job_name, step_name, program_name, args, target_dir, parm, cond)
     write_out_final_job_info(job_name, target_dir)
 
     print("completed conversion of " + file + " to --> " + target_dir + job_name + CONVERTED_JCL_EXT)
@@ -117,7 +126,8 @@ def write_out_job_info(job_name, target_dir):
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 1) + "def main(self, caller_module):\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "start_time = datetime.now()\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "highest_return_code = 0\n")
-    # the abend code of the step that abended; the job's later steps are not run
+    # the abend code of the step that abended; later steps are not run unless
+    # their COND is EVEN or ONLY
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "job_abend = None\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + 'Path("JES2/OUTPUT/").mkdir(parents=True, exist_ok=True)\n')
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "jes_result_file = 'JES2/OUTPUT/" + job_name + "_' + datetime.strftime(start_time, '%d-%b-%Y-%H-%M-%S')" + NEWLINE)
@@ -147,7 +157,7 @@ def write_out_final_job_info(job_name, target_dir):
 
     return
 
-def write_out_step_info(job_name, step_name, program_name, args, target_dir, parm=EMPTY_STRING):
+def write_out_step_info(job_name, step_name, program_name, args, target_dir, parm=EMPTY_STRING, cond=EMPTY_STRING):
     insert_beginning_of_file(target_dir + job_name + CONVERTED_JCL_EXT, "from " + program_name + " import *\n")
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, NEWLINE + "# STEP: " + step_name + NEWLINE + "#  PGM: " + program_name + NEWLINE)
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "append_file_data(jes_result_file, '" + pad_char(20, DASH) + "' + NEWLINE)" + NEWLINE)
@@ -286,13 +296,46 @@ def write_out_step_info(job_name, step_name, program_name, args, target_dir, par
             append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "if os.path.exists('" + a + "'):\n")
             append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 4) + "os.remove('" + a + "')\n")
 
-    skip_step_after_abend(job_name, step_name, target_dir)
+    skip_step_after_abend(job_name, step_name, target_dir, cond)
     return
 
-def skip_step_after_abend(job_name: str, step_name: str, target_dir: str):
-    """Wrap the step just written so it runs only if no earlier step abended;
-    otherwise the job log says it was not executed (IEF272I), as on a
-    mainframe. (COND=EVEN/ONLY is not supported.)"""
+def exec_abend_cond(text: str) -> str:
+    """EVEN, ONLY, or '' from a COND parameter. Return-code tests in COND are
+    not applied; EVEN and ONLY only decide whether an earlier abend skips the
+    step. COND=EVEN runs it anyway, COND=ONLY runs it only after an abend."""
+    compact = "".join(text.upper().split())
+    at = compact.find("COND=")
+    if at < 0:
+        return EMPTY_STRING
+    rest = compact[at + len("COND="):]
+    if rest.startswith(OPEN_PARENS):
+        depth = 0
+        end = 0
+        for i, ch in enumerate(rest):
+            if ch == OPEN_PARENS:
+                depth += 1
+            elif ch == CLOSE_PARENS:
+                depth -= 1
+                if depth == 0:
+                    end = i
+                    break
+        value = rest[:end + 1]
+    else:
+        comma = rest.find(COMMA)
+        value = rest if comma < 0 else rest[:comma]
+    words = value.replace(OPEN_PARENS, SPACE).replace(CLOSE_PARENS, SPACE).replace(COMMA, SPACE).split()
+    if "ONLY" in words:
+        return "ONLY"
+    if "EVEN" in words:
+        return "EVEN"
+    return EMPTY_STRING
+
+def skip_step_after_abend(job_name: str, step_name: str, target_dir: str, cond: str = EMPTY_STRING):
+    """Wrap the step just written. An earlier abend skips it (IEF272I), unless
+    COND=EVEN (run the step anyway) or COND=ONLY (run it only after an abend;
+    otherwise skip it too)."""
+    if cond == "EVEN":
+        return
     path = target_dir + job_name + CONVERTED_JCL_EXT
     with open(path) as file:
         text = file.read()
@@ -300,14 +343,16 @@ def skip_step_after_abend(job_name: str, step_name: str, target_dir: str):
     start = text.rindex(marker)
     start = text.index(NEWLINE, start + len(marker)) + 1  # after the '#  PGM:' line
     body = [(pad(len(INDENT)) + line if line.strip() != EMPTY_STRING else line) for line in text[start:].split(NEWLINE)]
-    guard = pad(len(INDENT) * 2) + "if job_abend != None:" + NEWLINE \
+    # ONLY runs when an earlier step abended, so the skip test is the other way around
+    test = "job_abend == None" if cond == "ONLY" else "job_abend != None"
+    guard = pad(len(INDENT) * 2) + "if " + test + ":" + NEWLINE \
         + pad(len(INDENT) * 3) + "append_file_data(jes_result_file, '" + pad_char(20, DASH) + "' + NEWLINE + 'IEF272I " + job_name + " " + step_name + " - STEP WAS NOT EXECUTED.' + NEWLINE)" + NEWLINE \
         + pad(len(INDENT) * 2) + "else:" + NEWLINE
     with open(path, "w") as file:
         file.write(text[:start] + guard + NEWLINE.join(body))
     return
 
-def process_idcams_cmd(job_name: str, step_name: str, inline_args: str, target_dir: str, program_name: str):
+def process_idcams_cmd(job_name: str, step_name: str, inline_args: str, target_dir: str, program_name: str, cond: str = EMPTY_STRING):
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, NEWLINE + "# STEP: " + step_name + NEWLINE + "#  PGM: " + program_name + NEWLINE)
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "append_file_data(jes_result_file, '" + pad_char(20, DASH) + "' + NEWLINE)" + NEWLINE)
     append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "append_file_data(jes_result_file, 'Executing    Step: " + step_name + "' + NEWLINE)\n")
@@ -334,7 +379,7 @@ def process_idcams_cmd(job_name: str, step_name: str, inline_args: str, target_d
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "append_file_data(jes_result_file, '      Return Code: ' + str(rc) + NEWLINE)\n")
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 2) + "if rc > highest_return_code:\n")
         append_file(target_dir + job_name + CONVERTED_JCL_EXT, pad(len(INDENT) * 3) + "highest_return_code = rc\n")
-        skip_step_after_abend(job_name, step_name, target_dir)
+        skip_step_after_abend(job_name, step_name, target_dir, cond)
 
     return
 

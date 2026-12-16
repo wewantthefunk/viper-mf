@@ -1,0 +1,10 @@
+//LKS806J   JOB  12345,'S806 TEST'
+//* STEP02 CALLs a program that does not exist and abends S806.
+//* STEP03 is not run.
+//STEP01    EXEC PGM=HELLOWO1
+//SYSOUT    DD SYSOUT=*
+//STEP02    EXEC PGM=LKS806
+//SYSOUT    DD SYSOUT=*
+//STEP03    EXEC PGM=HELLOWO1
+//SYSOUT    DD SYSOUT=*
+//

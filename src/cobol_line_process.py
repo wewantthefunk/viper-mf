@@ -1,7 +1,7 @@
 import re
 from cobol_lexicon import *
 from util import *
-from cobol_verb_process import translate_simple_statement
+from cobol_verb_process import process_move_verb
 from cobol_copy import parse_copy_statement, expand_copy
 from cobol_source import SourceLine, LineReader
 from cobol_lexer import lex_lines, data_entry_words
@@ -212,10 +212,13 @@ def allocate_variables(current_line: LexicalInfo, name: str, writer: CodeWriter)
     writer.write(writer.indent(2) + SELF_REFERENCE + name + MEMORY + SPACE + EQUALS + SPACE + "result[1]" + NEWLINE)
 
 def init_vars(name: str, context: TranslationContext, writer: CodeWriter):
+    """VALUE clauses, emitted as MOVE statements once the data division is known.
+    These are not procedure statements, so they do not go through the statement tree."""
+    text_items = context.data_division.text_items() if context.data_division is not None else frozenset()
     level = context.lexical_info.level
     context.lexical_info.level = 2
     for vil in context.var_init_list:
-        translate_simple_statement(vil, name, 2, context.args, context.lexical_info, writer, context)
+        process_move_verb(vil, name, True, 2, writer, text_items)
     context.lexical_info.level = level
 
 def is_valid_verb(line: str, verb_list):

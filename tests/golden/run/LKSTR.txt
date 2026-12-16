@@ -1,0 +1,5 @@
+1 expected [AB  ] actual [AB  ]
+2 expected [CD] actual [CD]
+3 expected [AB  CD] actual [AB  CD]
+4 expected [HIX  ] actual [HIX  ]
+[exit code 0]
