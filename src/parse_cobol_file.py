@@ -10,7 +10,7 @@ from cobol_line_process import (
 )
 from util import (
     LexicalInfo, insert_beginning_of_file,
-    move_file, copy_file, parse_line_tokens, pad,
+    move_file, copy_file, save_converted_source, parse_line_tokens, pad,
 )
 from cobol_util import prep_source
 from cobol_source import LineReader, to_source_lines
@@ -86,6 +86,7 @@ def parse_cobol_file(file: str, target_dir: str, dep_dir=EMPTY_STRING):
         insert(writer.output_path, current_line.import_statement)
 
     move_file(writer.output_path, target_dir + name + PYTHON_EXT)
+    save_converted_source(file, target_dir, name)
 
     copy_file(dep_dir + "dependencies/cobol_variable.py", target_dir + "cobol_variable.py")
 

@@ -157,7 +157,14 @@ Navigate to the src folder in a terminal.
 
 Execute python3 main.py from the terminal.
 
-Converted Python files are put in the converted/ folder. The cobol_variable.py file is copied from the dependencies/ folder to the converted/ folder.
+Converted Python files are put in the converted/ folder. The cobol_variable.py file is copied from the dependencies/ folder to the converted/ folder. The COBOL or JCL that was converted is saved there too, under the program id or job name, so it can be read after the original file changes:
+
+```bash
+./cobra.sh examples/hellowo2_variable.cbl converted/
+./original.sh HELLOWO2
+./boa.sh examples/fizzbuzz.jcl converted/
+./original.sh FIZZBUZZ_jcl
+```
 
 For a run of every example, navigate to the unittest folder and execute test_all.sh. It converts every COBOL program (the examples, the dependencies they call, and the fixtures) and every JCL job, then runs each one and checks the exit code. A printed "expected value" must equal the "actual value" beside it. CICS programs are started the way Krait starts them. The run uses a temporary copy of the workspace and deletes that copy when it finishes, so the converted folder is left as it is.
 

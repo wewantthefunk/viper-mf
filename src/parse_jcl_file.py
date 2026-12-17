@@ -100,6 +100,8 @@ def parse_jcl_file(file: str, target_dir: str, dep_dir = EMPTY_STRING):
     write_out_final_job_info(job_name, target_dir)
 
     print("completed conversion of " + file + " to --> " + target_dir + job_name + CONVERTED_JCL_EXT)
+    if job_name != EMPTY_STRING:
+        save_converted_source(file, target_dir, job_name)
 
     return
 

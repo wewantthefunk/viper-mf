@@ -1,6 +1,10 @@
 .claude/
 .cursor/
 converted/*.py
+converted/*.cbl
+converted/*.cob
+converted/*.cobol
+converted/*.jcl
 converted/maps/*.txt
 __pycache__
 *.exe

@@ -89,6 +89,17 @@ def copy_file(source: str, target: str):
     shutil.copyfile(source, target)
 
 
+def save_converted_source(source: str, target_dir: str, stem: str):
+    """Keep the source that was converted, next to the generated program.
+
+    The copy is named for the program or job, so it can still be found after
+    the original file is edited or renamed."""
+    ext = os.path.splitext(source)[1]
+    if ext == "":
+        ext = ".cbl"
+    copy_file(source, target_dir + stem + ext)
+
+
 def days_between(d1, d2):
     d1 = datetime.strptime(d1, "%Y-%m-%d")
     d2 = datetime.strptime(d2, "%Y-%m-%d")
